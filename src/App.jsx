@@ -21,20 +21,7 @@ const C = {
 /* ═══════════════════════════════════════════════════════
    DATA
 ═══════════════════════════════════════════════════════ */
-const JOBS = [
-  {id:1,title:"TSPSC Group-II Services 2025",telugu:"TSPSC గ్రూప్-II సర్వీసెస్ 2025",org:"TSPSC",state:"Telangana",cat:"State PSC",type:"Govt",edu:"Any Degree",posts:783,qual:"Any Degree",age:"18–44",salary:"₹35,120–₹1,03,740",lastDate:"15 Feb 2025",daysLeft:18,diff:72,color:"#1a6b3c",hot:true,free:true,tag:"Gazetted Officer"},
-  {id:2,title:"SSC CGL 2025 — All India",telugu:"SSC CGL 2025 — అఖిల భారత",org:"SSC CGL",state:"All India",cat:"Central Govt",type:"Govt",edu:"Any Degree",posts:17727,qual:"Any Degree",age:"18–32",salary:"₹25,500–₹1,51,100",lastDate:"25 Jan 2025",daysLeft:8,diff:68,color:"#1e4d8c",hot:true,free:true,tag:"Group B & C"},
-  {id:3,title:"IBPS PO Recruitment 2025",telugu:"IBPS PO నియామకాలు 2025",org:"IBPS",state:"All India",cat:"Banking",type:"Govt",edu:"Any Degree",posts:4455,qual:"Any Degree",age:"20–30",salary:"₹36,000–₹63,840",lastDate:"10 Feb 2025",daysLeft:13,diff:65,color:"#7c3aed",hot:false,free:false,tag:"Probationary Officer"},
-  {id:4,title:"RRB NTPC Graduate Posts 2025",telugu:"రైల్వే NTPC నియామకాలు 2025",org:"RRB NTPC",state:"All India",cat:"Railway",type:"Govt",edu:"12th/Degree",posts:11558,qual:"12th/Degree",age:"18–36",salary:"₹19,900–₹35,400",lastDate:"2 Feb 2025",daysLeft:5,diff:58,color:"#b45309",hot:true,free:true,tag:"Railway Jobs"},
-  {id:5,title:"APPSC Group-I Mains 2025",telugu:"APPSC గ్రూప్-I మెయిన్స్ 2025",org:"APPSC",state:"Andhra Pradesh",cat:"State PSC",type:"Govt",edu:"Any Degree",posts:48,qual:"Any Degree",age:"18–42",salary:"₹37,100–₹1,17,800",lastDate:"20 Feb 2025",daysLeft:23,diff:88,color:"#be185d",hot:false,free:false,tag:"IAS Level"},
-  {id:6,title:"TCS Ninja Hiring — Freshers 2025",telugu:"TCS Ninja హైరింగ్ 2025",org:"TCS",state:"Pan India",cat:"IT/Software",type:"Private",edu:"B.Tech/BCA/B.Sc",posts:5000,qual:"B.Tech/BCA",age:"No limit",salary:"₹3.36–₹7 LPA",lastDate:"28 Jan 2025",daysLeft:11,diff:45,color:"#0369a1",hot:true,free:false,tag:"Fresher IT"},
-  {id:7,title:"Telangana DSC Teachers 2025",telugu:"తెలంగాణ DSC టీచర్స్ 2025",org:"DEO Telangana",state:"Telangana",cat:"Teaching",type:"Govt",edu:"Degree+B.Ed",posts:11000,qual:"Degree+B.Ed",age:"18–44",salary:"₹28,940–₹83,280",lastDate:"Mar 2025",daysLeft:41,diff:55,color:"#0f766e",hot:true,free:true,tag:"Teacher Jobs"},
-  {id:8,title:"UPSC Civil Services 2025",telugu:"UPSC సివిల్ సర్వీసెస్ 2025",org:"UPSC",state:"All India",cat:"Central Govt",type:"Govt",edu:"Any Degree",posts:1056,qual:"Any Degree",age:"21–32",salary:"₹56,100–₹2,50,000",lastDate:"11 Feb 2025",daysLeft:14,diff:97,color:"#991b1b",hot:false,free:false,tag:"IAS/IPS/IFS"},
-  {id:9,title:"Indian Army Agniveer 2025",telugu:"ఆర్మీ అగ్నివీర్ 2025",org:"Indian Army",state:"All India",cat:"Defence",type:"Govt",edu:"10th/12th",posts:25000,qual:"10th/12th Pass",age:"17.5–21",salary:"₹30,000–₹40,000",lastDate:"Mar 2025",daysLeft:35,diff:62,color:"#4b5320",hot:true,free:true,tag:"Defence"},
-  {id:10,title:"TS Police Constable 2025",telugu:"తెలంగాణ పోలీస్ కానిస్టేబుల్ 2025",org:"TSLPRB",state:"Telangana",cat:"Police",type:"Govt",edu:"10th/12th",posts:4000,qual:"10th Pass",age:"18–25",salary:"₹21,430–₹63,010",lastDate:"Feb 2025",daysLeft:16,diff:60,color:"#1e40af",hot:true,free:true,tag:"Police Jobs"},
-  {id:11,title:"SBI Clerk 2025",telugu:"SBI క్లర్క్ 2025",org:"SBI",state:"All India",cat:"Banking",type:"Govt",edu:"Any Degree",posts:13735,qual:"Any Degree",age:"20–28",salary:"₹17,900–₹47,920",lastDate:"Feb 2025",daysLeft:19,diff:63,color:"#1f2d7a",hot:false,free:true,tag:"Banking"},
-  {id:12,title:"AP High Court Stenographer",telugu:"AP హైకోర్ట్ స్టెనోగ్రాఫర్",org:"AP High Court",state:"Andhra Pradesh",cat:"Court",type:"Govt",edu:"Any Degree",posts:276,qual:"Degree + Shorthand",age:"18–34",salary:"₹22,460–₹67,110",lastDate:"Mar 2025",daysLeft:38,diff:58,color:"#92400e",hot:false,free:true,tag:"Court Jobs"},
-];
+const JOBS = [];
 
 const ADMIT_CARDS = [
   {exam:"TSPSC Group-II Prelims",date:"March 15, 2025",status:"Available Soon",color:C.green},
@@ -461,7 +448,25 @@ Keep response brief and encouraging.`}]})
 /* ═══════════════════════════════════════════════════════
    DETAIL PAGE
 ═══════════════════════════════════════════════════════ */
+function ArticleView({job,onBack}){
+  const ref=useRef(null);
+  const [h,setH]=useState(1200);
+  const fit=()=>{try{const d=ref.current.contentDocument;setH(d.documentElement.scrollHeight+8);}catch(e){}};
+  useEffect(()=>{const t=setInterval(fit,800);return()=>clearInterval(t);},[]);
+  return(
+    <div style={{maxWidth:760,margin:"0 auto",padding:"12px 0 24px"}}>
+      <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 16px"}}>← అన్ని ఉద్యోగాలు</button>
+      <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
+    </div>
+  );
+}
+
 function JobDetailPage({job,onBack}){
+  if(job?.articleHtml) return <ArticleView job={job} onBack={onBack}/>;
+  return <OldJobDetailPage job={job} onBack={onBack}/>;
+}
+
+function OldJobDetailPage({job,onBack}){
   const [tab,setTab]=useState("overview");
   const [age,setAge]=useState("");
   const [qual,setQual]=useState("");
@@ -779,7 +784,7 @@ function JobDetailPage({job,onBack}){
             <div style={{height:9,background:"#f1f5f9",borderRadius:5,overflow:"hidden",marginBottom:9}}>
               <div style={{height:"100%",width:`${job.diff}%`,background:`linear-gradient(90deg,#22c55e 0%,#f59e0b 60%,#dc2626 100%)`,borderRadius:5}}/>
             </div>
-            {[["Competition","12.4 lakh for 783 seats"],["Selection","1 in 1,583 applicants"]].map(([l,v])=>(
+            {[].map(([l,v])=>(
               <div key={l} style={{display:"flex",justifyContent:"space-between",padding:"4px 0",fontSize:11,borderBottom:`1px solid ${C.border}`}}>
                 <span style={{color:C.muted}}>{l}</span><span style={{fontWeight:700}}>{v}</span>
               </div>
@@ -788,7 +793,7 @@ function JobDetailPage({job,onBack}){
 
           <div style={{background:C.navyMid,borderRadius:12,padding:14,marginBottom:14}}>
             <div style={{fontSize:12,fontWeight:900,color:"#fff",marginBottom:10}}>📅 Important Dates</div>
-            {[["Notification","10 Jan 2025","#22c55e"],["App. Opens","20 Jan 2025","#22c55e"],["Last Date","15 Feb 2025","#f97316"],["Admit Card","May 2025","#60a5fa"],["Exam","June 2025","#a78bfa"],["Result","Dec 2025","#fbbf24"]].map(([l,d,col])=>(
+            {[["Notification",job.noticeDate,"#22c55e"],["Last Date",job.lastDate,"#f97316"],["Exam",job.examDate,"#a78bfa"]].filter(([,d])=>d).map(([l,d,col])=>(
               <div key={l} style={{display:"flex",justifyContent:"space-between",padding:"5px 0",borderBottom:"1px solid rgba(255,255,255,0.08)"}}>
                 <span style={{fontSize:11,color:"#94a3b8"}}>{l}</span>
                 <span style={{fontSize:11,fontWeight:800,color:col}}>{d}</span>
@@ -798,7 +803,7 @@ function JobDetailPage({job,onBack}){
 
           <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:14}}>
             <div style={{fontSize:12,fontWeight:900,color:C.navy,marginBottom:9}}>Quick Actions</div>
-            {[["✅ Apply Now →",C.gold,"#fff","https://tspsc.gov.in/apply"],["📄 Official Notification","#dbeafe",C.blue,"https://tspsc.gov.in"],["📤 WhatsApp Share","#dcfce7",C.green,null],["🌐 Translate to My Language",C.goldLight,"#92400e",null]].map(([l,bg,col,href])=>(
+            {[["✅ Apply Now →",C.gold,"#fff",job.applyUrl],["📄 Official Notification","#dbeafe",C.blue,job.pdfUrl],["📤 WhatsApp Share","#dcfce7",C.green,null],["🌐 Translate to My Language",C.goldLight,"#92400e",null]].filter(([l,,,h])=>h||l.includes("WhatsApp")||l.includes("Translate")).map(([l,bg,col,href])=>(
               href?<a key={l} href={href} target="_blank" rel="noreferrer" style={{display:"block",background:bg,color:col,borderRadius:7,padding:"8px 12px",fontSize:12,fontWeight:700,marginBottom:6,textDecoration:"none",textAlign:"center"}}>{l}</a>
               :<button key={l} onClick={l.includes("WhatsApp")?()=>window.open(`https://wa.me/?text=${encodeURIComponent(`JobGuruWorld: ${job.title} — ${job.salary} — Last Date: ${job.lastDate}\njobguruworld.com`)}`):()=>setTab("language")} style={{display:"block",width:"100%",background:bg,color:col,border:"none",borderRadius:7,padding:"8px 12px",fontSize:12,fontWeight:700,marginBottom:6,cursor:"pointer",textAlign:"left"}}>{l}</button>
             ))}
@@ -812,14 +817,11 @@ function JobDetailPage({job,onBack}){
 /* ═══════════════════════════════════════════════════════
    PAGES
 ═══════════════════════════════════════════════════════ */
-function HomePage({setPage,setSelectedJob}){
-  const [search,setSearch]=useState("");
-  const [filter,setFilter]=useState("All");
-  const [eduFilter,setEduFilter]=useState("All");
+function useLiveJobs(){
   const [liveJobs, setLiveJobs] = useState(JOBS);
   useEffect(() => {
     async function fetchLiveJobs() {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('updates')
         .select('*')
         .eq('category', 'job')
@@ -845,13 +847,26 @@ function HomePage({setPage,setSelectedJob}){
           color: "#1a6b3c",
           hot: db.is_hot || false,
           free: true,
-          tag: "New Alert"
+          tag: "New Alert",
+          applyUrl: db.apply_url || null,
+          pdfUrl: db.details_json?.notification_pdf || null,
+          examDate: db.details_json?.exam_date || null,
+          noticeDate: db.details_json?.notice_date || null,
+          articleHtml: db.details_json?.article_html || null
         }));
         setLiveJobs([...formattedJobs, ...JOBS]);
       }
     }
     fetchLiveJobs();
   }, []);
+  return liveJobs;
+}
+
+function HomePage({setPage,setSelectedJob}){
+  const [search,setSearch]=useState("");
+  const [filter,setFilter]=useState("All");
+  const [eduFilter,setEduFilter]=useState("All");
+  const liveJobs = useLiveJobs();
 
   const filtered=liveJobs.filter(j=>{
     const q=search.toLowerCase();
@@ -966,7 +981,8 @@ function AllJobsPage({setPage,setSelectedJob}){
   const [cat,setCat]=useState("All");
   const [type,setType]=useState("All");
   const [edu,setEdu]=useState("All");
-  const filtered=JOBS.filter(j=>{
+  const liveJobs=useLiveJobs();
+  const filtered=liveJobs.filter(j=>{
     const q=search.toLowerCase();
     return(!q||j.title.toLowerCase().includes(q)||j.org.toLowerCase().includes(q))&&(cat==="All"||j.cat===cat)&&(type==="All"||j.type===type)&&(edu==="All"||j.edu?.toLowerCase().includes(edu.toLowerCase()));
   });
