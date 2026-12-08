@@ -895,7 +895,7 @@ function HomePage({setPage,setSelectedJob}){
           🇮🇳 ALL INDIA · 500+ SOURCES · 26 FEATURES · UPDATED DAILY 7 AM
         </div>}
         <h1 style={{color:"#fff",fontSize:36,margin:"0 0 5px",fontWeight:900,letterSpacing:"-0.03em",lineHeight:1.15}}>Job<span style={{color:C.gold}}>Guru</span>World.com</h1>
-        <p style={{color:"#93c5fd",fontSize:16,margin:"0 0 4px",fontWeight:700}}>Your Personal Job Mentor — మీ స్వంత జాబ్ గురువు</p>
+        <p style={{color:"#93c5fd",fontSize:16,margin:"0 0 4px",fontWeight:700}}>Your Personal Job Mentor</p>
         <p style={{color:"#64748b",fontSize:13,margin:"0 0 24px",maxWidth:600,marginLeft:"auto",marginRight:"auto"}}>Verified government job notifications, explained in Telugu and English</p>
 
         <div style={{maxWidth:620,margin:"0 auto 14px",display:"flex",gap:8}}>
@@ -1499,7 +1499,7 @@ export default function App(){
                 <div style={{width:28,height:28,background:C.gold,borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>🎓</div>
                 <span style={{color:"#fff",fontWeight:900,fontSize:16}}>Job<span style={{color:C.gold}}>Guru</span>World.com</span>
               </div>
-              <div style={{color:"#64748b",fontSize:11,lineHeight:1.8}}>మీ స్వంత జాబ్ గురువు<br/>Your Personal Job Mentor</div>
+              <div style={{color:"#64748b",fontSize:11,lineHeight:1.8}}>Your Personal Job Mentor</div>
             </div>
             {[["Quick Links",["Home","All Jobs","Admit Cards","Results","Answer Keys","Current Affairs"],["home","jobs","admit","results","answer-keys","current-affairs"]],["Learn",["The Hindu","Mock Tests","Exam Calendar","English Practice","Scholarships","Job Mela"],["editorial","mock-tests","exam-calendar","english","scholarships","job-mela"]],["About",["About Us","Contact","Premium Plans","AI Guru"],["about","contact","premium","ai-chat"]]].filter(([,,ids])=>ids.some(canSee)).map(([title,links,ids])=>(
               <div key={title} style={{minWidth:110}}>
