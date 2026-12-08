@@ -549,14 +549,19 @@ const fullCopyText = (job, iframeDoc) => {
     if(doc) body=articleToText(doc);
   }catch(e){}
   if(!body) return shareText(job);
-  // WhatsApp only makes the first few links in a long message tappable, so the key links go right under the title
-  const top=`🌐 వెబ్‌సైట్ / Website:\n${jobLink(job)}`;
+  // Article first; only the key links at the very end (official notification, official website, our site)
   const parts=body.split("\n\n");
-  // Move the official links section (apply, PDF...) up next to the website link
   const li=parts.findIndex((p,i)=>i>0&&p.includes("🔗"));
-  const links=li>0?parts.splice(li,1)[0]:"";
-  parts.splice(1,0,links?`${top}\n\n${links}`:top);
-  return `${parts.join("\n\n")}\n\n🌐 మరిన్ని ప్రభుత్వ ఉద్యోగాలు / More jobs:\nhttps://www.jobguruworld.com/`;
+  const linkPara=li>0?parts.splice(li,1)[0]:"";
+  const urls=(linkPara.match(/https?:\/\/\S+/g)||[]);
+  const pdf=job.pdfUrl||urls.find(u=>/\.pdf/i.test(u));
+  const site=job.applyUrl||urls.find(u=>!/\.pdf/i.test(u));
+  const end=[
+    pdf?`📄 అధికారిక ప్రకటన / Official notification:\n${pdf}`:null,
+    site?`✅ అధికారిక వెబ్‌సైట్ / Official website:\n${site}`:null,
+    `🌐 మరిన్ని ఉద్యోగాలు / More jobs:\nhttps://www.jobguruworld.com/`
+  ].filter(Boolean).join("\n\n");
+  return `${parts.join("\n\n")}\n\n${end}`;
 };
 
 // Copy the full share message exactly as formatted (with a fallback for older phones)
