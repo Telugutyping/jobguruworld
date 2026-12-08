@@ -475,6 +475,17 @@ const shareText = (job,withLink=true) => [
   `మరిన్ని ఉద్యోగాలు: jobguruworld.com`
 ].filter(x=>x!==null).join("\n");
 
+// Copy the full share message exactly as formatted (with a fallback for older phones)
+const copyText = async text => {
+  try{ if(navigator.clipboard&&window.isSecureContext){ await navigator.clipboard.writeText(text); return true; } }catch(e){}
+  try{
+    const t=document.createElement("textarea");
+    t.value=text; t.setAttribute("readonly",""); t.style.position="fixed"; t.style.opacity="0";
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0,text.length);
+    const ok=document.execCommand("copy"); document.body.removeChild(t); return ok;
+  }catch(e){ return false; }
+};
+
 function ArticleView({job,onBack}){
   const ref=useRef(null);
   const [h,setH]=useState(1200);
@@ -487,7 +498,7 @@ function ArticleView({job,onBack}){
         <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 0",marginRight:"auto"}}>← అన్ని ఉద్యోగాలు</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>WhatsAppలో షేర్ చేయండి</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>Telegramలో షేర్</a>
-        <button onClick={()=>{try{navigator.clipboard.writeText(jobLink(job));setCopied(true);setTimeout(()=>setCopied(false),2000);}catch(e){}}} style={{background:"#fff",color:C.navy,border:`2px solid ${C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?"లింక్ కాపీ అయింది":"లింక్ కాపీ"}</button>
+        <button onClick={()=>copyText(shareText(job)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}})} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?"✓ కాపీ అయింది":"📋 మెసేజ్ కాపీ"}</button>
       </div>
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
     </div>
