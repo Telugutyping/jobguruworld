@@ -472,7 +472,7 @@ const shareText = (job,withLink=true) => [
   job.pdfUrl?`📄 అధికారిక ప్రకటన / Official notification (PDF):\n${job.pdfUrl}`:null,
   job.applyUrl?`✅ దరఖాస్తు / Apply online:\n${job.applyUrl}`:null,
   ``,
-  `మరిన్ని ఉద్యోగాలు: jobguruworld.com`
+  `🌐 మరిన్ని ఉద్యోగాలు / More jobs:\nhttps://jobguruworld.com`
 ].filter(x=>x!==null).join("\n");
 
 // Turn the full article (the language shown on screen) into WhatsApp-ready text:
@@ -538,7 +538,7 @@ const articleToText = (doc) => {
     });
   };
   walk(art);
-  return lines.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+  return lines.join("\n").replace(/\n{3,}/g,"\n\n").replace(/(^|[^\/.\w])jobguruworld\.com(?!\/\?)/gi,"$1 https://jobguruworld.com ").replace(/[ \t]+\n/g,"\n").replace(/  +/g," ").trim();
 };
 
 // Full article text + direct link; falls back to the short message if there is no article
@@ -575,7 +575,7 @@ function ArticleView({job,onBack}){
         <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 0",marginRight:"auto"}}>← అన్ని ఉద్యోగాలు</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>WhatsAppలో షేర్ చేయండి</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>Telegramలో షేర్</a>
-        <button onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(fullCopyText(job,d)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}});}} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?"✓ కాపీ అయింది":"📋 మెసేజ్ కాపీ"}</button>
+        <button onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(fullCopyText(job,d)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}});}} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?"✓ Copied":"📋 Copy"}</button>
       </div>
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
     </div>
