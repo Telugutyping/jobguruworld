@@ -459,14 +459,22 @@ Keep response brief and encouraging.`}]})
 /* ═══════════════════════════════════════════════════════
    DETAIL PAGE
 ═══════════════════════════════════════════════════════ */
+const jobLink = job => `${window.location.origin}/?job=${job.id}`;
+
 function ArticleView({job,onBack}){
   const ref=useRef(null);
   const [h,setH]=useState(1200);
+  const [copied,setCopied]=useState(false);
   const fit=()=>{try{const d=ref.current.contentDocument;setH(d.documentElement.scrollHeight+8);}catch(e){}};
   useEffect(()=>{const t=setInterval(fit,800);return()=>clearInterval(t);},[]);
   return(
     <div style={{maxWidth:760,margin:"0 auto",padding:"12px 0 24px"}}>
-      <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 16px"}}>← అన్ని ఉద్యోగాలు</button>
+      <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 16px",flexWrap:"wrap"}}>
+        <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 0",marginRight:"auto"}}>← అన్ని ఉద్యోగాలు</button>
+        <a href={`https://wa.me/?text=${encodeURIComponent(`${job.telugu}\n${job.title}\nచివరి తేదీ / Last date: ${job.lastDate}\nపూర్తి వివరాలు / Full details: ${jobLink(job)}`)}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>WhatsAppలో షేర్ చేయండి</a>
+        <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(`${job.telugu}\n${job.title}\nచివరి తేదీ / Last date: ${job.lastDate}`)}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>Telegramలో షేర్</a>
+        <button onClick={()=>{try{navigator.clipboard.writeText(jobLink(job));setCopied(true);setTimeout(()=>setCopied(false),2000);}catch(e){}}} style={{background:"#fff",color:C.navy,border:`2px solid ${C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?"లింక్ కాపీ అయింది":"లింక్ కాపీ"}</button>
+      </div>
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
     </div>
   );
@@ -828,18 +836,7 @@ function OldJobDetailPage({job,onBack}){
 /* ═══════════════════════════════════════════════════════
    PAGES
 ═══════════════════════════════════════════════════════ */
-function useLiveJobs(){
-  const [liveJobs, setLiveJobs] = useState(JOBS);
-  useEffect(() => {
-    async function fetchLiveJobs() {
-      const { data } = await supabase
-        .from('updates')
-        .select('*')
-        .eq('category', 'job')
-        .order('created_at', { ascending: false });
-
-      if (data && data.length > 0) {
-        const formattedJobs = data.map(db => ({
+const mapJob = db => ({
           id: db.id,
           title: db.title_en,
           telugu: db.title_te || "తాజా నోటిఫికేషన్",
@@ -864,7 +861,20 @@ function useLiveJobs(){
           examDate: db.details_json?.exam_date || null,
           noticeDate: db.details_json?.notice_date || null,
           articleHtml: db.details_json?.article_html || null
-        }));
+        });
+
+function useLiveJobs(){
+  const [liveJobs, setLiveJobs] = useState(JOBS);
+  useEffect(() => {
+    async function fetchLiveJobs() {
+      const { data } = await supabase
+        .from('updates')
+        .select('*')
+        .eq('category', 'job')
+        .order('created_at', { ascending: false });
+
+      if (data && data.length > 0) {
+        const formattedJobs = data.map(mapJob);
         setLiveJobs([...formattedJobs, ...JOBS]);
       }
     }
@@ -1421,6 +1431,24 @@ export default function App(){
   const [mobileMenu,setMobileMenu]=useState(false);
 
   useEffect(()=>{window.scrollTo(0,0);setMobileMenu(false);},[page]);
+
+  // Direct links: jobguruworld.com/?job=31 opens that job's article
+  useEffect(()=>{
+    const id=new URLSearchParams(window.location.search).get("job");
+    if(!id) return;
+    supabase.from('updates').select('*').eq('id',id).maybeSingle().then(({data})=>{
+      if(data){setSelectedJob(mapJob(data));setPage("job-detail");}
+    });
+  },[]);
+  useEffect(()=>{
+    try{
+      const u=new URL(window.location.href);
+      if(page==="job-detail"&&selectedJob?.id) u.searchParams.set("job",selectedJob.id);
+      else u.searchParams.delete("job");
+      u.searchParams.delete("preview");
+      window.history.replaceState(null,"",u.toString());
+    }catch(e){}
+  },[page,selectedJob]);
 
   const PAGES={
     "home":<HomePage setPage={setPage} setSelectedJob={setSelectedJob}/>,
