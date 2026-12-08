@@ -518,7 +518,7 @@ const articleToText = (doc) => {
     [...el.children].forEach(n=>{
       const t=n.tagName.toLowerCase(), cl=n.classList;
       if(["style","script","button"].includes(t)||cl.contains("lang")||cl.contains("crest")||cl.contains("split")) return;
-      if(t==="h1"){add(`📢 ${bold(text(n))}`);if(orgLine){add(orgLine);orgLine="";}add("");return;}
+      if(t==="h1"){add(`📢 ${bold(text(n))}`);add("");return;}
       if(t==="h2"){add("");add(`📌 ${bold(text(n))}`);return;}
       if(t==="h3"){add(bold(text(n)));return;}
       if(t==="p"){add(cl.contains("note")?`ℹ️ ${text(n)}`:text(n));return;}
