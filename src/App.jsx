@@ -965,6 +965,19 @@ const mapJob = db => ({
           articleHtml: db.details_json?.article_html || null
         });
 
+// A job is hidden from the lists once its last date has fully passed (it stays saved in the database).
+// Understands "22 Dec 2026", "2026-12-22" and "22-12-2026" / "22/12/2026". Unclear dates ("Coming Soon") stay visible.
+const isExpired = lastDate => {
+  if(!lastDate) return false;
+  const s=String(lastDate).trim();
+  let t=NaN;
+  const m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+  if(m) t=new Date(+m[3],+m[2]-1,+m[1]).getTime();
+  else if(/\d{4}/.test(s)) t=Date.parse(s.replace(/,/g," "));
+  if(isNaN(t)) return false;
+  return Date.now() >= t + 86400000; // hide from the day after the last date
+};
+
 function useLiveJobs(){
   const [liveJobs, setLiveJobs] = useState(JOBS);
   useEffect(() => {
@@ -976,7 +989,7 @@ function useLiveJobs(){
         .order('created_at', { ascending: false });
 
       if (data && data.length > 0) {
-        const formattedJobs = data.map(mapJob);
+        const formattedJobs = data.map(mapJob).filter(j=>!isExpired(j.lastDate));
         setLiveJobs([...formattedJobs, ...JOBS]);
       }
     }
