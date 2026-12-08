@@ -472,7 +472,7 @@ const shareText = (job,withLink=true) => [
   job.pdfUrl?`📄 అధికారిక ప్రకటన / Official notification (PDF):\n${job.pdfUrl}`:null,
   job.applyUrl?`✅ దరఖాస్తు / Apply online:\n${job.applyUrl}`:null,
   ``,
-  `🌐 మరిన్ని ఉద్యోగాలు / More jobs:\nhttps://jobguruworld.com`
+  `🌐 మరిన్ని ఉద్యోగాలు / More jobs:\nhttps://www.jobguruworld.com/`
 ].filter(x=>x!==null).join("\n");
 
 // Turn the full article (the language shown on screen) into WhatsApp-ready text:
@@ -538,7 +538,7 @@ const articleToText = (doc) => {
     });
   };
   walk(art);
-  return lines.join("\n").replace(/\n{3,}/g,"\n\n").replace(/(^|[^\/.\w])jobguruworld\.com(?!\/\?)/gi,"$1 https://jobguruworld.com ").replace(/[ \t]+\n/g,"\n").replace(/  +/g," ").trim();
+  return lines.join("\n").replace(/\n{3,}/g,"\n\n").split("\n").filter(l=>!(/jobguruworld\.com/i.test(l)&&!/https?:\/\//i.test(l))).join("\n").trim();
 };
 
 // Full article text + direct link; falls back to the short message if there is no article
@@ -549,7 +549,7 @@ const fullCopyText = (job, iframeDoc) => {
     if(doc) body=articleToText(doc);
   }catch(e){}
   if(!body) return shareText(job);
-  return `${body}\n\n📖 వెబ్‌సైట్‌లో చూడండి / View on website:\n${jobLink(job)}`;
+  return `${body}\n\n📖 ఈ ఉద్యోగం పూర్తి వివరాలు / Full details:\n${jobLink(job)}\n\n🌐 మరిన్ని ప్రభుత్వ ఉద్యోగాలు / More jobs:\nhttps://www.jobguruworld.com/`;
 };
 
 // Copy the full share message exactly as formatted (with a fallback for older phones)
