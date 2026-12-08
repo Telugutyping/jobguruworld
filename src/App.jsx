@@ -475,6 +475,83 @@ const shareText = (job,withLink=true) => [
   `మరిన్ని ఉద్యోగాలు: jobguruworld.com`
 ].filter(x=>x!==null).join("\n");
 
+// Turn the full article (the language shown on screen) into WhatsApp-ready text:
+// *bold* headings and key points, bullet lists, numbered steps, tables as lines.
+const articleToText = (doc) => {
+  const pages=[...doc.querySelectorAll("article")];
+  const art=pages.find(a=>!a.hidden)||pages[0]||doc.body;
+  if(!art) return "";
+  const clean=s=>s.replace(/[ \t ]+/g," ").replace(/ *\n */g,"\n").trim();
+  const bold=s=>{s=clean(s);return s?`*${s}*`:"";};
+  const inline=el=>{
+    let out="";
+    el.childNodes.forEach(n=>{
+      if(n.nodeType===3){out+=n.textContent;return;}
+      if(n.nodeType!==1) return;
+      const t=n.tagName.toLowerCase();
+      if(t==="br"){out+="\n";return;}
+      if(t==="style"||t==="script"||n.classList.contains("dot")) return;
+      const inner=inline(n);
+      if(t==="b"||t==="strong"||n.classList.contains("k")||n.classList.contains("b")){const w=clean(inner);out+=w?` *${w}* `:"";}
+      else if(n.classList.contains("note")) out+=` (${clean(inner)}) `;
+      else out+=inner;
+    });
+    return out;
+  };
+  const text=el=>clean(inline(el)).replace(/ +([,.:;)])/g,"$1").replace(/\( +/g,"(");
+  const lines=[];
+  let orgLine="";
+  const add=s=>{if(s!=null) lines.push(s);};
+  const table=tb=>{
+    const heads=[...tb.querySelectorAll("thead th")].map(text);
+    tb.querySelectorAll("tbody tr, tr").forEach(tr=>{
+      if(tr.closest("thead")) return;
+      const c=[...tr.querySelectorAll("td")].map(td=>text(td).replace(/\n+/g," "));
+      if(!c.length) return;
+      const total=tr.classList.contains("total");
+      if(c.length===2) add(`• ${c[0]}: *${c[1]}*`);
+      else if(heads.length===c.length) add(`${total?"➡️":"•"} ${total?`*${c[0]}*`:c[0]}: ${c.slice(1).map((v,i)=>`${heads[i+1]} ${v}`).join(", ")}`);
+      else add(`• ${c.join(" | ")}`);
+    });
+  };
+  const walk=el=>{
+    [...el.children].forEach(n=>{
+      const t=n.tagName.toLowerCase(), cl=n.classList;
+      if(["style","script","button"].includes(t)||cl.contains("lang")||cl.contains("crest")||cl.contains("split")) return;
+      if(t==="h1"){add(`📢 ${bold(text(n))}`);if(orgLine){add(orgLine);orgLine="";}add("");return;}
+      if(t==="h2"){add("");add(`📌 ${bold(text(n))}`);return;}
+      if(t==="h3"){add(bold(text(n)));return;}
+      if(t==="p"){add(cl.contains("note")?`ℹ️ ${text(n)}`:text(n));return;}
+      if(t==="table"){table(n);return;}
+      if(cl.contains("org")){const box=[...n.children].find(c=>!c.classList.contains("crest"))||n;const st=box.querySelector("strong");const cp=box.cloneNode(true);const cs=cp.querySelector("strong");if(cs)cs.remove();const rest=clean(cp.textContent);orgLine=`🏛️ ${st?bold(text(st)):""}${rest?` · ${rest}`:""}`;return;}
+      if(cl.contains("slip")){add("");[...n.children].forEach(d=>{const sm=d.querySelector("small"),sp=d.querySelector("span");add(`🔹 ${sm?text(sm):""}: ${sp?bold(text(sp)):""}`);});return;}
+      if(cl.contains("deadline")){add(`⏰ ${[...n.children].map(text).filter(Boolean).join(" · ")}`);return;}
+      if(cl.contains("alert")){const items=n.querySelectorAll("li");if(items.length) items.forEach(li=>add(`⚠️ ${text(li)}`)); else add(`⚠️ ${text(n)}`);return;}
+      if(cl.contains("links")){n.querySelectorAll("a").forEach(a=>{const s=a.querySelector("span");add(`🔗 ${s?text(s):text(a)}:\n${a.href}`);});return;}
+      if(cl.contains("timeline")){n.querySelectorAll("li").forEach(li=>{const b=li.querySelector("b"),s=li.querySelector("span");add(`📅 ${b?bold(text(b)):""} – ${s?text(s):""}`);});return;}
+      if(t==="ul"){n.querySelectorAll(":scope > li").forEach(li=>add(`• ${text(li)}`));return;}
+      if(t==="ol"){n.querySelectorAll(":scope > li").forEach((li,i)=>add(`${i+1}. ${text(li)}`));return;}
+      if(cl.contains("foot")){add("");add(text(n));return;}
+      if(cl.contains("centres")){[...n.children].forEach(d=>{const h=d.querySelector("h3"),p=d.querySelector("p");add(`📍 ${h?bold(text(h)):""}: ${p?text(p):""}`);});return;}
+      const hasBlocks=[...n.children].some(c=>/^(div|p|ul|ol|table|h[1-6]|section|header)$/i.test(c.tagName));
+      if(hasBlocks) walk(n); else {const s=text(n); if(s) add(s);}
+    });
+  };
+  walk(art);
+  return lines.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+};
+
+// Full article text + direct link; falls back to the short message if there is no article
+const fullCopyText = (job, iframeDoc) => {
+  let body="";
+  try{
+    const doc=iframeDoc&&iframeDoc.querySelector("article")?iframeDoc:(job.articleHtml?new DOMParser().parseFromString(job.articleHtml,"text/html"):null);
+    if(doc) body=articleToText(doc);
+  }catch(e){}
+  if(!body) return shareText(job);
+  return `${body}\n\n📖 వెబ్‌సైట్‌లో చూడండి / View on website:\n${jobLink(job)}`;
+};
+
 // Copy the full share message exactly as formatted (with a fallback for older phones)
 const copyText = async text => {
   try{ if(navigator.clipboard&&window.isSecureContext){ await navigator.clipboard.writeText(text); return true; } }catch(e){}
@@ -498,7 +575,7 @@ function ArticleView({job,onBack}){
         <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 0",marginRight:"auto"}}>← అన్ని ఉద్యోగాలు</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>WhatsAppలో షేర్ చేయండి</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>Telegramలో షేర్</a>
-        <button onClick={()=>copyText(shareText(job)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}})} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?"✓ కాపీ అయింది":"📋 మెసేజ్ కాపీ"}</button>
+        <button onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(fullCopyText(job,d)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}});}} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?"✓ కాపీ అయింది":"📋 మెసేజ్ కాపీ"}</button>
       </div>
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
     </div>
