@@ -460,6 +460,20 @@ Keep response brief and encouraging.`}]})
    DETAIL PAGE
 ═══════════════════════════════════════════════════════ */
 const jobLink = job => `${window.location.origin}/?job=${job.id}`;
+// One message with everything: title, key facts, full article, official PDF and apply links
+const shareText = (job,withLink=true) => [
+  `📢 ${job.telugu}`,
+  job.title,
+  ``,
+  `📅 చివరి తేదీ / Last date: ${job.lastDate}`,
+  job.posts?`👥 ఖాళీలు / Vacancies: ${job.posts}`:null,
+  ``,
+  withLink?`📖 పూర్తి వివరాలు / Full details:\n${jobLink(job)}`:null,
+  job.pdfUrl?`📄 అధికారిక ప్రకటన / Official notification (PDF):\n${job.pdfUrl}`:null,
+  job.applyUrl?`✅ దరఖాస్తు / Apply online:\n${job.applyUrl}`:null,
+  ``,
+  `మరిన్ని ఉద్యోగాలు: jobguruworld.com`
+].filter(x=>x!==null).join("\n");
 
 function ArticleView({job,onBack}){
   const ref=useRef(null);
@@ -471,8 +485,8 @@ function ArticleView({job,onBack}){
     <div style={{maxWidth:760,margin:"0 auto",padding:"12px 0 24px"}}>
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 16px",flexWrap:"wrap"}}>
         <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 0",marginRight:"auto"}}>← అన్ని ఉద్యోగాలు</button>
-        <a href={`https://wa.me/?text=${encodeURIComponent(`${job.telugu}\n${job.title}\nచివరి తేదీ / Last date: ${job.lastDate}\nపూర్తి వివరాలు / Full details: ${jobLink(job)}`)}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>WhatsAppలో షేర్ చేయండి</a>
-        <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(`${job.telugu}\n${job.title}\nచివరి తేదీ / Last date: ${job.lastDate}`)}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>Telegramలో షేర్</a>
+        <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>WhatsAppలో షేర్ చేయండి</a>
+        <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>Telegramలో షేర్</a>
         <button onClick={()=>{try{navigator.clipboard.writeText(jobLink(job));setCopied(true);setTimeout(()=>setCopied(false),2000);}catch(e){}}} style={{background:"#fff",color:C.navy,border:`2px solid ${C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?"లింక్ కాపీ అయింది":"లింక్ కాపీ"}</button>
       </div>
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
