@@ -552,7 +552,10 @@ const fullCopyText = (job, iframeDoc) => {
   // WhatsApp only makes the first few links in a long message tappable, so the key links go right under the title
   const top=`🌐 వెబ్‌సైట్ / Website:\n${jobLink(job)}`;
   const parts=body.split("\n\n");
-  parts.splice(1,0,top);
+  // Move the official links section (apply, PDF...) up next to the website link
+  const li=parts.findIndex((p,i)=>i>0&&p.includes("🔗"));
+  const links=li>0?parts.splice(li,1)[0]:"";
+  parts.splice(1,0,links?`${top}\n\n${links}`:top);
   return `${parts.join("\n\n")}\n\n🌐 మరిన్ని ప్రభుత్వ ఉద్యోగాలు / More jobs:\nhttps://www.jobguruworld.com/`;
 };
 
