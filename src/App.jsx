@@ -549,7 +549,11 @@ const fullCopyText = (job, iframeDoc) => {
     if(doc) body=articleToText(doc);
   }catch(e){}
   if(!body) return shareText(job);
-  return `${body}\n\n📖 ఈ ఉద్యోగం పూర్తి వివరాలు / Full details:\n${jobLink(job)}\n\n🌐 మరిన్ని ప్రభుత్వ ఉద్యోగాలు / More jobs:\nhttps://www.jobguruworld.com/`;
+  // WhatsApp only makes the first few links in a long message tappable, so the key links go right under the title
+  const top=`🌐 వెబ్‌సైట్ / Website:\n${jobLink(job)}`;
+  const parts=body.split("\n\n");
+  parts.splice(1,0,top);
+  return `${parts.join("\n\n")}\n\n🌐 మరిన్ని ప్రభుత్వ ఉద్యోగాలు / More jobs:\nhttps://www.jobguruworld.com/`;
 };
 
 // Copy the full share message exactly as formatted (with a fallback for older phones)
