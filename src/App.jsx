@@ -145,7 +145,7 @@ const SITE_LANGS = [
 ];
 const T = {
   en:{
-    home:"Home", jobs:"Jobs", admit:"Admit Cards", results:"Results", "answer-keys":"Answer Keys",
+    home:"Home", jobs:"Jobs", admissions:"Admissions", admit:"Admit Cards", results:"Results", "answer-keys":"Answer Keys",
     "current-affairs":"Current Affairs", editorial:"The Hindu", "mock-tests":"Mock Tests",
     "exam-calendar":"Exam Calendar", english:"English Practice", scholarships:"Scholarships",
     "job-mela":"Job Mela", "ai-chat":"AI Guru", premium:"Premium",
@@ -165,7 +165,7 @@ const T = {
     langLabel:"Language",
   },
   hi:{
-    home:"होम", jobs:"नौकरियां", admit:"एडमिट कार्ड", results:"परिणाम", "answer-keys":"उत्तर कुंजी",
+    home:"होम", jobs:"नौकरियां", admissions:"प्रवेश", admit:"एडमिट कार्ड", results:"परिणाम", "answer-keys":"उत्तर कुंजी",
     "current-affairs":"करेंट अफेयर्स", editorial:"द हिंदू", "mock-tests":"मॉक टेस्ट",
     "exam-calendar":"परीक्षा कैलेंडर", english:"अंग्रेज़ी अभ्यास", scholarships:"छात्रवृत्ति",
     "job-mela":"रोज़गार मेला", "ai-chat":"AI गुरु", premium:"प्रीमियम",
@@ -188,7 +188,7 @@ const T = {
     "10th Pass":"10वीं पास", "12th Pass":"12वीं पास", Diploma:"डिप्लोमा", "Any Degree":"कोई भी डिग्री",
   },
   te:{
-    home:"హోమ్", jobs:"ఉద్యోగాలు", admit:"హాల్ టికెట్లు", results:"ఫలితాలు", "answer-keys":"ఆన్సర్ కీలు",
+    home:"హోమ్", jobs:"ఉద్యోగాలు", admissions:"ప్రవేశాలు", admit:"హాల్ టికెట్లు", results:"ఫలితాలు", "answer-keys":"ఆన్సర్ కీలు",
     "current-affairs":"కరెంట్ అఫైర్స్", editorial:"ది హిందూ", "mock-tests":"మాక్ టెస్టులు",
     "exam-calendar":"పరీక్షల క్యాలెండర్", english:"ఇంగ్లిష్ ప్రాక్టీస్", scholarships:"స్కాలర్‌షిప్‌లు",
     "job-mela":"జాబ్ మేళా", "ai-chat":"AI గురు", premium:"ప్రీమియం",
@@ -246,12 +246,13 @@ const PREVIEW=(()=>{try{
   if(q==="off")localStorage.removeItem("jgw_preview");
   return localStorage.getItem("jgw_preview")==="1";
 }catch(e){return false;}})();
-const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact"]);
+const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions"]);
 const canSee=id=>PREVIEW||PUBLIC_PAGES.has(id);
 
 const NAV_ITEMS = [
   {id:"home",label:"Home",icon:"🏠",sub:[]},
   {id:"jobs",label:"Jobs",icon:"📋",sub:["All Jobs","By State","By Category","By Education","By Salary"]},
+  {id:"admissions",label:"Admissions",icon:"🏫",sub:[]},
   {id:"admit",label:"Admit Cards",icon:"🎫",sub:[]},
   {id:"results",label:"Results",icon:"📊",sub:[]},
   {id:"answer-keys",label:"Answer Keys",icon:"🔑",sub:[]},
@@ -1553,6 +1554,41 @@ function ScholarshipsPage(){
   );
 }
 
+function useLiveAdmissions(){
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    supabase
+      .from('updates')
+      .select('*')
+      .eq('category', 'admission')
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (data && data.length > 0) setItems(data.map(mapJob).filter(j=>!isExpired(j.lastDate)));
+      });
+  }, []);
+  return items;
+}
+
+function AdmissionsPage({setPage,setSelectedJob}){
+  const items = useLiveAdmissions();
+  const {lang}=useLang();
+  const heading = {en:"🏫 Admissions", hi:"🏫 प्रवेश", te:"🏫 ప్రవేశాలు"}[lang] || "🏫 Admissions";
+  return(
+    <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
+      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>{heading}</h1>
+      {items.length===0 && <p style={{fontSize:14,color:C.muted}}>—</p>}
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
+        {items.map(j=>(
+          <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
+            <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{j.title}</div>
+            <div style={{fontSize:12,color:C.muted}}>📅 {j.lastDate}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function JobMelaPage(){
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
@@ -1715,6 +1751,7 @@ function Site(){
     "home":<HomePage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "jobs":<AllJobsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "admit":<AdmitCardsPage/>,
+    "admissions":<AdmissionsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "results":<ResultsPage/>,
     "answer-keys":<AnswerKeysPage/>,
     "current-affairs":<CurrentAffairsPage/>,
