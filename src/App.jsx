@@ -1067,7 +1067,7 @@ const mapJob = db => ({
           cat: db.sub_category || "Central Govt",
           type: "Govt",
           edu: db.qualification || "Any Degree",
-          posts: parseInt(db.vacancies) || 100,
+          posts: parseInt(String(db.vacancies || "").replace(/,/g, "")) || 100,
           qual: db.qualification || "Any Degree",
           age: "18–44",
           salary: db.salary || "As per notification",
