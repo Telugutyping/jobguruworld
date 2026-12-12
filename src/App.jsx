@@ -23,17 +23,6 @@ const C = {
 ═══════════════════════════════════════════════════════ */
 const JOBS = [];
 
-const ADMIT_CARDS = [
-  {exam:"TSPSC Group-II Prelims",date:"March 15, 2025",status:"Available Soon",color:C.green},
-  {exam:"SSC CHSL Tier-I",date:"February 28, 2025",status:"Download Now",color:C.blue},
-  {exam:"RRB NTPC CBT-1",date:"March 5, 2025",status:"Download Now",color:C.orange},
-  {exam:"IBPS Clerk Mains",date:"February 20, 2025",status:"Download Now",color:C.purple},
-  {exam:"APPSC Group-I Mains",date:"April 10, 2025",status:"Available Soon",color:C.teal},
-  {exam:"TS Police Constable",date:"March 22, 2025",status:"Available Soon",color:"#1e40af"},
-  {exam:"UPSC Prelims 2025",date:"May 25, 2025",status:"Available Soon",color:C.red},
-  {exam:"SBI PO Prelims",date:"March 8, 2025",status:"Download Now",color:"#1f2d7a"},
-];
-
 const RESULTS = [
   {exam:"TSPSC Group-IV Final Result",date:"January 30, 2025",status:"OUT NOW",color:C.green},
   {exam:"SSC GD Constable Result",date:"February 5, 2025",status:"OUT NOW",color:C.blue},
@@ -246,7 +235,7 @@ const PREVIEW=(()=>{try{
   if(q==="off")localStorage.removeItem("jgw_preview");
   return localStorage.getItem("jgw_preview")==="1";
 }catch(e){return false;}})();
-const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions"]);
+const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit"]);
 const canSee=id=>PREVIEW||PUBLIC_PAGES.has(id);
 
 const NAV_ITEMS = [
@@ -1274,22 +1263,35 @@ function AllJobsPage({setPage,setSelectedJob}){
   );
 }
 
-function AdmitCardsPage(){
+function useLiveAdmitCards(){
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    supabase
+      .from('updates')
+      .select('*')
+      .eq('category', 'admit')
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (data && data.length > 0) setItems(data.map(mapJob).filter(j=>!isExpired(j.lastDate)));
+      });
+  }, []);
+  return items;
+}
+
+function AdmitCardsPage({setPage,setSelectedJob}){
+  const items = useLiveAdmitCards();
+  const {lang}=useLang();
+  const heading = {en:"🎫 Admit Cards", hi:"🎫 एडमिट कार्ड", te:"🎫 హాల్ టికెట్లు"}[lang] || "🎫 Admit Cards";
+  const until = {en:"Download till", hi:"डाउनलोड अंतिम तिथि", te:"డౌన్‌లోడ్ గడువు"}[lang] || "Download till";
   return(
-    <div style={{maxWidth:960,margin:"0 auto",padding:"24px 16px"}}>
-      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:6}}>🎫 Admit Cards — హాల్ టికెట్లు</h1>
-      <p style={{fontSize:13,color:C.muted,marginBottom:20}}>Download admit cards for all upcoming government exams. New admit cards added daily!</p>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:12}}>
-        {ADMIT_CARDS.map((a,i)=>(
-          <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:16,borderLeft:`4px solid ${a.color}`}}>
-            <div style={{fontSize:14,fontWeight:800,color:C.navy,marginBottom:5}}>{a.exam}</div>
-            <div style={{fontSize:12,color:C.muted,marginBottom:10}}>📅 Exam Date: {a.date}</div>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-              <span style={{fontSize:11,fontWeight:700,padding:"3px 9px",borderRadius:5,background:a.status==="Download Now"?C.greenBg:C.goldLight,color:a.status==="Download Now"?C.green:"#92400e"}}>{a.status}</span>
-              <button style={{background:a.status==="Download Now"?a.color:"#94a3b8",color:"#fff",border:"none",borderRadius:6,padding:"5px 12px",fontSize:11,fontWeight:700,cursor:a.status==="Download Now"?"pointer":"not-allowed"}}>
-                {a.status==="Download Now"?"⬇ Download":"🔔 Alert Me"}
-              </button>
-            </div>
+    <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
+      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>{heading}</h1>
+      {items.length===0 && <p style={{fontSize:14,color:C.muted}}>{{en:"New hall tickets will appear here.",hi:"नए एडमिट कार्ड यहाँ दिखेंगे।",te:"కొత్త హాల్ టికెట్లు ఇక్కడ కనిపిస్తాయి."}[lang]||"New hall tickets will appear here."}</p>}
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
+        {items.map(j=>(
+          <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
+            <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
+            <div style={{fontSize:12,color:C.muted}}>📅 {until}: {j.lastDate}</div>
           </div>
         ))}
       </div>
@@ -1750,7 +1752,7 @@ function Site(){
   const PAGES={
     "home":<HomePage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "jobs":<AllJobsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
-    "admit":<AdmitCardsPage/>,
+    "admit":<AdmitCardsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "admissions":<AdmissionsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "results":<ResultsPage/>,
     "answer-keys":<AnswerKeysPage/>,
