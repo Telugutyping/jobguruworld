@@ -541,7 +541,13 @@ Keep response brief and encouraging.`}]})
 ═══════════════════════════════════════════════════════ */
 const jobLink = job => `${window.location.origin}/?job=${job.id}`;
 // One message with everything: title, key facts, full article, official PDF and apply links
-const shareText = (job,withLink=true) => [
+const shareText = (job,withLink=true) => job.shareText ? [
+  job.shareText,
+  ``,
+  withLink?`📖 పూర్తి వివరాలు / Full guide:\n${jobLink(job)}`:null,
+  ``,
+  `🌐 మరిన్ని / More:\nhttps://www.jobguruworld.com/`
+].filter(x=>x!==null).join("\n") : [
   `📢 ${job.telugu}`,
   job.title,
   ``,
@@ -623,6 +629,7 @@ const articleToText = (doc) => {
 
 // Full article text + direct link; falls back to the short message if there is no article
 const fullCopyText = (job, iframeDoc, lang="te") => {
+  if(job.shareText) return shareText(job); // guides: short summary + link, full guide stays on the site
   let body="";
   try{
     const doc=iframeDoc&&iframeDoc.querySelector("article")?iframeDoc:(job.articleHtml?new DOMParser().parseFromString(job.articleHtml,"text/html"):null);
@@ -1078,7 +1085,8 @@ const mapJob = db => ({
           examDate: db.details_json?.exam_date || null,
           noticeDate: db.details_json?.notice_date || null,
           articleHtml: db.details_json?.article_html || null,
-          articleUrl: db.details_json?.article_url || null
+          articleUrl: db.details_json?.article_url || null,
+          shareText: db.details_json?.share_text || null
         });
 
 // A job is hidden from the lists once its last date has fully passed (it stays saved in the database).
