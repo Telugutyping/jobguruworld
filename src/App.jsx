@@ -1277,7 +1277,8 @@ function useLiveAdmitCards(){
       .eq('category', 'admit')
       .order('created_at', { ascending: false })
       .then(({ data }) => {
-        if (data && data.length > 0) setItems(data.map(mapJob).filter(j=>!isExpired(j.lastDate)));
+        // A hall ticket is hidden the day after its download last date OR the day after its exam (it stays saved in the database).
+        if (data && data.length > 0) setItems(data.map(mapJob).filter(j=>!isExpired(j.lastDate)&&!isExpired(j.examDate)));
       });
   }, []);
   return items;
