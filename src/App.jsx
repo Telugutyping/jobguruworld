@@ -684,7 +684,18 @@ function ArticleView({job,onBack}){
 }
 
 function JobDetailPage({job,onBack}){
+  // Long guides are kept as page files on the site (details_json.article_url) and loaded here
+  const [html,setHtml]=useState(null);
+  useEffect(()=>{
+    setHtml(null);
+    if(job?.articleUrl&&!job.articleHtml){
+      fetch(job.articleUrl).then(r=>r.ok?r.text():null).then(t=>{if(t)setHtml(t);}).catch(()=>{});
+    }
+  },[job]);
   if(job?.articleHtml) return <ArticleView job={job} onBack={onBack}/>;
+  if(job?.articleUrl) return html
+    ? <ArticleView job={{...job,articleHtml:html}} onBack={onBack}/>
+    : <div style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center",color:C.muted}}>⏳</div>;
   return <OldJobDetailPage job={job} onBack={onBack}/>;
 }
 
@@ -1066,7 +1077,8 @@ const mapJob = db => ({
           pdfUrl: db.details_json?.notification_pdf || null,
           examDate: db.details_json?.exam_date || null,
           noticeDate: db.details_json?.notice_date || null,
-          articleHtml: db.details_json?.article_html || null
+          articleHtml: db.details_json?.article_html || null,
+          articleUrl: db.details_json?.article_url || null
         });
 
 // A job is hidden from the lists once its last date has fully passed (it stays saved in the database).
@@ -1763,7 +1775,7 @@ function Site(){
     "premium":<PremiumPage/>,
     "about":<AboutPage/>,
     "contact":<ContactPage/>,
-    "job-detail":<JobDetailPage job={selectedJob} onBack={()=>setPage("jobs")}/>,
+    "job-detail":<JobDetailPage job={selectedJob} onBack={()=>setPage(selectedJob?.category==="guide"?"prepare":"jobs")}/>,
   };
 
   return(
