@@ -629,7 +629,6 @@ const articleToText = (doc) => {
 
 // Full article text + direct link; falls back to the short message if there is no article
 const fullCopyText = (job, iframeDoc, lang="te") => {
-  if(job.shareText) return shareText(job); // guides: short summary + link, full guide stays on the site
   let body="";
   try{
     const doc=iframeDoc&&iframeDoc.querySelector("article")?iframeDoc:(job.articleHtml?new DOMParser().parseFromString(job.articleHtml,"text/html"):null);
