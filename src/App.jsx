@@ -118,7 +118,7 @@ const T = {
   en:{
     home:"Home", jobs:"Jobs", admissions:"Admissions", admit:"Admit Cards", results:"Results", "answer-keys":"Answer Keys",
     "current-affairs":"Current Affairs", editorial:"The Hindu", "mock-tests":"Mock Tests",
-    "exam-calendar":"Exam Calendar", english:"English Practice", scholarships:"Scholarships",
+    "exam-calendar":"Exam Calendar", english:"English Practice", scholarships:"Scholarships", prepare:"How to Prepare",
     "job-mela":"Job Mela", "ai-chat":"AI Guru", premium:"Premium",
     about:"About Us", contact:"Contact",
     tagline:"Your Personal Job Mentor",
@@ -138,7 +138,7 @@ const T = {
   hi:{
     home:"होम", jobs:"नौकरियां", admissions:"प्रवेश", admit:"एडमिट कार्ड", results:"परिणाम", "answer-keys":"उत्तर कुंजी",
     "current-affairs":"करेंट अफेयर्स", editorial:"द हिंदू", "mock-tests":"मॉक टेस्ट",
-    "exam-calendar":"परीक्षा कैलेंडर", english:"अंग्रेज़ी अभ्यास", scholarships:"छात्रवृत्ति",
+    "exam-calendar":"परीक्षा कैलेंडर", english:"अंग्रेज़ी अभ्यास", scholarships:"छात्रवृत्ति", prepare:"कैसे तैयारी करें",
     "job-mela":"रोज़गार मेला", "ai-chat":"AI गुरु", premium:"प्रीमियम",
     about:"हमारे बारे में", contact:"संपर्क",
     tagline:"आपका अपना जॉब मेंटर",
@@ -161,7 +161,7 @@ const T = {
   te:{
     home:"హోమ్", jobs:"ఉద్యోగాలు", admissions:"ప్రవేశాలు", admit:"హాల్ టికెట్లు", results:"ఫలితాలు", "answer-keys":"ఆన్సర్ కీలు",
     "current-affairs":"కరెంట్ అఫైర్స్", editorial:"ది హిందూ", "mock-tests":"మాక్ టెస్టులు",
-    "exam-calendar":"పరీక్షల క్యాలెండర్", english:"ఇంగ్లిష్ ప్రాక్టీస్", scholarships:"స్కాలర్‌షిప్‌లు",
+    "exam-calendar":"పరీక్షల క్యాలెండర్", english:"ఇంగ్లిష్ ప్రాక్టీస్", scholarships:"స్కాలర్‌షిప్‌లు", prepare:"ఎలా ప్రిపేర్ అవ్వాలి?",
     "job-mela":"జాబ్ మేళా", "ai-chat":"AI గురు", premium:"ప్రీమియం",
     about:"మా గురించి", contact:"సంప్రదించండి",
     tagline:"మీ వ్యక్తిగత ఉద్యోగ మార్గదర్శి",
@@ -217,7 +217,7 @@ const PREVIEW=(()=>{try{
   if(q==="off")localStorage.removeItem("jgw_preview");
   return localStorage.getItem("jgw_preview")==="1";
 }catch(e){return false;}})();
-const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit","results","scholarships"]);
+const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit","results","scholarships","prepare"]);
 const canSee=id=>PREVIEW||PUBLIC_PAGES.has(id);
 
 const NAV_ITEMS = [
@@ -226,6 +226,7 @@ const NAV_ITEMS = [
   {id:"admissions",label:"Admissions",icon:"🏫",sub:[]},
   {id:"admit",label:"Admit Cards",icon:"🎫",sub:[]},
   {id:"results",label:"Results",icon:"📊",sub:[]},
+  {id:"prepare",label:"How to Prepare",icon:"📚",sub:[]},
   {id:"answer-keys",label:"Answer Keys",icon:"🔑",sub:[]},
   {id:"current-affairs",label:"Current Affairs",icon:"📰",sub:[]},
   {id:"editorial",label:"The Hindu",icon:"📖",sub:[]},
@@ -544,8 +545,8 @@ const shareText = (job,withLink=true) => [
   `📢 ${job.telugu}`,
   job.title,
   ``,
-  `📅 చివరి తేదీ / Last date: ${job.lastDate}`,
-  job.posts?`👥 ఖాళీలు / Vacancies: ${job.posts}`:null,
+  job.category==="guide"?null:`📅 చివరి తేదీ / Last date: ${job.lastDate}`,
+  job.category==="guide"?null:(job.posts?`👥 ఖాళీలు / Vacancies: ${job.posts}`:null),
   ``,
   withLink?`📖 పూర్తి వివరాలు / Full details:\n${jobLink(job)}`:null,
   job.pdfUrl?`📄 అధికారిక ప్రకటన / Official notification (PDF):\n${job.pdfUrl}`:null,
@@ -1040,6 +1041,7 @@ function OldJobDetailPage({job,onBack}){
 ═══════════════════════════════════════════════════════ */
 const mapJob = db => ({
           id: db.id,
+          category: db.category || "job",
           title: db.title_en,
           telugu: db.title_te || "తాజా నోటిఫికేషన్",
           teluguTitle: db.title_te || null,
@@ -1163,7 +1165,7 @@ function HomePage({setPage,setSelectedJob}){
       {/* QUICK ACCESS TILES */}
       <div style={{maxWidth:1000,margin:"0 auto",padding:"20px 16px 0"}}>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:10,marginBottom:24}}>
-          {[["📋","All Jobs","Browse all notifications",C.navyMid,"jobs"],["🎫","Admit Cards","Download hall tickets",C.blue,"admit"],["📊","Results","Check exam results",C.green,"results"],["🔑","Answer Keys","Official keys",C.orange,"answer-keys"],["📰","Current Affairs","Daily news",C.teal,"current-affairs"],["📖","The Hindu","Editorial analysis",C.purple,"editorial"],["📝","Mock Tests","Free practice tests","#0369a1","mock-tests"],["📅","Exam Calendar","All exam dates",C.navyMid,"exam-calendar"],["🗣️","English Practice","Beginner to fluent",C.teal,"english"],["🎓","Scholarships","BC/SC/ST/EBC",C.green,"scholarships"],["💼","Job Mela","Walk-in drives",C.orange,"job-mela"],["🤖","AI Guru","Ask anything 24/7",C.gold,"ai-chat"]].filter(([,,,,pid])=>pid!=="jobs"&&canSee(pid)).map(([ic,t,s,col,pid])=>(
+          {[["📋","All Jobs","Browse all notifications",C.navyMid,"jobs"],["🎫","Admit Cards","Download hall tickets",C.blue,"admit"],["📊","Results","Check exam results",C.green,"results"],["📚","How to Prepare","Full exam guides",C.purple,"prepare"],["🔑","Answer Keys","Official keys",C.orange,"answer-keys"],["📰","Current Affairs","Daily news",C.teal,"current-affairs"],["📖","The Hindu","Editorial analysis",C.purple,"editorial"],["📝","Mock Tests","Free practice tests","#0369a1","mock-tests"],["📅","Exam Calendar","All exam dates",C.navyMid,"exam-calendar"],["🗣️","English Practice","Beginner to fluent",C.teal,"english"],["🎓","Scholarships","BC/SC/ST/EBC",C.green,"scholarships"],["💼","Job Mela","Walk-in drives",C.orange,"job-mela"],["🤖","AI Guru","Ask anything 24/7",C.gold,"ai-chat"]].filter(([,,,,pid])=>pid!=="jobs"&&canSee(pid)).map(([ic,t,s,col,pid])=>(
             <div key={t} onClick={()=>setPage(pid)} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"14px 12px",cursor:"pointer",textAlign:"center",transition:"transform 0.1s,box-shadow 0.1s",borderTop:`3px solid ${col}`}}
               onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-3px)";e.currentTarget.style.boxShadow="0 6px 20px rgba(0,0,0,0.1)";}}
               onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="";}}>
@@ -1296,19 +1298,20 @@ function useLiveCategory(category, dropExpired){
   return items;
 }
 
-function LiveListPage({setPage,setSelectedJob,category,dropExpired,heading,empty,dateLabel}){
+function LiveListPage({setPage,setSelectedJob,category,dropExpired,heading,empty,dateLabel,intro}){
   const items = useLiveCategory(category, dropExpired);
   const {lang}=useLang();
   const pick=o=>o[lang]||o.en;
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
-      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>{pick(heading)}</h1>
+      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:intro?6:16}}>{pick(heading)}</h1>
+      {intro && <p style={{fontSize:14,color:C.muted,marginBottom:16}}>{pick(intro)}</p>}
       {items.length===0 && <p style={{fontSize:14,color:C.muted}}>{pick(empty)}</p>}
       <div style={{display:"flex",flexDirection:"column",gap:12}}>
         {items.map(j=>(
           <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
             <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
-            {j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {pick(dateLabel)}: {j.lastDate}</div>}
+            {dateLabel&&j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {pick(dateLabel)}: {j.lastDate}</div>}
           </div>
         ))}
       </div>
@@ -1321,6 +1324,13 @@ function ResultsPage({setPage,setSelectedJob}){
     heading={{en:"📊 Results",hi:"📊 परिणाम",te:"📊 ఫలితాలు"}}
     empty={{en:"New results will appear here.",hi:"नए परिणाम यहाँ दिखेंगे।",te:"కొత్త ఫలితాలు ఇక్కడ కనిపిస్తాయి."}}
     dateLabel={{en:"Date",hi:"तारीख",te:"తేదీ"}}/>;
+}
+
+function PreparePage({setPage,setSelectedJob}){
+  return <LiveListPage setPage={setPage} setSelectedJob={setSelectedJob} category="guide" dropExpired={false}
+    heading={{en:"📚 How to Prepare",hi:"📚 कैसे तैयारी करें",te:"📚 ఎలా ప్రిపేర్ అవ్వాలి?"}}
+    intro={{en:"Complete preparation guides: syllabus, exam pattern, study plan and tips to get the job.",hi:"पूरी तैयारी गाइड: सिलेबस, परीक्षा पैटर्न, स्टडी प्लान और नौकरी पाने के टिप्स।",te:"పూర్తి ప్రిపరేషన్ గైడ్‌లు: సిలబస్, పరీక్ష విధానం, స్టడీ ప్లాన్, ఉద్యోగం సాధించే సూచనలు."}}
+    empty={{en:"Preparation guides will appear here.",hi:"तैयारी गाइड यहाँ दिखेंगी।",te:"ప్రిపరేషన్ గైడ్‌లు ఇక్కడ కనిపిస్తాయి."}}/>;
 }
 
 function AnswerKeysPage(){
@@ -1740,6 +1750,7 @@ function Site(){
     "admit":<AdmitCardsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "admissions":<AdmissionsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "results":<ResultsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
+    "prepare":<PreparePage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "answer-keys":<AnswerKeysPage/>,
     "current-affairs":<CurrentAffairsPage/>,
     "editorial":<EditorialPage/>,
