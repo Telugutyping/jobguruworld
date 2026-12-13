@@ -682,6 +682,7 @@ function ArticleView({job,onBack}){
         <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 0",marginRight:"auto"}}>{t("back")}</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareWa")}</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
+        {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"📄 Download PDF",hi:"📄 PDF डाउनलोड",te:"📄 PDF డౌన్‌లోడ్"}[lang]||"📄 Download PDF"}</a>}
         <button onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(fullCopyText(job,d,lang)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}});}} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?t("copied"):t("copy")}</button>
       </div>
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
@@ -1085,7 +1086,8 @@ const mapJob = db => ({
           noticeDate: db.details_json?.notice_date || null,
           articleHtml: db.details_json?.article_html || null,
           articleUrl: db.details_json?.article_url || null,
-          shareText: db.details_json?.share_text || null
+          shareText: db.details_json?.share_text || null,
+          downloadPdf: db.details_json?.download_pdf || null
         });
 
 // A job is hidden from the lists once its last date has fully passed (it stays saved in the database).
