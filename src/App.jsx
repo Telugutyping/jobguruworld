@@ -23,16 +23,6 @@ const C = {
 ═══════════════════════════════════════════════════════ */
 const JOBS = [];
 
-const RESULTS = [
-  {exam:"TSPSC Group-IV Final Result",date:"January 30, 2025",status:"OUT NOW",color:C.green},
-  {exam:"SSC GD Constable Result",date:"February 5, 2025",status:"OUT NOW",color:C.blue},
-  {exam:"APPSC Panchayat Secretary",date:"January 25, 2025",status:"OUT NOW",color:C.teal},
-  {exam:"RRB Group D Result",date:"February 10, 2025",status:"OUT NOW",color:C.orange},
-  {exam:"TS Inter 1st Year Results",date:"March 2025",status:"Expected",color:C.purple},
-  {exam:"AP SSC 10th Board Result",date:"April 2025",status:"Expected",color:"#be185d"},
-  {exam:"TSPSC AEE Final Result",date:"Declared",status:"OUT NOW",color:C.green},
-  {exam:"SBI Clerk Prelims Result",date:"February 18, 2025",status:"OUT NOW",color:"#1f2d7a"},
-];
 
 const ANSWER_KEYS = [
   {exam:"TSPSC Group-II Prelims 2024",date:"Dec 20, 2024",status:"Official Released",color:C.green},
@@ -57,14 +47,6 @@ const HINDU_EDITORIALS = [
   {date:"Yesterday",title:"Federalism under strain — Centre-State relations",summary:"The editorial examines growing tensions between central and state governments...",upscPaper:"GS Paper 2 — Polity & Governance",keyPoints:["Finance Commission recommendations disputed","Governor's role under scrutiny","Cooperative federalism need of the hour"],vocab:["Federalism","Fiscal autonomy","Governor's discretion"],questions:["Critically analyze Centre-State financial relations","Examine the role of Governor in Indian polity"]},
 ];
 
-const SCHOLARSHIPS = [
-  {name:"Pre-Matric Scholarship SC/ST",amount:"₹1,000–₹3,500/year",deadline:"October 2025",who:"Class 1-10 SC/ST students",state:"Telangana"},
-  {name:"Post-Matric Scholarship BC",amount:"₹5,000–₹10,000/year",deadline:"November 2025",who:"Intermediate/Degree BC students",state:"Telangana"},
-  {name:"National Merit Scholarship",amount:"₹12,000/year",deadline:"October 2025",who:"Class 10 above 80% students",state:"All India"},
-  {name:"EBC Scholarship",amount:"₹5,000/year",deadline:"September 2025",who:"EBC students in higher education",state:"Telangana"},
-  {name:"Central Sector Scholarship",amount:"₹10,000–₹20,000/year",deadline:"October 2025",who:"Top 20 percentile in board exams",state:"All India"},
-  {name:"PM Yashasvi Scholarship",amount:"₹75,000–₹1,25,000/year",deadline:"September 2025",who:"OBC/EBC/DNT students Class 9-12",state:"All India"},
-];
 
 const JOB_MELAS = [
   {name:"Mega Job Mela — Hyderabad",date:"Feb 15, 2025",venue:"Shilpakala Vedika, Madhapur",jobs:"500+ vacancies",companies:"TCS, Wipro, Infosys, HDFC",who:"Any Degree/B.Tech"},
@@ -235,7 +217,7 @@ const PREVIEW=(()=>{try{
   if(q==="off")localStorage.removeItem("jgw_preview");
   return localStorage.getItem("jgw_preview")==="1";
 }catch(e){return false;}})();
-const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit"]);
+const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit","results","scholarships"]);
 const canSee=id=>PREVIEW||PUBLIC_PAGES.has(id);
 
 const NAV_ITEMS = [
@@ -1299,27 +1281,46 @@ function AdmitCardsPage({setPage,setSelectedJob}){
   );
 }
 
-function ResultsPage(){
+function useLiveCategory(category, dropExpired){
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    supabase
+      .from('updates')
+      .select('*')
+      .eq('category', category)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (data && data.length > 0) setItems(data.map(mapJob).filter(j=>!dropExpired||!isExpired(j.lastDate)));
+      });
+  }, [category, dropExpired]);
+  return items;
+}
+
+function LiveListPage({setPage,setSelectedJob,category,dropExpired,heading,empty,dateLabel}){
+  const items = useLiveCategory(category, dropExpired);
+  const {lang}=useLang();
+  const pick=o=>o[lang]||o.en;
   return(
-    <div style={{maxWidth:960,margin:"0 auto",padding:"24px 16px"}}>
-      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:6}}>📊 Results — ఫలితాలు</h1>
-      <p style={{fontSize:13,color:C.muted,marginBottom:20}}>Latest exam results for government jobs and board exams. Refreshed daily!</p>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:12}}>
-        {RESULTS.map((r,i)=>(
-          <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:16,borderLeft:`4px solid ${r.color}`}}>
-            <div style={{fontSize:14,fontWeight:800,color:C.navy,marginBottom:5}}>{r.exam}</div>
-            <div style={{fontSize:12,color:C.muted,marginBottom:10}}>📅 Date: {r.date}</div>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-              <span style={{fontSize:11,fontWeight:700,padding:"3px 9px",borderRadius:5,background:r.status==="OUT NOW"?C.greenBg:C.goldLight,color:r.status==="OUT NOW"?C.green:"#92400e"}}>{r.status}</span>
-              <button style={{background:r.status==="OUT NOW"?r.color:"#94a3b8",color:"#fff",border:"none",borderRadius:6,padding:"5px 12px",fontSize:11,fontWeight:700,cursor:r.status==="OUT NOW"?"pointer":"not-allowed"}}>
-                {r.status==="OUT NOW"?"View Result":"Expected"}
-              </button>
-            </div>
+    <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
+      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>{pick(heading)}</h1>
+      {items.length===0 && <p style={{fontSize:14,color:C.muted}}>{pick(empty)}</p>}
+      <div style={{display:"flex",flexDirection:"column",gap:12}}>
+        {items.map(j=>(
+          <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
+            <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
+            {j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {pick(dateLabel)}: {j.lastDate}</div>}
           </div>
         ))}
       </div>
     </div>
   );
+}
+
+function ResultsPage({setPage,setSelectedJob}){
+  return <LiveListPage setPage={setPage} setSelectedJob={setSelectedJob} category="result" dropExpired={false}
+    heading={{en:"📊 Results",hi:"📊 परिणाम",te:"📊 ఫలితాలు"}}
+    empty={{en:"New results will appear here.",hi:"नए परिणाम यहाँ दिखेंगे।",te:"కొత్త ఫలితాలు ఇక్కడ కనిపిస్తాయి."}}
+    dateLabel={{en:"Date",hi:"तारीख",te:"తేదీ"}}/>;
 }
 
 function AnswerKeysPage(){
@@ -1533,27 +1534,11 @@ function ExamCalendarPage(){
   );
 }
 
-function ScholarshipsPage(){
-  return(
-    <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
-      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:6}}>🎓 Scholarship Alerts — స్కాలర్‌షిప్ అలర్ట్లు</h1>
-      <p style={{fontSize:13,color:C.muted,marginBottom:20}}>All BC/SC/ST/EBC/National scholarships — application dates, amounts, how to apply</p>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:12}}>
-        {SCHOLARSHIPS.map((s,i)=>(
-          <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:16}}>
-            <div style={{display:"flex",gap:6,marginBottom:8}}>
-              <Tag bg={C.greenBg} color={C.green}>{s.state}</Tag>
-            </div>
-            <div style={{fontSize:14,fontWeight:800,color:C.navy,marginBottom:5}}>{s.name}</div>
-            <div style={{fontSize:13,color:C.green,fontWeight:700,marginBottom:4}}>{s.amount}</div>
-            <div style={{fontSize:12,color:C.muted,marginBottom:4}}>👤 {s.who}</div>
-            <div style={{fontSize:12,color:C.red,fontWeight:600,marginBottom:12}}>📅 Deadline: {s.deadline}</div>
-            <button style={{width:"100%",background:C.green,color:"#fff",border:"none",borderRadius:7,padding:"8px",fontSize:12,fontWeight:700,cursor:"pointer"}}>How to Apply →</button>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+function ScholarshipsPage({setPage,setSelectedJob}){
+  return <LiveListPage setPage={setPage} setSelectedJob={setSelectedJob} category="scholarship" dropExpired={true}
+    heading={{en:"🎓 Scholarships",hi:"🎓 छात्रवृत्ति",te:"🎓 స్కాలర్‌షిప్‌లు"}}
+    empty={{en:"New scholarships will appear here.",hi:"नई छात्रवृत्तियाँ यहाँ दिखेंगी।",te:"కొత్త స్కాలర్‌షిప్‌లు ఇక్కడ కనిపిస్తాయి."}}
+    dateLabel={{en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"}}/>;
 }
 
 function useLiveAdmissions(){
@@ -1754,14 +1739,14 @@ function Site(){
     "jobs":<AllJobsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "admit":<AdmitCardsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "admissions":<AdmissionsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
-    "results":<ResultsPage/>,
+    "results":<ResultsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "answer-keys":<AnswerKeysPage/>,
     "current-affairs":<CurrentAffairsPage/>,
     "editorial":<EditorialPage/>,
     "mock-tests":<MockTestsPage/>,
     "exam-calendar":<ExamCalendarPage/>,
     "english":<EnglishPractice/>,
-    "scholarships":<ScholarshipsPage/>,
+    "scholarships":<ScholarshipsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "job-mela":<JobMelaPage/>,
     "ai-chat":<div style={{maxWidth:860,margin:"0 auto",padding:"24px 16px"}}><h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>🤖 AI Guru — Telugu లో అడగండి</h1><AIChat lang="te"/></div>,
     "premium":<PremiumPage/>,
