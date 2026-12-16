@@ -239,9 +239,17 @@ const sourceText = (it: any) => [
   "OFFICIAL LINKS:\n" + ((it.detail.links || []).join("\n") || "(none)")].filter(Boolean).join("\n\n");
 
 // ------------------------------------------------------------ 4. WRITE
+async function factsOf(it: any): Promise<any> {
+  return await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
+}
 async function facts(it: any) {
-  const f = await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","qualification_by_post":[{"post":"","needs":"degree, marks, registration, experience"}],"pay_by_post":[{"post":"","pay":""}],"relaxation_list":[{"category":"","years":""}],"fee_by_category":[{"category":"","fee":""}],"appointment":"regular, contract, temporary, and how long","stages":[{"stage":"","details":""}],"exam_papers":[{"paper":"","questions":"","marks":"","time":""}],"apply_mode":"online|offline|email|walk-in|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
+  // the long lists are collected in a call of their own, so that no row is dropped
+  const [f, rows] = await Promise.all([factsOf(it), gemini([{ text: [sourceText(it), "", `Copy the lists of this ${it.kind} notice (${it.title_en || it.title}) from the text above. Write in English. EVERY row of every table and list, one by one; never join rows, never write "and others", never give only examples or group totals. If a table has 30 rows, give 30 rows. An empty list when the text has none.`,
+    'Return JSON {"breakup":[{"post":"each single post, subject, trade or course (never a group total)","count":"","category_wise":"","pay":""}],"places":[{"place":"district or unit","count":""}],"qualification_by_post":[{"post":"","needs":"degree, marks, certificate, registration, experience"}],"physical":["physical or medical standards"],"age_by_post":[{"post":"","age":""}],"relaxation_list":[{"category":"","relaxation":""}],"fee_by_category":[{"category":"","fee":""}],"fee_payment":"","stages":[{"stage":"","details":""}],"exam_papers":[{"paper":"","subjects":"","questions":"","marks":"","time":""}],"negative_marking":"","syllabus_list":[{"paper":"","topics":""}],"exam_centres":[],"other":["every other condition or rule"]}'].join("\n") }], 24000)]);
+  for (const k of ["breakup", "places", "qualification_by_post", "physical", "age_by_post", "relaxation_list", "fee_by_category", "stages", "exam_papers", "syllabus_list", "exam_centres"]) f[k] = Array.isArray(rows[k]) ? rows[k] : f[k] || [];
+  f.fee_payment = rows.fee_payment || ""; f.negative_marking = rows.negative_marking || ""; f.other = [...new Set([...(f.other || []), ...(rows.other || [])])];
+  if (!f.syllabus_list.length) delete f.syllabus_list; else delete f.syllabus;
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
   const bad = f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
@@ -325,7 +333,8 @@ const SECTIONS: Record<string, string> = {
 7 Important dates: table with every known date, also the last date.
 8 Key points: ONLY conditions not written in any section above`,
 };
-const writePrompt = (it: any, lang: string) => [
+const sectionsOf = (kind: string, part: number, parts: number) => { const a = SECTIONS[kind].split("\n"), n = Math.ceil(a.length / parts), cut = parts === 3 ? [0, 2, 6, a.length] : parts === 2 ? [0, n, a.length] : [0, a.length]; return a.slice(cut[part], cut[part + 1]).join("\n"); };
+const writePrompt = (it: any, lang: string, part: number, parts: number) => [
   `Write the article in ${LANG[lang]}. The reader must feel: now I know everything about this notice. Put in EVERY useful detail of the facts and of the source text below: each post, each qualification, each relaxation, each stage, each date, each step, each condition. Never shorten by leaving a detail out. Length follows the details: a big notice gives a long article.`,
   "OWNER'S WRITING RULES:",
   "- Full detail, straightforward, professional, easy to read. Explain each point in complete sentences or clear list points with a red label, not in two or three bare words.",
@@ -337,8 +346,10 @@ const writePrompt = (it: any, lang: string) => [
   lang === "en" ? "" : `- Everything a reader reads (introduction, steps, headings, labels, buttons, tables, post names) must be in ${lang === "te" ? "Telugu" : "Hindi"} script. English letters only for abbreviations (PGCRT, B.Ed, TET, OMR), web addresses, and button names on the official website. Translate the steps, and words such as Forenoon, Afternoon, Session, years, or.`,
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
   "HTML inside sections: p, ul, ol, li, table, tr, th, td, span only. <span class=\"lbl\">Label:</span> for a red label at the start of a paragraph, <span class=\"b\">bold</span> for important words, <span class=\"hl\">for dates and amounts</span>. <ol class=\"steps\"> for steps, <ul class=\"check\"> for qualifications and documents, <ul class=\"pts\"> for other lists. No links.",
-  `Sections, in this order, with a natural heading in the article's language. Leave out a section only when there is no fact for it:\n${SECTIONS[it.kind]}`,
-  'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam or interview, time, release date, posts", result: "exam, stage, posts, candidates selected", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[["heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}',
+  `Sections, in this order, each with a natural heading in the article's language (no number before the heading). Leave out a section only when there is no fact for it:\n${sectionsOf(it.kind, part, parts)}`,
+  parts > 1 ? `This is part ${part + 1} of ${parts} of one article. Write ONLY the sections listed here, each one complete, and do not say here what belongs to these sections of the other parts: ${SECTIONS[it.kind].split("\n").filter((x) => !sectionsOf(it.kind, part, parts).includes(x)).map((x) => x.replace(/^\d+ /, "").split(/[:.]/)[0]).join(", ")}.` : "",
+  "Every row of the facts' lists gets its own table row or list point: never 'such as', 'for example', 'and others', never only group totals. Start a table or list directly, without a sentence that announces it; before a second table put only a short red label.",
+  part ? 'Return JSON {"sections":[["heading","html"]]}' : 'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam or interview, time, release date, posts", result: "exam, stage, posts, candidates selected", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[["heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}',
   "FACTS (figures here are already checked and win over the text):", JSON.stringify(it.detail.facts),
   "SOURCE TEXT (for the remaining details):", sourceText(it)].join("\n");
 
@@ -368,12 +379,23 @@ export function wrongScript(a: any, l: string) {
   return lines.length ? "this line is in English: " + lines[0].slice(0, 120) : "";
 }
 async function writeOne(it: any, l: string, extra = "") {
-  let why = "";
-  for (let n = 0; n < 2; n++) {
-    const a = tidy(await gemini([{ text: writePrompt(it, l) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 24000), it.detail.facts, it.kind, l);
-    why = wrongScript(a, l); if (!why && a.sections.length) return a;
-  }
-  throw new Error(`${l} article: ${why || "no sections"}`);
+  const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size < 4500 ? 1 : ["job", "admission"].includes(it.kind) ? 3 : 2;
+  const done = await Promise.all(Array.from({ length: parts }, async (_x, part) => {
+    let why = "";
+    for (let n = 0; n < 2; n++) {
+      const a = await gemini([{ text: writePrompt(it, l, part, parts) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 20000);
+      const t = oneScript({ intro: "", ...a, sections: a.sections || [] }, l);
+      why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part ? "" : lostRows(t, it.detail.facts));
+      if (!why) return t;
+    }
+    throw new Error(`${l} article: ${why}`);
+  }));
+  return tidy({ ...done[0], sections: done.flatMap((d: any) => d.sections) }, it.detail.facts, it.kind, l);
+}
+// every post must have its own row
+export function lostRows(a: any, f: any) {
+  const need = Math.max((f.breakup || []).length, 0), have = (JSON.stringify(a.sections).match(/<(tr|li)\b/g) || []).length;
+  return need > 1 && have < need ? `the notice has ${need} posts, each with its own row in the posts table, but only ${have} rows were written` : "";
 }
 
 const strip = (h: string) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -398,6 +420,9 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   if (a.deadline) { const b = a.box.filter((p: any) => !same(p[1]) && !isDue(p[0])); if (b.length) a.box = b; }
   // a dates section that only says the last date again is a repeat
   a.sections = a.sections.filter((s: any) => !(/date|తేదీ|तिथि|तारीख/i.test(s[0]) && (strip(s[1]).match(/\b20\d\d\b/g) || []).length < 2));
+  const iso = (t: string) => String(t).replace(/\b(20\d\d-\d\d-\d\d)\b/g, (d) => longDate(d, l));
+  a.intro = iso(a.intro || ""); a.sections = a.sections.map((s: any) => [String(s[0]).replace(/^\s*\d+\s*[.):-]?\s+(?=\D)/, ""), iso(s[1]).replace(/^\s*<p>(?:(?!<\/p>|class="lbl")[\s\S])*:\s*<\/p>\s*(?=<(?:table|ul|ol))/i, "")]);
+  if (!strip(f.pay)) { a.pay = ""; a.pay_note = ""; }
   // the same sentence or point written twice: keep the first one
   const said = new Set<string>();
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => { const k = strip(inner).toLowerCase().replace(/[\s.,:;।]+/g, " ").trim(); if (k.length < 25) return t; if (said.has(k)) return ""; said.add(k); return t; })]).filter((s: any) => strip(s[1]).length > 3);
