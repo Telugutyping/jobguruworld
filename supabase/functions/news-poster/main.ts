@@ -62,7 +62,7 @@ export function readable(html: string, base: string) {
   const links: string[] = [], at = new Map<string, number>();
   let s = html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|svg|head)\b[\s\S]*?<\/\1\s*>/gi, " ");
   s = s.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_m, a: string, inner: string) => {
-    const h = a.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i), raw = (h?.[1] || h?.[2] || h?.[3] || "").replace(/&amp;/g, "&").trim();
+    const h = a.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i), raw = (h?.[1] || h?.[2] || h?.[3] || "").replace(/&amp;/g, "&").trim().replace(/^https?:\/\/(?:%C2%A0|%20|\s)*(?=https?:\/\/)/i, "");
     let u = ""; try { if (raw && !/^(#|javascript|mailto|tel)/i.test(raw)) u = new URL(raw, base).toString(); } catch { /* skip */ }
     if (!u) return " " + inner + " ";
     if (!at.has(u)) { at.set(u, links.length); links.push(u); }
