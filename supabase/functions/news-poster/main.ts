@@ -214,7 +214,7 @@ async function source(it: any) {
 // the news article itself: from its headline, without menus, side lists and the end of the page
 export function articleText(html: string, url: string) {
   const plain = (h: string) => readable(h, url).text.replace(/ ?\[L\d+\]/g, "");
-  const cutEnd = (t: string) => { const e = t.search(/Published at|\nAbout Us\n|\nView All\n|\nLatest Posts|\nRelated (Articles|Posts)/i); return e > 300 ? t.slice(0, e) : t; };
+  const cutEnd = (t: string) => { const e = t.search(/Published at|\nAbout the Author|\nOther Posts You Might|\nGet Job Alerts|\nAbout Us\n|\nView All\n|\nLatest Posts|\nRelated (Articles|Posts)/i); return e > 300 ? t.slice(0, e) : t; };
   let best = "";
   for (const m of html.matchAll(/<h1\b/gi)) { const t = cutEnd(plain(html.slice(m.index!))); if (t.length > best.length) best = t; }
   if (best.length < 600) { const t = cutEnd(plain(html)); best = /Published at/.test(html) ? t.slice(-4500) : t.length > best.length ? t : best; }
@@ -261,7 +261,7 @@ const writePrompt = (it: any, lang: string) => [
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
   "HTML inside sections: p, ul, ol, li, table, tr, th, td, span only. <span class=\"lbl\">Label:</span> for a red label, <span class=\"b\">bold</span>, <span class=\"hl\">for dates and amounts</span>. Use <ol class=\"steps\"> for steps and <ul class=\"check\"> for documents. No links.",
   `Sections, in this order, skipping any without facts: ${SECTIONS[it.kind]}.`,
-  'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam, exam date, time, posts", result: "exam, result date, posts", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"' + ({ admit: "exam date line", result: "released line" } as any)[it.kind] + '","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p>","button":"short button text","sections":[["heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website","pdf_note":"one short line: the official notification PDF is not available yet, confirm before applying"}'.replace('"deadline":"undefined"', '"deadline":"last date line with time if given"'),
+  'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam, exam date, time, posts", result: "exam, result date, posts", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"' + ({ admit: "exam date line", result: "released line" } as any)[it.kind] + '","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p>","button":"short button text","sections":[["heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}'.replace('"deadline":"undefined"', '"deadline":"last date line with time if given"'),
   "FACTS:", JSON.stringify(it.detail.facts)].join("\n");
 
 const strip = (h: string) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -270,6 +270,9 @@ export function tidy(a: any, f: any) {
   a.box = (a.box || []).filter((p: any) => Array.isArray(p) && p[0] && !none.test(strip(p[1])) && (f.fee || !feeWord.test(p[0]))).map((p: any) => [strip(p[0]), strip(p[1])]).slice(0, 4);
   a.sections = (a.sections || []).filter((s: any) => Array.isArray(s) && s[0] && strip(s[1]).length > 3 && (f.fee || !feeWord.test(s[0])));
   for (const [k, v] of [["link_apply", a.button || "Official link"], ["link_pdf", "PDF"], ["link_site", "Official website"]]) if (!strip(a[k]) || /https?:|www\./i.test(a[k])) a[k] = v;
+  const ds = strip(a.deadline); if (!ds || none.test(ds)) a.deadline = ""; else a.deadline = ds.replace(/\d{4}-\d\d-\d\d/g, (d: string) => d.split("-").reverse().join("-"));
+  // a dates section that only says the last date again is a repeat
+  a.sections = a.sections.filter((s: any) => !(/date|తేదీ|तिथि|तारीख/i.test(s[0]) && (strip(s[1]).match(/\d{4}/g) || []).length < 2));
   if (none.test(strip(a.pay))) a.pay = "";
   if (none.test(strip(a.pay_note)) || strip(a.pay_note) === strip(a.pay)) a.pay_note = "";
   return a;
@@ -304,6 +307,7 @@ export function clean(h: string) {
     const k = (a.match(/class\s*=\s*["']([^"']*)["']/i)?.[1] || "").split(/\s+/).filter((x: string) => /^(lbl|b|k|hl|steps|check|n)$/.test(x)).join(" "); return `<${t}${k ? ` class="${k}"` : ""}>`;
   });
 }
+const PDF_NOTE: Record<string, string> = { te: "అధికారిక నోటిఫికేషన్ PDF ఇంకా అందుబాటులో లేదు. దరఖాస్తుకు ముందు నిర్ధారించుకోండి.", en: "Official notification PDF not available yet. Please confirm before applying.", hi: "आधिकारिक अधिसूचना PDF अभी उपलब्ध नहीं है। आवेदन से पहले पुष्टि करें।" };
 const FOOT: Record<string, string> = { te: "అధికారిక ప్రకటనను పూర్తిగా చదవండి.", en: "Read the official notice fully.", hi: "आधिकारिक अधिसूचना पूरी पढ़ें।" };
 export function buildArticle(head: string, it: any) {
   const f = it.detail.facts, art = it.detail.art, pdf = safe(it.official_url), site = safe(f.website);
@@ -321,7 +325,7 @@ export function buildArticle(head: string, it: any) {
   <div class="intro prose" style="margin:18px 20px 0;font-size:17px;line-height:1.85">${clean(a.intro)}</div>
   ${main ? `<div class="cta split"><a href="${E(main)}"${ext(main)}>${E(strip(a.button))}</a></div>` : ""}
 ${a.sections.map((s: any) => `  <section class="prose">\n    <h2>${E(strip(s[0]))}</h2>\n    ${clean(s[1])}\n  </section>`).join("\n")}
-  <section><h2>${E(strip(a.links_title) || "Official links")}</h2><div class="links">${main ? `<a class="primary" href="${E(main)}"${ext(main)}><span>${E(strip(a.link_apply))}</span><small>${E(show(main))}</small></a>` : ""}${pdf && pdf !== main ? `<a href="${E(pdf)}" target="_blank" rel="noopener"><span>${E(strip(a.link_pdf))}</span><small>PDF</small></a>` : ""}${site && site !== main ? `<a href="${E(site)}" target="_blank" rel="noopener"><span>${E(strip(a.link_site))}</span><small>${E(hostOf(site))}</small></a>` : ""}</div>${pdf || it.kind !== "job" ? "" : `<p class="note">${E(strip(a.pdf_note))}</p>`}</section>
+  <section><h2>${E(strip(a.links_title) || "Official links")}</h2><div class="links">${main ? `<a class="primary" href="${E(main)}"${ext(main)}><span>${E(strip(a.link_apply))}</span><small>${E(show(main))}</small></a>` : ""}${pdf && pdf !== main ? `<a href="${E(pdf)}" target="_blank" rel="noopener"><span>${E(strip(a.link_pdf))}</span><small>PDF</small></a>` : ""}${site && site !== main ? `<a href="${E(site)}" target="_blank" rel="noopener"><span>${E(strip(a.link_site))}</span><small>${E(hostOf(site))}</small></a>` : ""}</div>${pdf || it.kind !== "job" ? "" : `<p class="note">${PDF_NOTE[l]}</p>`}</section>
   <div class="foot">${FOOT[l]}</div>
 </article>`; };
   const js = `<script>(function(){${end ? `var ms=new Date("${end}T${end === last && /^\d\d:\d\d$/.test(f.last_time || "") ? f.last_time : "23:59"}:00+05:30")-new Date(),d=Math.ceil(ms/86400000)-1;
