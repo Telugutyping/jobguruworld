@@ -262,7 +262,13 @@ async function facts(it: any) {
   const src = sourceText(it).toLowerCase(), bare = (u: string) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
   for (const k of ["apply_url", "website", "download_url"]) { f[k] = safe(f[k]); if (f[k] && !src.includes(bare(f[k]))) f[k] = ""; }
   if (!f.website) f.website = (it.detail.links || []).find((u: string) => !isPdf(u) && safe(u)) || "";
-  f.breakup = group(f.breakup); if (!Array.isArray(f.places) || f.places.length < 2) f.places = [];
+  f.breakup = group(f.breakup); // the list does not add up to the total: give the post names and the total, not doubtful numbers
+  const sum = f.breakup.reduce((n: number, x: any) => n + (Number(x.count) || 0), 0);
+  if (Number(f.vacancies) > 0 && sum > 0 && sum !== Number(f.vacancies)) { f.posts = f.breakup.map((x: any) => x.post); f.breakup = []; }
+  // an abbreviation that is not printed anywhere was made up
+  if (/^[A-Z&.\- ]{2,8}$/.test(f.org_short || "") && !src.includes(String(f.org_short).toLowerCase())) f.org_short = f.org_full;
+  if (f.crest && !src.includes(String(f.crest).toLowerCase())) f.crest = String(f.org_full || it.organisation || "").trim().charAt(0);
+  if (!Array.isArray(f.places) || f.places.length < 2) f.places = [];
   f.fee = /not |mention|specif|^\W*$/i.test(f.fee || "") ? "" : f.fee;
   return { status: "facts", region: it.region, detail: { ...it.detail, facts: f } };
 }
@@ -357,7 +363,7 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   if (a.deadline) { const b = a.box.filter((p: any) => !same(p[1]) && !isDue(p[0])); if (b.length) a.box = b; }
   // a dates section that only says the last date again is a repeat
   a.sections = a.sections.filter((s: any) => !(/date|తేదీ|तिथि|तारीख/i.test(s[0]) && (strip(s[1]).match(/\b20\d\d\b/g) || []).length < 2));
-  a.sections = a.sections.map((s: any) => /dates?\b|తేదీలు|तिथियां|तिथियाँ/i.test(s[0]) ? [s[0], String(s[1]).replace(/<(li|tr|p)\b[^>]*>(?:(?!<\/\1>)[\s\S])*?(last date|చివరి తేదీ|अंतिम तिथि)(?:(?!<\/\1>)[\s\S])*<\/\1>/gi, "")] : s).filter((s: any) => strip(s[1]).length > 3);
+  a.sections = a.sections.map((s: any) => /dates?\b|తేదీలు|तिथियां|तिथियाँ/i.test(s[0]) ? [s[0], String(s[1]).replace(/<(li|tr|p)\b[^>]*>(?:(?!<\/\1>)[\s\S])*?(last date|deadline|closing date|చివరి తేదీ|గడువు|अंतिम तिथि)(?:(?!<\/\1>)[\s\S])*<\/\1>/gi, "")] : s).filter((s: any) => strip(s[1]).length > 3);
   if (l !== "en") a.box = a.box.map((p: any) => [p[0], p[1].replace(/ or /g, l === "te" ? " లేదా " : " या ").replace(/\byears?\b/gi, l === "te" ? "ఏళ్లు" : "वर्ष").replace(/^online$/i, l === "te" ? "ఆన్‌లైన్" : "ऑनलाइन")]);
   if (none.test(strip(a.pay))) a.pay = "";
   if (none.test(strip(a.pay_note)) || strip(a.pay_note) === strip(a.pay)) a.pay_note = "";
@@ -414,7 +420,7 @@ export function buildArticle(head: string, it: any) {
   ${strip(a.deadline) ? `<div class="deadline"><span>${E(strip(a.deadline))}</span><b class="${l === "te" ? "days-left" : "days-left-" + l}"></b></div>` : ""}
   ${strip(a.pay) ? `<div class="pay"><small>💰 ${E(strip(a.pay_label).replace(/^💰\s*/, ""))}</small> <strong>${E(strip(a.pay))}</strong> ${strip(a.pay_note) ? `<span>${E(strip(a.pay_note))}</span>` : ""}</div>` : ""}
   <div class="intro prose" style="margin:18px 20px 0;font-size:17px;line-height:1.85">${clean(a.intro)}</div>
-  ${main ? `<div class="cta split"><a href="${E(main)}"${ext(main)}>${E(strip(a.button))}</a></div>` : ""}
+  ${main ? `<div class="cta split"><a href="${E(main)}"${ext(main)}>${E(strip(main === site ? a.link_site : a.button))}</a></div>` : ""}
 ${a.sections.map((s: any) => `  <section class="prose">\n    <h2>${E(strip(s[0]))}</h2>\n    ${clean(s[1])}\n  </section>`).join("\n")}
   <section><h2>${E(strip(a.links_title) || "Official links")}</h2><div class="links">${main ? `<a class="primary" href="${E(main)}"${ext(main)}><span>${E(strip(main === site ? a.link_site : a.link_apply))}</span><small>${E(show(main))}</small></a>` : ""}${pdf && pdf !== main ? `<a href="${E(pdf)}" target="_blank" rel="noopener"><span>${E(strip(a.link_pdf))}</span><small>PDF</small></a>` : ""}${site && site !== main ? `<a href="${E(site)}" target="_blank" rel="noopener"><span>${E(strip(a.link_site))}</span><small>${E(hostOf(site))}</small></a>` : ""}</div>${it.official_url || it.kind !== "job" ? "" : `<p class="note">${PDF_NOTE[l]}</p>`}</section>
   <div class="foot">${FOOT[l]}</div>
