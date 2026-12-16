@@ -472,6 +472,32 @@ export function dropPoint(a: any, text: string) {
   }).reverse().filter((s: any) => strip(s[1]).length > 3);
   return { ...a, sections };
 }
+const LINE = /<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi;
+// every sentence or point gets a number; a sentence inside a longer paragraph has its own number
+export function numbered(a: any) {
+  const out: { s: number; text: string; html: string }[] = [];
+  (a.sections || []).forEach(([, html]: any, i: number) => { for (const m of String(html).matchAll(LINE)) {
+    const parts = m[2].split(/(?<=[^\s\d.<>]{3}[.।])\s+(?=[^\s<])/); // sentences
+    for (const x of parts) if (strip(x).length > 12) out.push({ s: i, text: strip(x), html: x });
+  } });
+  return out;
+}
+export function dropLines(a: any, drop: number[]) {
+  const all = numbered(a), sections = a.sections.map((x: any) => [x[0], String(x[1])]);
+  if (drop.length > all.length * 0.35) return a; // that can not be right
+  for (const n of drop) { const x = all[n - 1]; if (!x) continue; const at = sections[x.s][1].lastIndexOf(x.html); if (at >= 0) sections[x.s][1] = sections[x.s][1].slice(0, at) + sections[x.s][1].slice(at + x.html.length); }
+  for (const x of sections) x[1] = x[1].replace(/<(li|p)\b[^>]*>(?:\s|<span[^>]*>[^<]*:\s*<\/span>)*<\/\1>(?!\s*<(?:ul|ol|table))/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "");
+  return { ...a, sections: sections.filter((x: any) => strip(x[1]).length > 3) };
+}
+async function dropRepeats(a: any, l: string) {
+  const lines = numbered(a); if (lines.length < 6) return a;
+  const tables = (a.sections || []).map((x: any, i: number) => { const t = (String(x[1]).match(/<table[\s\S]*?<\/table>/gi) || []).map(strip).join(" "); return t ? `TABLE in "${strip(x[0])}": ${t.slice(0, 1500)}` : ""; }).filter(Boolean);
+  const v = await gemini([{ text: ["The lines of one article, each with its number and section. Find the lines that a reader would feel are said twice.",
+    'Return JSON {"delete":[{"line":number,"same_as":number}]}. Delete the line in the less fitting place: a point about fees stays in the fee section, about exam marks and negative marking in the exam pattern section, about dates in the dates section, about qualification in its own section; "key points" and "selection" lose the repeat. Also delete a line that gives no fact at all (same_as 0), such as general advice.',
+    "Only a line whose WHOLE content is already in another line or table. A line that adds even one new detail (a date, an amount, a condition, a document, a step) stays. Steps of how to apply or download stay. Document lists stay.",
+    ...lines.map((x, i) => `${i + 1}. [${strip(a.sections[x.s][0])}] ${x.text}`), ...tables].join("\n") }], 3000);
+  return dropLines(a, (v.delete || []).map((x: any) => num(x.line)).filter((n: number) => n > 0).sort((x: number, y: number) => y - x));
+}
 async function check(it: any) {
   const art = it.detail.art, plain = (a: any) => strip(JSON.stringify({ ...a, links_title: undefined, link_apply: undefined, link_pdf: undefined, link_site: undefined, pdf_note: undefined, button: undefined }));
   const v = await gemini([{ text: [sourceText(it), "", `Compare the article below with the text above. Report only wrong FACTS: a figure under the wrong label (candidates shown as posts), the wrong state, dates, times, numbers, pay, age, fee, qualification, names, addresses, how to apply. A fact that the text above does not support is wrong too. Today is ${today()}; a detail left out belongs in "missing", and a different way of writing the same date or amount is not a mistake.`,
@@ -484,7 +510,7 @@ async function check(it: any) {
     for (const l of [...new Set(missing.map((p: any) => p.lang))] as string[]) art[l] = await writeOne(it, l, "\nTHE LAST VERSION LEFT THESE OUT, PUT THEM IN: " + JSON.stringify(missing.filter((p: any) => p.lang === l).map((p: any) => p.what)));
     return { status: "written", detail: { ...it.detail, art, fixes: (it.detail.fixes || 0) + 1, added: missing } };
   }
-  if (!problems.length) return { status: "checked", detail: { ...it.detail, art, repeats: v.repeats || [] } };
+  if (!problems.length) { await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = await dropRepeats(art[l], l); })); return { status: "checked", detail: { ...it.detail, art } }; }
   if ((it.detail.fixes || 0) >= 2) return { status: "held", notes: "facts still differ: " + problems.map((p: any) => `${p.lang}: ${p.wrong} / ${p.right}`).join(" | ").slice(0, 500) };
   let left = 0;
   for (const p of problems) {
@@ -598,7 +624,18 @@ export async function nextItem(kinds: string[]) {
   return null;
 }
 
+// cleans the repeats of a page this program has already posted and saves it again
+async function rebuild(id: number) {
+  const { data: it } = await db.from("news_finder_items").select("*").eq("id", id).single(); if (!it?.posted_id || !it.detail?.art) return ["nothing to rebuild"];
+  const art = it.detail.art; await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = await dropRepeats(art[l], l); }));
+  const { data: u } = await db.from("updates").select("details_json").eq("id", it.posted_id).single(), old = u.details_json.article_html;
+  const details_json = { ...u.details_json, article_html: buildArticle(old.slice(0, old.indexOf("</head>")), it) };
+  const { error } = await db.from("updates").update({ details_json }).eq("id", it.posted_id); if (error) throw new Error(error.message);
+  await db.from("news_finder_items").update({ detail: { ...it.detail, art } }).eq("id", id);
+  return ["rebuilt " + it.posted_id];
+}
 async function run(body: any) {
+  if (body.rebuild) return await rebuild(Number(body.rebuild));
   const t0 = Date.now(), log: string[] = [], live = (await setting("np_mode")) === "live";
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, night = h >= 3 && h < 8;
   const kinds = body.kinds || (night ? ["job", "admit", "job", "result", "admission", "scholarship"] : ["result", "admit"]);
