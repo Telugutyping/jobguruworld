@@ -241,7 +241,7 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function factsOf(it: any): Promise<any> {
   return await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|Telangana Govt|AP Govt|State Govt|State PSC (only a Public Service Commission)|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"the exact address from OFFICIAL LINKS that opens the application form, registration or candidate login; the official website only when there is no such address","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|Telangana Govt|AP Govt|State Govt|State PSC (only a Public Service Commission)|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
 }
 async function facts(it: any) {
   // the long lists are collected in a call of their own, so that no row is dropped
@@ -545,11 +545,39 @@ export function clean(h: string) {
 }
 const PDF_NOTE: Record<string, string> = { te: "దరఖాస్తుకు ముందు వివరాలను అధికారిక వెబ్‌సైట్‌లో నిర్ధారించుకోండి.", en: "Please confirm the details on the official website before applying.", hi: "आवेदन से पहले आधिकारिक वेबसाइट पर विवरण की पुष्टि करें।" };
 const FOOT: Record<string, string> = { te: "అధికారిక ప్రకటనను పూర్తిగా చదవండి.", en: "Read the official notice fully.", hi: "आधिकारिक अधिसूचना पूरी पढ़ें।" };
+const ACTION: Record<string, Record<string, string>> = {
+  apply: { en: "Apply Here", te: "ఇక్కడ దరఖాస్తు చేయండి", hi: "यहां आवेदन करें" },
+  email: { en: "Apply by Email Here", te: "ఇక్కడ ఈమెయిల్ ద్వారా దరఖాస్తు చేయండి", hi: "यहां ईमेल से आवेदन करें" },
+  admit: { en: "Download Hall Ticket Here", te: "హాల్ టికెట్ ఇక్కడ డౌన్‌లోడ్ చేయండి", hi: "यहां हॉल टिकट डाउनलोड करें" },
+  result: { en: "Check Result Here", te: "ఫలితం ఇక్కడ చూడండి", hi: "यहां परिणाम देखें" },
+  key: { en: "Download Answer Key Here", te: "ఆన్సర్ కీ ఇక్కడ డౌన్‌లోడ్ చేయండి", hi: "यहां उत्तर कुंजी डाउनलोड करें" },
+  site: { en: "Official Website", te: "అధికారిక వెబ్‌సైట్", hi: "आधिकारिक वेबसाइट" },
+  pdf: { en: "Official Notification PDF", te: "అధికారిక నోటిఫికేషన్ PDF", hi: "आधिकारिक अधिसूचना PDF" },
+};
+export function links(it: any) {
+  const f = it.detail.facts, site = safe(f.website), pdf = safe(it.official_url) || (it.kind === "job" && isPdf(safe(f.download_url)) ? safe(f.download_url) : "");
+  const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(f.email || "") ? f.email : "", mode = String(f.apply_mode || "").toLowerCase();
+  let kind = "apply", to = "";
+  if (["admit", "result", "key"].includes(it.kind)) { kind = it.kind; to = safe(f.download_url) || safe(f.apply_url) || site; }
+  else if (mode === "email" && mail) { kind = "email"; to = "mailto:" + mail; }
+  // by post or walk-in there is nothing to apply for online, so no such button is promised
+  else if (!["offline", "walk-in"].includes(mode)) { const a = safe(f.apply_url); to = (a && !isPdf(a) ? a : "") || site; }
+  return { site, pdf, to, kind, mail };
+}
+export function linkBlock(it: any, l: string) {
+  const k = links(it), row = (u: string, name: string, small: string, big = false) => `<a${big ? ' class="primary"' : ""} href="${E(u)}"${u.startsWith("mailto:") ? "" : ' target="_blank" rel="noopener"'}><span>${big ? "👉 " : ""}${E(name)}</span><small>${E(small)}</small></a>`;
+  return `<div class="links">${k.site ? row(k.site, ACTION.site[l], hostOf(k.site)) : ""}${k.pdf && k.pdf !== k.to ? row(k.pdf, ACTION.pdf[l], "PDF") : ""}${k.to ? row(k.to, ACTION[k.kind][l], k.kind === "email" ? k.mail : hostOf(k.to), true) : ""}</div>`;
+}
+export function topButton(it: any, l: string) {
+  const k = links(it), u = k.to || k.site || k.pdf; if (!u) return "";
+  return `<div class="cta split"><a href="${E(u)}"${u.startsWith("mailto:") ? "" : ' target="_blank" rel="noopener"'}>${E(k.to ? ACTION[k.kind][l] : k.site ? ACTION.site[l] : ACTION.pdf[l])}</a></div>`;
+}
+// puts the new buttons into a page that is already posted; no other word of it changes
+export function relinkHtml(html: string, it: any) {
+  return html.replace(/<article class="page" id="(en|te|hi)"[\s\S]*?<\/article>/g, (art, l) => art.replace(/<div class="links">[\s\S]*?<\/div>/, () => linkBlock(it, l)).replace(/<div class="cta split">[\s\S]*?<\/div>/, () => topButton(it, l)));
+}
 export function buildArticle(head: string, it: any) {
-  const f = it.detail.facts, art = it.detail.art, pdf = safe(it.official_url) || (it.kind === "job" && isPdf(safe(f.download_url)) ? safe(f.download_url) : ""), site = safe(f.website);
-  const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(f.email || "") ? f.email : "";
-  const main = (it.kind === "job" && f.apply_mode === "email" && mail ? "mailto:" + mail : "") || (["admit", "result"].includes(it.kind) ? safe(f.download_url) : "") || safe(f.apply_url) || site || pdf;
-  const ext = (u: string) => u.startsWith("mailto:") ? "" : ' target="_blank" rel="noopener"', show = (u: string) => u.startsWith("mailto:") ? mail : hostOf(u);
+  const f = it.detail.facts, art = it.detail.art;
   const last = isoOk(f.last_date), end = it.kind === "admit" ? isoOk(f.exam_date) : it.kind === "result" ? "" : last;
   const one = (l: string, hidden: boolean) => { const a = art[l], n = a.box.length;
     return `<article class="page" id="${l}" lang="${l}"${hidden ? " hidden" : ""}>
@@ -559,9 +587,9 @@ export function buildArticle(head: string, it: any) {
   ${strip(a.deadline) ? `<div class="deadline"><span>${E(strip(a.deadline))}</span><b class="${l === "te" ? "days-left" : "days-left-" + l}"></b></div>` : ""}
   ${strip(a.pay) ? `<div class="pay"><small>💰 ${E(strip(a.pay_label).replace(/^💰\s*/, ""))}</small> <strong>${E(strip(a.pay))}</strong> ${strip(a.pay_note) ? `<span>${E(strip(a.pay_note))}</span>` : ""}</div>` : ""}
   <div class="intro prose" style="margin:18px 20px 0;font-size:17px;line-height:1.85">${clean(a.intro)}</div>
-  ${main ? `<div class="cta split"><a href="${E(main)}"${ext(main)}>${E(strip(main === site ? a.link_site : a.button))}</a></div>` : ""}
+  ${topButton(it, l)}
 ${a.sections.map((s: any) => `  <section class="prose">\n    <h2>${E(strip(s[0]))}</h2>\n    ${clean(s[1])}\n  </section>`).join("\n")}
-  <section><h2>${E(strip(a.links_title) || "Official links")}</h2><div class="links">${main ? `<a class="primary" href="${E(main)}"${ext(main)}><span>${E(strip(main === site ? a.link_site : a.link_apply))}</span><small>${E(show(main))}</small></a>` : ""}${pdf && pdf !== main ? `<a href="${E(pdf)}" target="_blank" rel="noopener"><span>${E(strip(a.link_pdf))}</span><small>PDF</small></a>` : ""}${site && site !== main ? `<a href="${E(site)}" target="_blank" rel="noopener"><span>${E(strip(a.link_site))}</span><small>${E(hostOf(site))}</small></a>` : ""}</div>${it.official_url || it.kind !== "job" ? "" : `<p class="note">${PDF_NOTE[l]}</p>`}</section>
+  <section><h2>${E(strip(a.links_title) || "Official links")}</h2>${linkBlock(it, l)}${it.official_url || it.kind !== "job" ? "" : `<p class="note">${PDF_NOTE[l]}</p>`}</section>
   <div class="foot">${FOOT[l]}</div>
 </article>`; };
   const js = `<script>(function(){${end ? `var ms=new Date("${end}T${end === last && /^\d\d:\d\d$/.test(f.last_time || "") ? f.last_time : "23:59"}:00+05:30")-new Date(),d=Math.ceil(ms/86400000)-1;
@@ -647,6 +675,12 @@ async function rebuild(id: number) {
 }
 async function run(body: any) {
   if (body.rebuild) return await rebuild(Number(body.rebuild));
+  if (body.relink) {
+    const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.relink)).single(); if (!it?.posted_id || !it.detail?.facts) return ["nothing to change"];
+    const { data: u } = await db.from("updates").select("details_json").eq("id", it.posted_id).single(), html = relinkHtml(u!.details_json.article_html, it);
+    const { error } = await db.from("updates").update({ details_json: { ...u!.details_json, article_html: html } }).eq("id", it.posted_id); if (error) throw new Error(error.message);
+    return ["new links on " + it.posted_id];
+  }
   const t0 = Date.now(), log: string[] = [], live = (await setting("np_mode")) === "live";
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, night = h >= 3 && h < 8;
   const kinds = body.kinds || (night ? ["job", "admit", "job", "result", "admission", "scholarship"] : ["result", "admit"]);
