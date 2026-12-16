@@ -183,8 +183,10 @@ async function triage() {
 }
 
 // ------------------------------------------------------------ 3. SOURCE
+class Down extends Error {}
 async function source(it: any) {
-  const html = (await get(it.url)).text, { text, links } = readable(html, it.url), tried: string[] = [];
+  let page = ""; try { page = (await get(it.url, 15_000)).text; } catch (e) { const t = errText(e); if (/HTTP 4\d\d/.test(t) && !/HTTP 4(03|08|29)/.test(t)) return { status: "skipped", notes: "page is gone: " + t }; throw new Down(t); }
+  const html = page, { text, links } = readable(html, it.url), tried: string[] = [];
   const label = (src: string, i: number) => { const k = src.indexOf(`[L${i}]`); return src.slice(Math.max(0, k - 120), k).replace(/\s+/g, " ").trim(); };
   const cand = links.map((u, i) => ({ u, t: label(text, i) })).filter((c) => isOfficial(c.u));
   const direct = cand.map((c) => c.u);
@@ -227,14 +229,15 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function facts(it: any) {
   const f = await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice?),"why":"","org_short":"","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"total as a number","breakup":[{"post":"","count":"","category_wise":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","apply_mode":"online|offline|email|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"","last_time":"HH:MM","exam_date":"first or only exam date","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"official address only","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["only conditions that decide who can apply"],"town":"one place of work","state":"","event":"exam|interview|counselling","section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 8000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice?),"why":"","org_short":"","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"total as a number","breakup":[{"post":"","count":"","category_wise":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","apply_mode":"online|offline|email|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"","last_time":"HH:MM","exam_date":"first or only exam date","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"official address only","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["only conditions that decide who can apply"],"town":"one place of work","state":"","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 8000);
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
   const bad = f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
     : ["job", "admission", "scholarship"].includes(it.kind) && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
     : it.kind === "admit" && isoOk(f.exam_date) && daysFrom(f.exam_date) < 0 ? "exam is over"
     : it.kind === "admit" && !isoOk(f.exam_date) ? "no exam date"
-    : it.kind === "result" && isoOk(f.result_date) && daysFrom(f.result_date) < -10 ? "old result" : "";
+    : it.kind === "result" && isoOk(f.result_date) && daysFrom(f.result_date) < -10 ? "old result"
+    : it.kind === "result" && !isoOk(f.result_date) && !(noticeAge !== null && noticeAge <= 10) && !fresh(it.detail.ref) ? "no result date, so it may be old" : "";
   if (bad) return { status: "skipped", notes: bad };
   if (!last && it.last_date && it.kind === "job") f.last_date = it.last_date;
   // an address must be printed on the page or in the notice; an address Gemini made up is dropped
@@ -253,10 +256,13 @@ export function group(b: any) {
   return [...m].map(([post, o]) => ({ post: post + (o.k > 1 ? ` (${o.k} departments)` : ""), count: String(o.n), category_wise: "" }));
 }
 
+// "Updated December 15, 2026" under the headline
+export const fresh = (ref: string) => { const m = String(ref || "").slice(0, 600).match(/Updated ([A-Z][a-z]+ \d{1,2}, \d{4})/), d = m ? Date.parse(m[1] + " UTC") : NaN; return !isNaN(d) && Date.parse(today()) - d <= 10 * 86400000; };
+
 const LANG: Record<string, string> = { en: "simple, clear Indian English", te: "natural newspaper Telugu, not word-for-word translation; common English words in Telugu script", hi: "simple, clear standard Hindi" };
 const SECTIONS: Record<string, string> = {
   job: "1 Posts and vacancies (table only if there are two or more posts or a category-wise split). 2 Qualification and experience. 3 Age limit with relaxation. 4 Fee (only if the facts give a fee). 5 Selection (with exam pattern and syllabus if given). 6 How to apply (steps, with address or email). 7 Documents (only if named). 8 Important dates (only if there are dates besides the last date)",
-  admit: "1 How to download (steps). 2 Exam day: session times, centre, rules, what to carry (the date is already in the top line)",
+  admit: "1 How to download (steps). 2 Exam, interview or verification day. Write in it: session times, venues (table if more than one), rules, what to carry. Not the date, it is already in the top line",
   result: "1 How to check (steps). 2 Cut-off or selected candidates (only if given). 3 What next",
   admission: "1 Courses and seats. 2 Who can apply. 3 Age (only if given). 4 Fee (only if given). 5 Selection or entrance test. 6 How to apply (steps). 7 Documents (only if named). 8 Important dates (only if there are dates besides the last date)",
   scholarship: "1 Amount and benefits. 2 Who can apply. 3 How to apply (steps). 4 Documents (only if named). 5 Important dates (only if there are dates besides the last date)",
@@ -269,7 +275,7 @@ const writePrompt = (it: any, lang: string) => [
   "- Introduction: 2 or 3 short sentences: who is recruiting, for what, who can apply, how they are selected.",
   "- If a fact is missing, leave the whole point out. Never write that something is not mentioned, not specified or free.",
   "- No warnings about money or cheats. No website names except official ones. Use the short organisation name after the first use.",
-  lang === "en" ? "" : `- Everything a reader reads (introduction, steps, headings, labels, buttons, rules) must be in ${lang === "te" ? "Telugu" : "Hindi"} script only. English letters only for post names, short names and web addresses. Translate the steps in the facts.`,
+  lang === "en" ? "" : `- Everything a reader reads (introduction, steps, headings, labels, buttons, rules) must be in ${lang === "te" ? "Telugu" : "Hindi"} script only. English letters only for post names, short names and web addresses. Translate the steps in the facts, and words such as Forenoon, Afternoon, Session, years, or.`,
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
   "HTML inside sections: p, ul, ol, li, table, tr, th, td, span only. <span class=\"lbl\">Label:</span> for a red label, <span class=\"b\">bold</span>, <span class=\"hl\">for dates and amounts</span>. Use <ol class=\"steps\"> for steps and <ul class=\"check\"> for documents. No links.",
   `Sections, in this order, skipping any without facts: ${SECTIONS[it.kind]}.`,
@@ -281,12 +287,13 @@ const MONTHS: Record<string, string[]> = {
   te: "జనవరి ఫిబ్రవరి మార్చి ఏప్రిల్ మే జూన్ జూలై ఆగస్టు సెప్టెంబర్ అక్టోబర్ నవంబర్ డిసెంబర్".split(" "),
   hi: "जनवरी फरवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split(" ") };
 const longDate = (d: string, l: string) => `${Number(d.slice(8))} ${MONTHS[l][Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
-const TOP: Record<string, Record<string, string>> = { last: { en: "Last date", te: "చివరి తేదీ", hi: "अंतिम तिथि" }, exam: { en: "Exam", te: "పరీక్ష", hi: "परीक्षा" }, interview: { en: "Interview", te: "ఇంటర్వ్యూ", hi: "साक्षात्कार" }, counselling: { en: "Counselling", te: "కౌన్సెలింగ్", hi: "काउंसलिंग" }, result: { en: "Released", te: "విడుదల", hi: "जारी" } };
+const TOP: Record<string, Record<string, string>> = { last: { en: "Last date", te: "చివరి తేదీ", hi: "अंतिम तिथि" }, exam: { en: "Exam", te: "పరీక్ష", hi: "परीक्षा" }, interview: { en: "Interview", te: "ఇంటర్వ్యూ", hi: "साक्षात्कार" }, verification: { en: "Document verification", te: "ధ్రువపత్రాల పరిశీలన", hi: "दस्तावेज़ सत्यापन" }, counselling: { en: "Counselling", te: "కౌన్సెలింగ్", hi: "काउंसलिंग" }, result: { en: "Released", te: "విడుదల", hi: "जारी" } };
 // the one line with the date that matters most, always the same form in the three languages
 export function topLine(kind: string, f: any, l: string) {
   const from = isoOk(kind === "admit" ? f.exam_date : kind === "result" ? f.result_date : f.last_date); if (!from) return "";
   const name = TOP[kind === "admit" ? (TOP[f.event] ? f.event : "exam") : kind === "result" ? "result" : "last"][l], to = kind === "admit" ? isoOk(f.exam_end) : "";
   const tm = !["admit", "result"].includes(kind) && /^(\d\d):(\d\d)$/.exec(f.last_time || ""), h = tm ? Number(tm[1]) : 0;
+  if (kind === "admit" && !to && f.exam_open === true) return `${name}: ${l === "en" ? "from " : ""}${longDate(from, l)}${({ te: " నుండి", hi: " से" } as any)[l] || ""}`;
   return `${name}: ${longDate(from, l)}${to && to > from ? " - " + longDate(to, l) : ""}${tm ? `, ${h % 12 || 12}:${tm[2]} ${h < 12 ? "AM" : "PM"}` : ""}`;
 }
 // Telugu and Hindi pages must really be in Telugu and Hindi. Returns what is wrong, or "".
@@ -295,6 +302,7 @@ export function wrongScript(a: any, l: string) {
   const html = [a.intro, ...(a.sections || []).map((s: any) => s[0] + " <br>" + s[1])].join("<br>"), all = strip([a.title, a.h1, a.org_line, ...(a.box || []).flat(), html].join(" "));
   const other = all.replace(/[\u0964\u0965]/g, "").match(l === "te" ? /[\u0900-\u0BFF\u0C80-\u0D7F]/ : l === "hi" ? /[\u0980-\u0D7F]/ : /[\u0900-\u0D7F]/); if (other) return "letters of another language";
   if (l === "en") return "";
+  const broken = all.match(/\S*(?:[\u0C05-\u0C14][\u0C3E-\u0C4D]|[\u0905-\u0914][\u093E-\u094D])\S*/); if (broken) return "this word is misspelt: " + broken[0];
   const i = strip(a.intro); if (count(i, own) < count(i, /[a-z]/gi) * 0.5) return "the introduction is in English";
   const lines = html.replace(/<table[\s\S]*?<\/table>/gi, "").split(/<\/?(?:p|li|ul|ol|br|h2)\b[^>]*>/i).map(strip).filter((t) => count(t, /[a-z]{2,}/gi) >= 6 && !count(t, own));
   return lines.length ? "this line is in English: " + lines[0].slice(0, 120) : "";
@@ -319,6 +327,8 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   if (a.deadline && a.box.length > 1) a.box = a.box.filter((p: any) => !(isDue(p[0]) || (kind === "admit" && /^(exam|interview)? ?date$|^తేదీ$|साक्षात्कार तिथि|ఇంటర్వ్యూ తేదీ/i.test(p[0])) || (kind === "result" && /date|తేదీ|तिथि/i.test(p[0]))));
   // a dates section that only says the last date again is a repeat
   a.sections = a.sections.filter((s: any) => !(/date|తేదీ|तिथि|तारीख/i.test(s[0]) && (strip(s[1]).match(/\b20\d\d\b/g) || []).length < 2));
+  a.sections = a.sections.map((s: any) => /dates?\b|తేదీలు|तिथियां|तिथियाँ/i.test(s[0]) ? [s[0], String(s[1]).replace(/<(li|tr|p)\b[^>]*>(?:(?!<\/\1>)[\s\S])*?(last date|చివరి తేదీ|अंतिम तिथि)(?:(?!<\/\1>)[\s\S])*<\/\1>/gi, "")] : s).filter((s: any) => strip(s[1]).length > 3);
+  if (l !== "en") a.box = a.box.map((p: any) => [p[0], p[1].replace(/ or /g, l === "te" ? " లేదా " : " या ").replace(/\byears?\b/gi, l === "te" ? "ఏళ్లు" : "वर्ष").replace(/^online$/i, l === "te" ? "ఆన్‌లైన్" : "ऑनलाइन")]);
   if (none.test(strip(a.pay))) a.pay = "";
   if (none.test(strip(a.pay_note)) || strip(a.pay_note) === strip(a.pay)) a.pay_note = "";
   return a;
@@ -428,9 +438,12 @@ export async function nextItem(kinds: string[]) {
   const { data: done } = await db.from("news_finder_items").select("kind,status").eq("posted_on", today()).in("status", ["posted", "preview"]);
   const { count } = await db.from("news_finder_items").select("id", { count: "exact", head: true }).eq("tried_on", today());
   if ((count || 0) >= MAX_TRIES_PER_DAY) return null;
+  const down = Object.entries(JSON.parse((await setting("np_down")) || "{}")).filter((x: any) => x[1] > Date.now()).map((x) => x[0]);
   for (const k of kinds) {
     if ((done || []).filter((d: any) => d.kind === k).length >= PER_DAY[k]) continue;
-    const { data } = await db.from("news_finder_items").select("*").eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`).order("score", { ascending: false }).limit(1);
+    let q = db.from("news_finder_items").select("*").eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`);
+    for (const d of down) q = q.neq("site", d);
+    const { data } = await q.order("score", { ascending: false }).limit(1);
     if (!data?.length) continue;
     const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", k).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
     const { data: site } = await db.from("updates").select("title_en").eq("category", k).order("id", { ascending: false }).limit(100);
@@ -458,7 +471,12 @@ async function run(body: any) {
     if (!it || !["ready", "sourced", "facts", "written", "checked"].includes(it.status)) break;
     let up: any;
     try { up = await step(it, live); up.fails = 0; }
-    catch (e) { const fails = (it.fails || 0) + 1; up = { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) }; }
+    catch (e) {
+      if (e instanceof Down && !body.id) { // the news site is not answering: leave the item as it is and use the other sites for 30 minutes
+        const down = JSON.parse((await setting("np_down")) || "{}"); down[it.site] = Date.now() + 30 * 60_000; await save("np_down", JSON.stringify(down));
+        log.push(`${it.site} is not answering, trying again in 30 minutes`); continue;
+      }
+      const fails = (it.fails || 0) + 1; up = { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) }; }
     const { error } = await db.from("news_finder_items").update({ ...up, tried_on: today() }).eq("id", it.id); if (error) throw new Error(error.message);
     log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
     if (!up.status || up.status === "failed") break;
