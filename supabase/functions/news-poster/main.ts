@@ -156,7 +156,7 @@ const num = (v: unknown) => { const m = String(v ?? "").match(/\d+/); return m ?
 // ------------------------------------------------------------ 2. TRIAGE
 const WEIGHT: Record<string, number> = { telangana: 100, andhra: 75, central: 62, "other-state": 15 };
 export const score = (region: string, vacancies: number | null, last: string | null) =>
-  (WEIGHT[region] ?? 40) + Math.min(40, Math.log2(Math.max(1, vacancies || 2)) * 5) - (last && daysFrom(last) < 2 ? 60 : 0);
+  (WEIGHT[region] ?? 40) + Math.min(40, Math.log2(Math.max(1, vacancies || 2)) * 5) - (vacancies && vacancies < 3 ? 35 : 0) - (last && daysFrom(last) < 2 ? 60 : 0);
 
 async function triage() {
   const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date").eq("status", "new").order("id").limit(45);
@@ -222,6 +222,9 @@ async function source(it: any) {
 export function articleText(html: string, url: string) {
   const plain = (h: string) => readable(h, url).text.replace(/ ?\[L\d+\]/g, "");
   const cutEnd = (t: string) => { const e = t.search(/Published at|\nAbout the Author|\nOther Posts You Might|\nGet Job Alerts|\nAbout Us\n|\nView All\n|\nLatest Posts|\nRelated (Articles|Posts)/i); return e > 300 ? t.slice(0, e) : t; };
+  // Eenadu: the article is between the first headline and the second one
+  const hs = [...html.matchAll(/<h1\b/gi)].map((m) => m.index!);
+  if (hostOf(url).endsWith("eenadu.net") && hs.length) return plain(html.slice(hs[0], hs[1] ?? html.length)).split(/\n(?:Updated at :|Views:|Tags ?:)|గమనిక :/)[0].trim().slice(0, 9000);
   let best = "";
   for (const m of html.matchAll(/<h1\b/gi)) { const t = cutEnd(plain(html.slice(m.index!))); if (t.length > best.length) best = t; }
   if (best.length < 600) { const t = cutEnd(plain(html)); best = /Published at/.test(html) ? t.slice(-4500) : t.length > best.length ? t : best; }
@@ -234,7 +237,7 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function facts(it: any) {
   const f = await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","apply_mode":"online|offline|email|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["only conditions that decide who can apply"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 8000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","apply_mode":"online|offline|email|walk-in|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["only conditions that decide who can apply"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 8000);
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
   const bad = f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
@@ -272,7 +275,7 @@ export const fresh = (ref: string) => { const m = String(ref || "").slice(0, 600
 
 const LANG: Record<string, string> = { en: "simple, clear Indian English", te: "natural newspaper Telugu, not word-for-word translation; common English words in Telugu script", hi: "simple, clear standard Hindi" };
 const SECTIONS: Record<string, string> = {
-  job: "1 Posts and vacancies (table only if there are two or more posts or a category-wise split). 2 Qualification and experience. 3 Age limit with relaxation. 4 Fee (only if the facts give a fee). 5 Selection (with exam pattern and syllabus if given). 6 How to apply (steps, with address or email). 7 Documents (only if named). 8 Important dates (only if there are dates besides the last date)",
+  job: "1 Posts and vacancies (table only if there are two or more posts or a category-wise split; a second table for places if the facts give them). 2 Qualification and experience. 3 Age limit with relaxation. 4 Fee (only if the facts give a fee). 5 Selection (with exam pattern and syllabus if given). 6 How to apply (steps, with address or email). 7 Documents (only if named). 8 Important dates (only if there are dates besides the last date)",
   admit: "1 How to download (steps). 2 Exam, interview or verification day. Write in it: session times, venues (table if more than one), rules, what to carry. Not the date, it is already in the top line",
   result: "1 How to check (steps). 2 Cut-off or selected candidates (only if given). 3 What next",
   admission: "1 Courses and seats. 2 Who can apply. 3 Age (only if given). 4 Fee (only if given). 5 Selection or entrance test. 6 How to apply (steps). 7 Documents (only if named). 8 Important dates (only if there are dates besides the last date)",
@@ -302,7 +305,7 @@ const TOP: Record<string, Record<string, string>> = { last: { en: "Last date", t
 // the one line with the date that matters most, always the same form in the three languages
 export function topLine(kind: string, f: any, l: string) {
   const from = isoOk(kind === "admit" ? f.exam_date : kind === "result" ? f.result_date : f.last_date); if (!from) return "";
-  const name = TOP[kind === "admit" ? (TOP[f.event] ? f.event : "exam") : kind === "result" ? "result" : "last"][l], to = kind === "admit" ? isoOk(f.exam_end) : "";
+  const name = TOP[kind === "admit" ? (TOP[f.event] ? f.event : "exam") : kind === "result" ? "result" : f.apply_mode === "walk-in" ? "interview" : "last"][l], to = kind === "admit" ? isoOk(f.exam_end) : "";
   const tm = !["admit", "result"].includes(kind) && /^(\d\d):(\d\d)$/.exec(f.last_time || ""), h = tm ? Number(tm[1]) : 0;
   if (kind === "admit" && !to && f.exam_open === true) return `${name}: ${l === "en" ? "from " : ""}${longDate(from, l)}${({ te: " నుండి", hi: " से" } as any)[l] || ""}`;
   return `${name}: ${longDate(from, l)}${to && to > from ? " - " + longDate(to, l) : ""}${tm ? `, ${h % 12 || 12}:${tm[2]} ${h < 12 ? "AM" : "PM"}` : ""}`;
@@ -328,7 +331,17 @@ async function writeOne(it: any, l: string, extra = "") {
 }
 
 const strip = (h: string) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+// a few letters of a sister script (Kannada in Telugu, Gujarati in Hindi): the Indian scripts share one order, so the letter is moved to the right script
+export function oneScript(a: any, l: string) {
+  if (l !== "te" && l !== "hi") return a;
+  const base = l === "te" ? 0x0C00 : 0x0900, t = JSON.stringify(a);
+  const own = (t.match(l === "te" ? /[\u0C00-\u0C7F]/g : /[\u0900-\u097F]/g) || []).length;
+  const other = (t.match(l === "te" ? /[\u0900-\u0963\u0966-\u0BFF\u0C80-\u0D7F]/g : /[\u0980-\u0D7F]/g) || []).length;
+  if (!other || other > own * 0.03) return a;
+  return JSON.parse(t.replace(l === "te" ? /[\u0900-\u0963\u0966-\u0BFF\u0C80-\u0D7F]/g : /[\u0980-\u0D7F]/g, (c) => String.fromCharCode(base + (c.charCodeAt(0) % 0x80))));
+}
 export function tidy(a: any, f: any, kind = "job", l = "en") {
+  a = oneScript(a, l);
   const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
   a.box = (a.box || []).filter((p: any) => Array.isArray(p) && p[0] && !none.test(strip(p[1])) && (f.fee || !feeWord.test(p[0]))).map((p: any) => [strip(p[0]), strip(p[1])]).slice(0, 4);
   a.sections = (a.sections || []).filter((s: any) => Array.isArray(s) && s[0] && strip(s[1]).length > 3 && (f.fee || !feeWord.test(s[0])));
@@ -349,10 +362,15 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
 // ------------------------------------------------------------ 5. CHECK
 async function check(it: any) {
   const art = it.detail.art, plain = (a: any) => strip(JSON.stringify({ ...a, links_title: undefined, link_apply: undefined, link_pdf: undefined, link_site: undefined, pdf_note: undefined, button: undefined }));
-  const v = await gemini([{ text: [sourceText(it), "", `Compare the article below with the text above. Report only wrong FACTS: a figure under the wrong label (candidates shown as posts), the wrong state, dates, times, numbers, pay, age, fee, qualification, names, addresses, how to apply. A fact that the text above does not support is wrong too. Today is ${today()}; leaving a detail out is not a mistake, and a different way of writing the same date or amount is not a mistake.`,
-    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them","why":""}]}. Empty list if all facts are right.',
+  const v = await gemini([{ text: [sourceText(it), "", `Compare the article below with the text above. Report only wrong FACTS: a figure under the wrong label (candidates shown as posts), the wrong state, dates, times, numbers, pay, age, fee, qualification, names, addresses, how to apply. A fact that the text above does not support is wrong too. Today is ${today()}; a detail left out belongs in "missing", and a different way of writing the same date or amount is not a mistake.`,
+    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}]}. Empty list if all facts are right. missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification, fee, number of posts. Not small details.',
     ...["en", "te", "hi"].map((l) => `ARTICLE ${l}: ${plain(art[l])}`)].join("\n") }], 5000);
   const problems = (v.problems || []).filter((p: any) => p && p.wrong && p.wrong !== p.right);
+  const missing = (v.missing || []).filter((p: any) => p?.what && art[p.lang]);
+  if (!problems.length && missing.length && (it.detail.fixes || 0) < 2) {
+    for (const l of [...new Set(missing.map((p: any) => p.lang))] as string[]) art[l] = await writeOne(it, l, "\nTHE LAST VERSION LEFT THESE OUT, PUT THEM IN: " + JSON.stringify(missing.filter((p: any) => p.lang === l).map((p: any) => p.what)));
+    return { status: "written", detail: { ...it.detail, art, fixes: (it.detail.fixes || 0) + 1, added: missing } };
+  }
   if (!problems.length) return { status: "checked" };
   if ((it.detail.fixes || 0) >= 2) return { status: "held", notes: "facts still differ: " + problems.map((p: any) => `${p.lang}: ${p.wrong} / ${p.right}`).join(" | ").slice(0, 500) };
   let left = 0;
