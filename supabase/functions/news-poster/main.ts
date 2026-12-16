@@ -161,16 +161,16 @@ export const score = (region: string, vacancies: number | null, last: string | n
 async function triage() {
   const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date").eq("status", "new").order("id").limit(45);
   if (!items?.length) return "";
-  const { data: have } = await db.from("updates").select("title_en,organization").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).limit(300);
-  const { data: queued } = await db.from("news_finder_items").select("title,title_en").in("status", ["ready", "sourced", "facts", "written", "posted", "preview"]).order("id", { ascending: false }).limit(120);
+  const { data: have } = await db.from("updates").select("title_en,organization,category").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).limit(300);
+  const { data: queued } = await db.from("news_finder_items").select("title,title_en,kind").in("status", ["ready", "sourced", "facts", "written", "posted", "preview"]).order("id", { ascending: false }).limit(120);
   const a = await gemini([{ text: [
     "Today is " + today() + ". Sort these news items for a website read by job seekers and students, mainly in Telangana and Andhra Pradesh, and across India.",
     'Return JSON {"items":[{"id":1,"ok":true,"same_as":"","region":"telangana|andhra|central|other-state","org":"short name in English","title":"short English title with organisation, post or exam, without the year if it is not given"}]} with every id once.',
     "ok = false for: private companies, menu or category pages, coming-soon or opinion stories, study material, posts only for people already in government service (deputation).",
-    "same_as = copy the matching line from ALREADY ON THE SITE or the id of an earlier item in this list, when it is the same recruitment, exam or course; else empty. Two different posts of one organisation are not the same.",
+    "same_as = copy the matching line from ALREADY ON THE SITE or the id of an earlier item in this list, when it is the same recruitment, exam or course; else empty. Two different posts of one organisation are not the same, and a notification, a hall ticket and a result of one exam are three different news items. One entrance test under another name (TGCET = Telangana Gurukul Common Entrance Test = TGSWREIS Class 5 admission) is the same.",
     "region: central = Government of India bodies and all-India exams and banks; a central body working in Telangana = telangana, in Andhra Pradesh = andhra; a state body elsewhere = other-state. Careful: APPSC is used by both Andhra Pradesh (Group 1, Group 2, AEE) and Arunachal Pradesh (CCE, APPSCCE, Itanagar); Arunachal is other-state.",
     "ITEMS:", ...items.map((x: any) => `${x.id} | ${x.kind} | ${x.organisation} | ${x.title} | last date ${x.last_date || "-"}`),
-    "ALREADY ON THE SITE OR WAITING:", ...(have || []).map((x: any) => x.title_en), ...(queued || []).map((x: any) => x.title_en || x.title)].join("\n") }], 16000);
+    "ALREADY ON THE SITE OR WAITING (kind | title):", ...(have || []).map((x: any) => x.category + " | " + x.title_en), ...(queued || []).map((x: any) => x.kind + " | " + (x.title_en || x.title))].join("\n") }], 16000);
   const by = new Map((a.items || []).map((x: any) => [num(x.id), x]));
   let ready = 0;
   for (const it of items) {
@@ -288,15 +288,15 @@ const LANG: Record<string, string> = { en: "simple, clear Indian English", te: "
 const SECTIONS: Record<string, string> = {
   job: `1 Details: organisation and department, the recruitment or project, kind of appointment (regular, contract, how long), place of work.
 2 Posts, vacancies and pay: table with EVERY post or subject on its own row, its number, and its pay if given post by post; a second table for category-wise or district-wise numbers.
-3 Educational qualification: for EACH post its own point - degree, marks needed, reserved-category marks, registration, experience, the date by which it must be completed.
+3 Educational qualification: for EACH post its own point - degree, marks needed, reserved-category marks, registration, experience, the date by which it must be completed; then physical or medical standards if given.
 4 Age limit: minimum, maximum, the date it is counted on, then every category's relaxation as a list.
 5 Application fee: amount for each category, how to pay, refund rules.
-6 Selection process: every stage explained in order, weightage of marks, merit rules.
-7 Exam pattern and syllabus: papers, subjects, marks, questions, time, negative marking, qualifying marks (table); exam centres.
+6 Selection process: every stage in order, who is called to the next stage, weightage, how the final merit is made. Not the marks, time or negative marking of the papers, they belong to section 7.
+7 Exam pattern and syllabus: papers, subjects, marks, questions, time, negative marking, qualifying marks (table); exam centres. Start with the table; do not describe the selection stages again.
 8 How to apply: numbered steps from registration to printing the form, postal address, email.
 9 Documents: full list.
 10 Important dates: table with every known date, also the last date, correction dates and exam date.
-11 Key points: ONLY conditions not written in any section above (who cannot apply, bond, posting rules, one application per person)`,
+11 Key points: ONLY conditions that belong to none of the sections above, so never dates, age, fee, qualification, documents, exam marks, negative marking or selection stages (who cannot apply, bond, posting rules, one application per person)`,
   admit: `1 Details: organisation, exam or event, posts, notice number, number of vacancies, mode (online, OMR, interview).
 2 Exam schedule: every date, shift, reporting time, paper and duration (table if more than one).
 3 Venues or exam cities (table if more than one).
@@ -312,7 +312,7 @@ const SECTIONS: Record<string, string> = {
 4 Details shown in the result or score card.
 5 What next: next stage, its dates, place, documents to keep ready.
 6 Important dates (table).
-7 Key points: ONLY conditions not written in any section above`,
+7 Key points: ONLY conditions that belong to none of the sections above, so never dates, age, fee, qualification, documents, exam marks, negative marking or selection stages`,
   admission: `1 Details: institution, course, year, medium, place, how long the course is.
 2 Courses, branches and seats (table with every row, category-wise seats).
 3 Who can apply: for each course its own point - qualification, marks, reserved-category marks, local or income conditions.
@@ -323,7 +323,7 @@ const SECTIONS: Record<string, string> = {
 8 How to apply: numbered steps, address.
 9 Documents: full list.
 10 Important dates: table with every known date, also the last date.
-11 Key points: ONLY conditions not written in any section above`,
+11 Key points: ONLY conditions that belong to none of the sections above, so never dates, age, fee, qualification, documents, exam marks, negative marking or selection stages`,
   scholarship: `1 Details: who gives it, its purpose, year, number of scholarships.
 2 Amount and benefits: for each class or course, how long, how it is paid (table).
 3 Who can apply: class or course, marks, family income, category, age, state.
@@ -331,7 +331,7 @@ const SECTIONS: Record<string, string> = {
 5 How to apply: numbered steps, new and renewal.
 6 Documents: full list.
 7 Important dates: table with every known date, also the last date.
-8 Key points: ONLY conditions not written in any section above`,
+8 Key points: ONLY conditions that belong to none of the sections above, so never dates, age, fee, qualification, documents, exam marks, negative marking or selection stages`,
 };
 const sectionsOf = (kind: string, part: number, parts: number) => { const a = SECTIONS[kind].split("\n"), n = Math.ceil(a.length / parts), cut = parts === 3 ? [0, 2, 6, a.length] : parts === 2 ? [0, n, a.length] : [0, a.length]; return a.slice(cut[part], cut[part + 1]).join("\n"); };
 const writePrompt = (it: any, lang: string, part: number, parts: number) => [
@@ -438,18 +438,35 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
 }
 
 // ------------------------------------------------------------ 5. CHECK
+// removes one repeated sentence or list point; tables and headings are never touched, and a section keeps at least one line
+export function dropPoint(a: any, text: string) {
+  const norm = (t: string) => strip(t).replace(/\s+([.,:;।])/g, "$1").replace(/[.।\s]+$/, ""), want = norm(text); if (want.length < 20) return a;
+  let done = false;
+  const sections = [...a.sections].reverse().map(([h, html]: any) => {
+    if (done) return [h, html];
+    const out = String(html).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t: string, _g: string, inner: string) => {
+      const have = norm(inner); if (done) return t;
+      if (have === want) { done = true; return ""; }
+      if (!/</.test(inner) && have.includes(want) && have.length > want.length + 20) { done = true; return t.replace(text.trim(), "").replace(/\s{2,}/g, " "); }
+      return t;
+    });
+    return strip(out).length > 3 ? [h, out] : [h, done ? "" : html];
+  }).reverse().filter((s: any) => strip(s[1]).length > 3);
+  return { ...a, sections };
+}
 async function check(it: any) {
   const art = it.detail.art, plain = (a: any) => strip(JSON.stringify({ ...a, links_title: undefined, link_apply: undefined, link_pdf: undefined, link_site: undefined, pdf_note: undefined, button: undefined }));
   const v = await gemini([{ text: [sourceText(it), "", `Compare the article below with the text above. Report only wrong FACTS: a figure under the wrong label (candidates shown as posts), the wrong state, dates, times, numbers, pay, age, fee, qualification, names, addresses, how to apply. A fact that the text above does not support is wrong too. Today is ${today()}; a detail left out belongs in "missing", and a different way of writing the same date or amount is not a mistake.`,
-    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}]}. Empty list if all facts are right. missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification of a post, fee, number of posts, age relaxation, pay, a selection stage, exam pattern. Not small details.',
+    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}],"repeats":[{"lang":"en|te|hi","text":"exact words"}]}. repeats = a whole sentence or list point that only says again what an earlier section of the same article already says, or that gives no fact at all; copy the LATER one exactly. Not table rows, not the introduction, not the top box. Empty list if all facts are right. missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification of a post, fee, number of posts, age relaxation, pay, a selection stage, exam pattern. Not small details.',
     ...["en", "te", "hi"].map((l) => `ARTICLE ${l}: ${plain(art[l])}`)].join("\n") }], 5000);
+  for (const p of v.repeats || []) if (p?.text && art[p.lang]) art[p.lang] = dropPoint(art[p.lang], p.text);
   const problems = (v.problems || []).filter((p: any) => p && p.wrong && p.wrong !== p.right);
   const missing = (v.missing || []).filter((p: any) => p?.what && art[p.lang]);
   if (!problems.length && missing.length && (it.detail.fixes || 0) < 2) {
     for (const l of [...new Set(missing.map((p: any) => p.lang))] as string[]) art[l] = await writeOne(it, l, "\nTHE LAST VERSION LEFT THESE OUT, PUT THEM IN: " + JSON.stringify(missing.filter((p: any) => p.lang === l).map((p: any) => p.what)));
     return { status: "written", detail: { ...it.detail, art, fixes: (it.detail.fixes || 0) + 1, added: missing } };
   }
-  if (!problems.length) return { status: "checked" };
+  if (!problems.length) return { status: "checked", detail: { ...it.detail, art, repeats: v.repeats || [] } };
   if ((it.detail.fixes || 0) >= 2) return { status: "held", notes: "facts still differ: " + problems.map((p: any) => `${p.lang}: ${p.wrong} / ${p.right}`).join(" | ").slice(0, 500) };
   let left = 0;
   for (const p of problems) {
