@@ -347,6 +347,10 @@ async function post(it: any, live: boolean) {
   return { status: live ? "posted" : "preview", posted_id: data.id, posted_on: today(), notes: null };
 }
 
+// second guard against posting twice: most words of the titles are the same
+const words = (t: string) => new Set(String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length > 2 && !/^\d+$/.test(w) && !/^(recruitment|posts?|vacanc.*|notification|more|and|for|other|various|admit|card|hall|ticket|result|released|download|out)$/.test(w)).map((w) => w.replace(/s$/, "")));
+export function sameTitle(a: string, b: string) { const x = words(a), y = words(b); if (!x.size || !y.size) return false; let n = 0; for (const w of x) if (y.has(w)) n++; return n >= 2 && n / Math.min(x.size, y.size) >= 0.75; }
+
 // ------------------------------------------------------------ one run
 const setting = async (k: string) => (await db.from("auto_poster_settings").select("value").eq("key", k).maybeSingle()).data?.value || "";
 const save = async (k: string, value: string) => { const { error } = await db.from("auto_poster_settings").upsert({ key: k, value }, { onConflict: "key" }); if (error) throw new Error(error.message); };
@@ -370,7 +374,13 @@ export async function nextItem(kinds: string[]) {
   for (const k of kinds) {
     if ((done || []).filter((d: any) => d.kind === k).length >= PER_DAY[k]) continue;
     const { data } = await db.from("news_finder_items").select("*").eq("status", "ready").eq("kind", k).or(`last_date.is.null,last_date.gte.${today()}`).order("score", { ascending: false }).limit(1);
-    if (data?.length) return data[0];
+    if (!data?.length) continue;
+    const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", k).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
+    const { data: site } = await db.from("updates").select("title_en").eq("category", k).order("id", { ascending: false }).limit(100);
+    const twin = [...(old || []), ...(site || [])].find((o: any) => sameTitle(o.title_en, data[0].title_en));
+    if (!twin) return data[0];
+    await db.from("news_finder_items").update({ status: "skipped", notes: "same as: " + twin.title_en }).eq("id", data[0].id);
+    return nextItem(kinds);
   }
   return null;
 }
