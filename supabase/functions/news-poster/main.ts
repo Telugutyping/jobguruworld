@@ -603,7 +603,9 @@ async function run(body: any) {
         const down = JSON.parse((await setting("np_down")) || "{}"); down[it.site] = Date.now() + 30 * 60_000; await save("np_down", JSON.stringify(down));
         log.push(`${it.site} is not answering, trying again in 30 minutes`); continue;
       }
-      const fails = (it.fails || 0) + 1; up = { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) }; }
+      const fails = (it.fails || 0) + 1; // Gemini too busy is nobody's fault: the same item is tried again on the next run
+      const busy = /Gemini:.*(HTTP (429|5\d\d)|timed out)/s.test(errText(e));
+      up = busy ? { fails: it.fails || 0, notes: errText(e) } : { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) }; }
     const { error } = await db.from("news_finder_items").update({ tried_on: today(), ...up }).eq("id", it.id); if (error) throw new Error(error.message);
     log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
     if (!up.status || up.status === "failed") break;
