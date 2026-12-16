@@ -205,7 +205,7 @@ async function source(it: any) {
       const u = list[num(n)]?.u; if (!u) continue;
       try {
         const p = await get(u); if (!p.bytes || p.bytes.length > 8_000_000) { tried.push("no usable PDF: " + u); continue; }
-        const v = await gemini([{ inline_data: { mime_type: "application/pdf", data: b64(p.bytes) } }, { text: `Is this document the official notice for: ${item}? It must be the same organisation and the same posts, exam or course.\nReturn JSON {"same":true/false,"what":"one line","facts":"if same: every fact a candidate needs, in plain English lines: number, date, posts, category-wise vacancies, pay, qualification, experience, age and relaxation, fee, all dates and times, how and where to apply, address, email, websites, selection, exam pattern, syllabus, documents. Copy figures exactly. Else empty"}` }], 9000);
+        const v = await gemini([{ inline_data: { mime_type: "application/pdf", data: b64(p.bytes) } }, { text: `Is this document the official notice for: ${item}? It must be the same organisation and the same posts, exam or course.\nReturn JSON {"same":true/false,"what":"one line","facts":"if same: every fact a candidate needs, in plain English lines: number, date, posts, category-wise vacancies, pay, qualification, experience, age and relaxation, fee, all dates and times, how and where to apply, address, email, websites, selection, exam pattern with marks and time, syllabus, exam centres, documents, and every condition or rule. Each post with its own qualification, number and pay. Leave nothing out. Copy figures exactly. Else empty"}` }], 24000);
         tried.push((v.same ? "match: " : "other document: ") + u + " - " + String(v.what || "").slice(0, 120));
         if (v.same === true) { pdf = u; notice = String(v.facts || ""); break; }
       } catch (e) { tried.push(u + ": " + errText(e).slice(0, 80)); }
@@ -228,11 +228,11 @@ export function articleText(html: string, url: string) {
   const cutEnd = (t: string) => { const e = t.search(/Published at|\nAbout the Author|\nOther Posts You Might|\nGet Job Alerts|\nAbout Us\n|\nView All\n|\nLatest Posts|\nRelated (Articles|Posts)/i); return e > 300 ? t.slice(0, e) : t; };
   // Eenadu: the article is between the first headline and the second one
   const hs = [...html.matchAll(/<h1\b/gi)].map((m) => m.index!);
-  if (hostOf(url).endsWith("eenadu.net") && hs.length) return plain(html.slice(hs[0], hs[1] ?? html.length)).split(/\n(?:Updated at :|Views:|Tags ?:)|గమనిక :/)[0].trim().slice(0, 9000);
+  if (hostOf(url).endsWith("eenadu.net") && hs.length) return plain(html.slice(hs[0], hs[1] ?? html.length)).split(/\n(?:Updated at :|Views:|Tags ?:)|గమనిక :/)[0].trim().slice(0, 24000);
   let best = "";
   for (const m of html.matchAll(/<h1\b/gi)) { const t = cutEnd(plain(html.slice(m.index!))); if (t.length > best.length) best = t; }
   if (best.length < 600) { const t = cutEnd(plain(html)); best = /Published at/.test(html) ? t.slice(-4500) : t.length > best.length ? t : best; }
-  return best.slice(0, 9000);
+  return best.slice(0, 24000);
 }
 const sourceText = (it: any) => [
   it.detail.notice ? "OFFICIAL NOTICE (wins wherever the two parts differ):\n" + it.detail.notice : "", "DETAILS:\n" + it.detail.ref,
@@ -241,7 +241,7 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function facts(it: any) {
   const f = await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","apply_mode":"online|offline|email|walk-in|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["only conditions that decide who can apply"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 8000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","qualification_by_post":[{"post":"","needs":"degree, marks, registration, experience"}],"pay_by_post":[{"post":"","pay":""}],"relaxation_list":[{"category":"","years":""}],"fee_by_category":[{"category":"","fee":""}],"appointment":"regular, contract, temporary, and how long","stages":[{"stage":"","details":""}],"exam_papers":[{"paper":"","questions":"","marks":"","time":""}],"apply_mode":"online|offline|email|walk-in|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
   const bad = f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
@@ -262,7 +262,7 @@ async function facts(it: any) {
   const src = sourceText(it).toLowerCase(), bare = (u: string) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
   for (const k of ["apply_url", "website", "download_url"]) { f[k] = safe(f[k]); if (f[k] && !src.includes(bare(f[k]))) f[k] = ""; }
   if (!f.website) f.website = (it.detail.links || []).find((u: string) => !isPdf(u) && safe(u)) || "";
-  f.breakup = group(f.breakup); // the list does not add up to the total: give the post names and the total, not doubtful numbers
+  if (!Array.isArray(f.breakup)) f.breakup = []; // the list does not add up to the total: give the post names and the total, not doubtful numbers
   const sum = f.breakup.reduce((n: number, x: any) => n + (Number(x.count) || 0), 0);
   if (Number(f.vacancies) > 0 && sum > 0 && sum !== Number(f.vacancies)) { f.posts = f.breakup.map((x: any) => x.post); f.breakup = []; }
   // an abbreviation that is not printed anywhere was made up
@@ -273,39 +273,74 @@ async function facts(it: any) {
   return { status: "facts", region: it.region, detail: { ...it.detail, facts: f } };
 }
 
-// a long list with many departments of one post becomes one line per post, with the exact total
-export function group(b: any) {
-  if (!Array.isArray(b) || b.length <= 12 || b.some((x: any) => strip(x.category_wise) || !/^\d+$/.test(String(x.count)))) return b || [];
-  const m = new Map<string, { n: number; k: number }>();
-  for (const x of b) { const p = String(x.post).split(/ [-–] /)[0].trim(), o = m.get(p) || { n: 0, k: 0 }; o.n += Number(x.count); o.k++; m.set(p, o); }
-  return [...m].map(([post, o]) => ({ post: post + (o.k > 1 ? ` (${o.k} departments)` : ""), count: String(o.n), category_wise: "" }));
-}
-
 // "Updated December 15, 2026" under the headline
 export const fresh = (ref: string) => { const m = String(ref || "").slice(0, 600).match(/Updated ([A-Z][a-z]+ \d{1,2}, \d{4})/), d = m ? Date.parse(m[1] + " UTC") : NaN; return !isNaN(d) && Date.parse(today()) - d <= 10 * 86400000; };
 
 const LANG: Record<string, string> = { en: "simple, clear Indian English", te: "natural newspaper Telugu, not word-for-word translation; common English words in Telugu script", hi: "simple, clear standard Hindi" };
 const SECTIONS: Record<string, string> = {
-  job: "1 Posts and vacancies (table only if there are two or more posts or a category-wise split; a second table for places if the facts give them). 2 Qualification and experience. 3 Age limit with relaxation. 4 Fee (only if the facts give a fee). 5 Selection (with exam pattern and syllabus if given). 6 How to apply (steps, with address or email). 7 Documents (only if named). 8 Important dates (only if there are dates besides the last date)",
-  admit: "1 How to download (steps). 2 Exam, interview or verification day. Write in it: session times, venues (table if more than one), rules, what to carry. Not the date, it is already in the top line",
-  result: "1 How to check (steps). 2 Cut-off or selected candidates (only if given). 3 What next",
-  admission: "1 Courses and seats. 2 Who can apply. 3 Age (only if given). 4 Fee (only if given). 5 Selection or entrance test. 6 How to apply (steps). 7 Documents (only if named). 8 Important dates (only if there are dates besides the last date)",
-  scholarship: "1 Amount and benefits. 2 Who can apply. 3 How to apply (steps). 4 Documents (only if named). 5 Important dates (only if there are dates besides the last date)",
+  job: `1 Details: organisation and department, the recruitment or project, kind of appointment (regular, contract, how long), place of work.
+2 Posts, vacancies and pay: table with EVERY post or subject on its own row, its number, and its pay if given post by post; a second table for category-wise or district-wise numbers.
+3 Educational qualification: for EACH post its own point - degree, marks needed, reserved-category marks, registration, experience, the date by which it must be completed.
+4 Age limit: minimum, maximum, the date it is counted on, then every category's relaxation as a list.
+5 Application fee: amount for each category, how to pay, refund rules.
+6 Selection process: every stage explained in order, weightage of marks, merit rules.
+7 Exam pattern and syllabus: papers, subjects, marks, questions, time, negative marking, qualifying marks (table); exam centres.
+8 How to apply: numbered steps from registration to printing the form, postal address, email.
+9 Documents: full list.
+10 Important dates: table with every known date, also the last date, correction dates and exam date.
+11 Key points: ONLY conditions not written in any section above (who cannot apply, bond, posting rules, one application per person)`,
+  admit: `1 Details: organisation, exam or event, posts, notice number, number of vacancies, mode (online, OMR, interview).
+2 Exam schedule: every date, shift, reporting time, paper and duration (table if more than one).
+3 Venues or exam cities (table if more than one).
+4 How to download: numbered steps, login details needed, where to get help.
+5 Details printed on the hall ticket that a candidate must check.
+6 What to carry: list of documents, photo, identity proof.
+7 Rules for the day: entry time, things not allowed, biometric or other checks.
+8 Exam pattern: subjects, marks, time, negative marking.
+9 What next: the stage after this one`,
+  result: `1 Details: organisation, exam, posts, number of vacancies, notice number, stage of this result, exam date.
+2 Candidates selected, cut-off marks or category-wise numbers (table).
+3 How to check: numbered steps, login details needed.
+4 Details shown in the result or score card.
+5 What next: next stage, its dates, place, documents to keep ready.
+6 Important dates (table).
+7 Key points: ONLY conditions not written in any section above`,
+  admission: `1 Details: institution, course, year, medium, place, how long the course is.
+2 Courses, branches and seats (table with every row, category-wise seats).
+3 Who can apply: for each course its own point - qualification, marks, reserved-category marks, local or income conditions.
+4 Age limit with relaxation.
+5 Fee: application fee for each category, course fee, free facilities.
+6 Selection: entrance test or merit, reservation, counselling.
+7 Exam pattern and syllabus: subjects, marks, time, medium (table); exam centres.
+8 How to apply: numbered steps, address.
+9 Documents: full list.
+10 Important dates: table with every known date, also the last date.
+11 Key points: ONLY conditions not written in any section above`,
+  scholarship: `1 Details: who gives it, its purpose, year, number of scholarships.
+2 Amount and benefits: for each class or course, how long, how it is paid (table).
+3 Who can apply: class or course, marks, family income, category, age, state.
+4 Selection process.
+5 How to apply: numbered steps, new and renewal.
+6 Documents: full list.
+7 Important dates: table with every known date, also the last date.
+8 Key points: ONLY conditions not written in any section above`,
 };
 const writePrompt = (it: any, lang: string) => [
-  `Write the article in ${LANG[lang]}. Every fact below that a candidate needs must be there, but each fact only ONCE in the whole article.`,
+  `Write the article in ${LANG[lang]}. The reader must feel: now I know everything about this notice. Put in EVERY useful detail of the facts and of the source text below: each post, each qualification, each relaxation, each stage, each date, each step, each condition. Never shorten by leaving a detail out. Length follows the details: a big notice gives a long article.`,
   "OWNER'S WRITING RULES:",
-  "- Complete, but short. Professional. No filler, no praise, no advice, no general statements such as 'this is a great opportunity', 'candidates are advised', 'read carefully', 'the process is designed to'.",
-  "- Never repeat. What is in the top box or the pay line is not said again in the introduction or in a section. No summary or key-points section at the end.",
-  "- Introduction: 2 or 3 short sentences: who is recruiting, for what, who can apply, how they are selected.",
-  "- If a fact is missing, leave the whole point out. Never write that something is not mentioned, not specified or free.",
-  "- No warnings about money or cheats. No website names except official ones. Use the short organisation name after the first use.",
-  lang === "en" ? "" : `- Everything a reader reads (introduction, steps, headings, labels, buttons, rules) must be in ${lang === "te" ? "Telugu" : "Hindi"} script only. English letters only for post names, short names and web addresses. Translate the steps in the facts, and words such as Forenoon, Afternoon, Session, years, or.`,
+  "- Full detail, straightforward, professional, easy to read. Explain each point in complete sentences or clear list points with a red label, not in two or three bare words.",
+  "- No repetition: a detail is explained once, in the section where it belongs. The top box is only a short summary, so the section still gives the full explanation, but no two sections, and no introduction and section, say the same thing again.",
+  "- No unwanted words: no praise, no advice, no general statements such as 'this is a great opportunity', 'candidates are advised', 'read carefully', 'interested candidates should note', 'the process is designed to'. No sentence that gives no fact.",
+  "- Introduction: 2 or 3 short paragraphs: who released what, for how many and which posts or which exam, what kind of appointment, who in general can apply, how selection is done.",
+  "- If a fact is missing, leave the point and its section out. Never write that something is not mentioned, not specified or free. Never add a fact from your own knowledge.",
+  "- Your own sentences: do not copy sentences of the source text. No warnings about money or cheats. No website names except official ones.",
+  lang === "en" ? "" : `- Everything a reader reads (introduction, steps, headings, labels, buttons, tables, post names) must be in ${lang === "te" ? "Telugu" : "Hindi"} script. English letters only for abbreviations (PGCRT, B.Ed, TET, OMR), web addresses, and button names on the official website. Translate the steps, and words such as Forenoon, Afternoon, Session, years, or.`,
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
-  "HTML inside sections: p, ul, ol, li, table, tr, th, td, span only. <span class=\"lbl\">Label:</span> for a red label, <span class=\"b\">bold</span>, <span class=\"hl\">for dates and amounts</span>. Use <ol class=\"steps\"> for steps and <ul class=\"check\"> for documents. No links.",
-  `Sections, in this order, skipping any without facts: ${SECTIONS[it.kind]}.`,
-  'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam or interview, time, release date, posts", result: "exam, stage, posts, candidates selected", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"' + ({ admit: "exam date line", result: "released line" } as any)[it.kind] + '","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p>","button":"short button text","sections":[["heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}'.replace('"deadline":"undefined"', '"deadline":"last date line with time if given"'),
-  "FACTS:", JSON.stringify(it.detail.facts)].join("\n");
+  "HTML inside sections: p, ul, ol, li, table, tr, th, td, span only. <span class=\"lbl\">Label:</span> for a red label at the start of a paragraph, <span class=\"b\">bold</span> for important words, <span class=\"hl\">for dates and amounts</span>. <ol class=\"steps\"> for steps, <ul class=\"check\"> for qualifications and documents, <ul class=\"pts\"> for other lists. No links.",
+  `Sections, in this order, with a natural heading in the article's language. Leave out a section only when there is no fact for it:\n${SECTIONS[it.kind]}`,
+  'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam or interview, time, release date, posts", result: "exam, stage, posts, candidates selected", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[["heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}',
+  "FACTS (figures here are already checked and win over the text):", JSON.stringify(it.detail.facts),
+  "SOURCE TEXT (for the remaining details):", sourceText(it)].join("\n");
 
 const MONTHS: Record<string, string[]> = {
   en: "January February March April May June July August September October November December".split(" "),
@@ -334,8 +369,8 @@ export function wrongScript(a: any, l: string) {
 }
 async function writeOne(it: any, l: string, extra = "") {
   let why = "";
-  for (let n = 0; n < 3; n++) {
-    const a = tidy(await gemini([{ text: writePrompt(it, l) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 9000), it.detail.facts, it.kind, l);
+  for (let n = 0; n < 2; n++) {
+    const a = tidy(await gemini([{ text: writePrompt(it, l) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 24000), it.detail.facts, it.kind, l);
     why = wrongScript(a, l); if (!why && a.sections.length) return a;
   }
   throw new Error(`${l} article: ${why || "no sections"}`);
@@ -363,7 +398,9 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   if (a.deadline) { const b = a.box.filter((p: any) => !same(p[1]) && !isDue(p[0])); if (b.length) a.box = b; }
   // a dates section that only says the last date again is a repeat
   a.sections = a.sections.filter((s: any) => !(/date|తేదీ|तिथि|तारीख/i.test(s[0]) && (strip(s[1]).match(/\b20\d\d\b/g) || []).length < 2));
-  a.sections = a.sections.map((s: any) => /dates?\b|తేదీలు|तिथियां|तिथियाँ/i.test(s[0]) ? [s[0], String(s[1]).replace(/<(li|tr|p)\b[^>]*>(?:(?!<\/\1>)[\s\S])*?(last date|deadline|closing date|చివరి తేదీ|గడువు|अंतिम तिथि)(?:(?!<\/\1>)[\s\S])*<\/\1>/gi, "")] : s).filter((s: any) => strip(s[1]).length > 3);
+  // the same sentence or point written twice: keep the first one
+  const said = new Set<string>();
+  a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => { const k = strip(inner).toLowerCase().replace(/[\s.,:;।]+/g, " ").trim(); if (k.length < 25) return t; if (said.has(k)) return ""; said.add(k); return t; })]).filter((s: any) => strip(s[1]).length > 3);
   // a table whose numbers are all empty becomes a plain list
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<table[\s\S]*?<\/table>/gi, (t) => {
     const rows = [...t.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((m) => [...m[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => strip(c[1]))).filter((c) => c.length);
@@ -379,7 +416,7 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
 async function check(it: any) {
   const art = it.detail.art, plain = (a: any) => strip(JSON.stringify({ ...a, links_title: undefined, link_apply: undefined, link_pdf: undefined, link_site: undefined, pdf_note: undefined, button: undefined }));
   const v = await gemini([{ text: [sourceText(it), "", `Compare the article below with the text above. Report only wrong FACTS: a figure under the wrong label (candidates shown as posts), the wrong state, dates, times, numbers, pay, age, fee, qualification, names, addresses, how to apply. A fact that the text above does not support is wrong too. Today is ${today()}; a detail left out belongs in "missing", and a different way of writing the same date or amount is not a mistake.`,
-    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}]}. Empty list if all facts are right. missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification, fee, number of posts. Not small details.',
+    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}]}. Empty list if all facts are right. missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification of a post, fee, number of posts, age relaxation, pay, a selection stage, exam pattern. Not small details.',
     ...["en", "te", "hi"].map((l) => `ARTICLE ${l}: ${plain(art[l])}`)].join("\n") }], 5000);
   const problems = (v.problems || []).filter((p: any) => p && p.wrong && p.wrong !== p.right);
   const missing = (v.missing || []).filter((p: any) => p?.what && art[p.lang]);
@@ -406,7 +443,7 @@ const E = (s: unknown) => String(s ?? "").replace(/&amp;/g, "&").replace(/&/g, "
 export function clean(h: string) {
   return String(h || "").replace(/<(script|style|iframe|svg)\b[\s\S]*?<\/\1\s*>/gi, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<(\/?)([a-z0-9]+)([^>]*)>/gi, (_m, c, t, a) => {
     t = t.toLowerCase(); if (!/^(p|span|b|ul|ol|li|table|thead|tbody|tr|th|td|br)$/.test(t)) return ""; if (c) return `</${t}>`;
-    const k = (a.match(/class\s*=\s*["']([^"']*)["']/i)?.[1] || "").split(/\s+/).filter((x: string) => /^(lbl|b|k|hl|steps|check|n)$/.test(x)).join(" "); return `<${t}${k ? ` class="${k}"` : ""}>`;
+    const k = (a.match(/class\s*=\s*["']([^"']*)["']/i)?.[1] || "").split(/\s+/).filter((x: string) => /^(lbl|b|k|hl|steps|check|pts|n)$/.test(x)).join(" "); return `<${t}${k ? ` class="${k}"` : ""}>`;
   });
 }
 const PDF_NOTE: Record<string, string> = { te: "దరఖాస్తుకు ముందు వివరాలను అధికారిక వెబ్‌సైట్‌లో నిర్ధారించుకోండి.", en: "Please confirm the details on the official website before applying.", hi: "आवेदन से पहले आधिकारिक वेबसाइट पर विवरण की पुष्टि करें।" };
@@ -515,6 +552,8 @@ async function run(body: any) {
   while (Date.now() - t0 < 60_000) {
     const it = body.id ? (await db.from("news_finder_items").select("*").eq("id", body.id).single()).data : await nextItem(kinds);
     if (!it || !["ready", "sourced", "facts", "written", "checked"].includes(it.status)) break;
+    if ((it.fails || 0) >= 4) { await db.from("news_finder_items").update({ status: "failed", notes: "stopped four times: " + (it.notes || "") }).eq("id", it.id); continue; }
+    if (it.status === "facts" || it.status === "written") { if (Date.now() - t0 > 40_000) break; await db.from("news_finder_items").update({ fails: (it.fails || 0) + 1 }).eq("id", it.id); }
     let up: any;
     try { up = await step(it, live); up.fails = 0; }
     catch (e) {
