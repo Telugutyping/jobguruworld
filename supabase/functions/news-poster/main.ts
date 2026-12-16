@@ -75,6 +75,7 @@ export function readable(html: string, base: string) {
 }
 
 // ------------------------------------------------------------ 1. LIST (no AI)
+const EEN_OLD_RESULT = 23080000660; // newest result number on 16 Dec 2026
 type Item = { url: string; title: string; organisation: string; kind: string; region: string; vacancies: number | null; last_date: string | null };
 const posts = (t: string) => { const m = t.match(/(\d[\d,]*)\s*(?:\+\s*)?(?:posts?|vacanc|పోస్టు|ఖాళీ)/i) || t.match(/-\s*(\d[\d,]*)\s*(?:Posts|Vacancy)/i); const n = m ? Number(m[1].replace(/,/g, "")) : 0; return n > 0 && n < 200000 && !(n >= 2024 && n <= 2030) ? n : null; };
 
@@ -105,6 +106,7 @@ export function listItems(page: string, kind: string, region: string, html: stri
       const u = links[Number(m[1])] || "";
       const a = u.match(/\/notification_article\/.*\/\d-8-(\d+)-\d{6,}/), r = /\/results_landing\//.test(u);
       if (!a && !r) return;
+      if (r && Number(u.match(/(\d{6,})$/)?.[1] || 0) <= EEN_OLD_RESULT) return; // that page also lists results of earlier years, without dates
       const k = r ? "result" : SEC[a![1]]; if (!k) return;
       const before = text.slice(i ? marks[i - 1].index! + marks[i - 1][0].length : 0, m.index!).trim();
       const after = text.slice(m.index! + m[0].length, marks[i + 1]?.index ?? m.index! + 200).slice(0, 90);
@@ -210,6 +212,9 @@ async function source(it: any) {
     }
   }
   const ref = articleText(html, it.url);
+  // Eenadu result pages hold only a copy of the official list: read it, but never link to the copy
+  const copy = !notice && html.match(/<iframe[^>]+src=["'](https:\/\/pratibhaassets\.eenadu\.net\/[^"']+\.pdf)["']/i)?.[1];
+  if (copy) { const p = await get(copy); if (p.bytes && p.bytes.length < 8_000_000) notice = String((await gemini([{ inline_data: { mime_type: "application/pdf", data: b64(p.bytes) } }, { text: 'Return JSON {"facts":"what a candidate needs from this notice in plain English lines: organisation, number, date, posts, stage, number of candidates, dates, places, documents, websites. No names or roll numbers of candidates"}' }], 5000)).facts || ""); }
   if (!notice && ref.length < 300) return { status: "skipped", notes: "no readable details", detail: { ...it.detail, tried } };
   return { status: "sourced", official_url: pdf || null, detail: { tried, notice, ref, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 12) } };
 }
@@ -229,7 +234,7 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function facts(it: any) {
   const f = await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice?),"why":"","org_short":"","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"total as a number","breakup":[{"post":"","count":"","category_wise":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","apply_mode":"online|offline|email|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"","last_time":"HH:MM","exam_date":"first or only exam date","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"official address only","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["only conditions that decide who can apply"],"town":"one place of work","state":"","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 8000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"total as a number","breakup":[{"post":"","count":"","category_wise":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","apply_mode":"online|offline|email|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"official address only","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["only conditions that decide who can apply"],"town":"one place of work","state":"","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 8000);
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
   const bad = f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
@@ -237,7 +242,7 @@ async function facts(it: any) {
     : it.kind === "admit" && isoOk(f.exam_date) && daysFrom(f.exam_date) < 0 ? "exam is over"
     : it.kind === "admit" && !isoOk(f.exam_date) ? "no exam date"
     : it.kind === "result" && isoOk(f.result_date) && daysFrom(f.result_date) < -10 ? "old result"
-    : it.kind === "result" && !isoOk(f.result_date) && !(noticeAge !== null && noticeAge <= 10) && !fresh(it.detail.ref) ? "no result date, so it may be old" : "";
+    : it.kind === "result" && !isoOk(f.result_date) && !(noticeAge !== null && noticeAge <= 10) && !fresh(it.detail.ref) && !it.url.includes("/results_landing/") ? "no result date, so it may be old" : "";
   if (bad) return { status: "skipped", notes: bad };
   if (!last && it.last_date && it.kind === "job") f.last_date = it.last_date;
   // an address must be printed on the page or in the notice; an address Gemini made up is dropped
@@ -477,7 +482,7 @@ async function run(body: any) {
         log.push(`${it.site} is not answering, trying again in 30 minutes`); continue;
       }
       const fails = (it.fails || 0) + 1; up = { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) }; }
-    const { error } = await db.from("news_finder_items").update({ ...up, tried_on: today() }).eq("id", it.id); if (error) throw new Error(error.message);
+    const { error } = await db.from("news_finder_items").update({ tried_on: today(), ...up }).eq("id", it.id); if (error) throw new Error(error.message);
     log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
     if (!up.status || up.status === "failed") break;
   }
