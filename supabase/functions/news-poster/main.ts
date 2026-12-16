@@ -364,6 +364,11 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   // a dates section that only says the last date again is a repeat
   a.sections = a.sections.filter((s: any) => !(/date|తేదీ|तिथि|तारीख/i.test(s[0]) && (strip(s[1]).match(/\b20\d\d\b/g) || []).length < 2));
   a.sections = a.sections.map((s: any) => /dates?\b|తేదీలు|तिथियां|तिथियाँ/i.test(s[0]) ? [s[0], String(s[1]).replace(/<(li|tr|p)\b[^>]*>(?:(?!<\/\1>)[\s\S])*?(last date|deadline|closing date|చివరి తేదీ|గడువు|अंतिम तिथि)(?:(?!<\/\1>)[\s\S])*<\/\1>/gi, "")] : s).filter((s: any) => strip(s[1]).length > 3);
+  // a table whose numbers are all empty becomes a plain list
+  a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<table[\s\S]*?<\/table>/gi, (t) => {
+    const rows = [...t.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((m) => [...m[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => strip(c[1]))).filter((c) => c.length);
+    return rows.length && rows.every((c) => c.length > 1 && c.slice(1).every((x) => /^[-–—]?$/.test(x))) ? "<ul>" + rows.map((c) => `<li>${c[0]}</li>`).join("") + "</ul>" : t;
+  })]);
   if (l !== "en") a.box = a.box.map((p: any) => [p[0], p[1].replace(/ or /g, l === "te" ? " లేదా " : " या ").replace(/\byears?\b/gi, l === "te" ? "ఏళ్లు" : "वर्ष").replace(/^online$/i, l === "te" ? "ఆన్‌లైన్" : "ऑनलाइन")]);
   if (none.test(strip(a.pay))) a.pay = "";
   if (none.test(strip(a.pay_note)) || strip(a.pay_note) === strip(a.pay)) a.pay_note = "";
