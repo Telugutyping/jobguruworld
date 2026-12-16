@@ -539,7 +539,12 @@ Keep response brief and encouraging.`}]})
 /* ═══════════════════════════════════════════════════════
    DETAIL PAGE
 ═══════════════════════════════════════════════════════ */
-const jobLink = job => `${window.location.origin}/?job=${job.id}`;
+// Shared links open the ready-made article page in the reader's language, so WhatsApp and Google can read it
+const jobLink = job => {
+  let l="en"; try{l=localStorage.getItem("jgw_lang")||"en";}catch(e){}
+  if(job.articleUrl) l="te";
+  return `https://www.jobguruworld.com${l==="te"||l==="hi"?"/"+l:""}/job/${job.id}`;
+};
 // One message with everything: title, key facts, full article, official PDF and apply links
 const shareText = (job,withLink=true) => job.shareText ? [
   job.shareText,

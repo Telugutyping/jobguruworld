@@ -67,7 +67,8 @@ export function jobPage(r, html, l) {
   const job = jobPosting(r, part, closed);
   if (job) data.push(job);
 
-  const head = `<title>${esc(title)} | JobGuruWorld</title>
+  const draft = !KIND[r.category];
+  const head = `${draft ? '<meta name="robots" content="noindex,nofollow">' : ''}<title>${esc(title)} | JobGuruWorld</title>
 <meta name="description" content="${esc(desc)}"><link rel="canonical" href="${langs.includes(l) ? url : SITE + pathOf(r.id, langs[0] || 'en')}">${alt}
 <meta property="og:type" content="article"><meta property="og:site_name" content="JobGuruWorld"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}">
 ${data.map(ld).join('\n')}
@@ -118,7 +119,7 @@ export function latestPage(list) {
 
 export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
-  const open = list.filter(r => !isClosed(r));
+  const open = list.filter(r => KIND[r.category] && !isClosed(r)); // drafts (category "preview") are never listed
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${open.flatMap(r => (r.article_url ? ['en'] : LANGS).map(l => u(SITE + pathOf(r.id, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
 }
 
@@ -139,7 +140,7 @@ export default async function handler(req, res) {
       const g = await fetch(SITE + r.details_json.article_url); if (g.ok) art = await g.text();
     }
     if (!art) return html(404, shell('Page not found | JobGuruWorld', '', '', '<h1>This page is not available</h1><p>The notice may have been removed. <a href="/latest">See what is open now</a>.</p>', '<meta name="robots" content="noindex">'));
-    return html(200, jobPage(r, art, lang));
+    return html(200, jobPage(r, art, lang), KIND[r.category] ? 300 : 1);
   } catch (e) {
     console.error(e);
     return html(503, shell('Please try again | JobGuruWorld', '', '', '<h1>The page did not load</h1><p>Please try again in a minute, or <a href="/">open the home page</a>.</p>', '<meta name="robots" content="noindex">'));
