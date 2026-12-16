@@ -207,12 +207,18 @@ async function source(it: any) {
       } catch (e) { tried.push(u + ": " + errText(e).slice(0, 80)); }
     }
   }
-  let ref = text.replace(/ ?\[L\d+\]/g, ""); const end = ref.indexOf("Published at"); if (end > 0) ref = ref.slice(0, end);
-  const heads = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map((m) => readable(m[1], it.url).text.replace(/ ?\[L\d+\]/g, "")).filter((h) => h.length > 12);
-  let s = -1; for (const h of heads) { s = ref.lastIndexOf(h.slice(0, 25)); if (s >= 0) break; }
-  ref = s >= 0 && ref.length - s > 300 ? ref.slice(s, s + 9000) : end > 0 ? ref.slice(-4500) : ref.slice(0, 12_000);
+  const ref = articleText(html, it.url);
   if (!notice && ref.length < 300) return { status: "skipped", notes: "no readable details", detail: { ...it.detail, tried } };
   return { status: "sourced", official_url: pdf || null, detail: { tried, notice, ref, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 12) } };
+}
+// the news article itself: from its headline, without menus, side lists and the end of the page
+export function articleText(html: string, url: string) {
+  const plain = (h: string) => readable(h, url).text.replace(/ ?\[L\d+\]/g, "");
+  const cutEnd = (t: string) => { const e = t.search(/Published at|\nAbout Us\n|\nView All\n|\nLatest Posts|\nRelated (Articles|Posts)/i); return e > 300 ? t.slice(0, e) : t; };
+  let best = "";
+  for (const m of html.matchAll(/<h1\b/gi)) { const t = cutEnd(plain(html.slice(m.index!))); if (t.length > best.length) best = t; }
+  if (best.length < 600) { const t = cutEnd(plain(html)); best = /Published at/.test(html) ? t.slice(-4500) : t.length > best.length ? t : best; }
+  return best.slice(0, 9000);
 }
 const sourceText = (it: any) => [
   it.detail.notice ? "OFFICIAL NOTICE (wins wherever the two parts differ):\n" + it.detail.notice : "", "DETAILS:\n" + it.detail.ref,
@@ -221,7 +227,7 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function facts(it: any) {
   const f = await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice?),"why":"","org_short":"","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"total as a number","breakup":[{"post":"","count":"","category_wise":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","apply_mode":"online|offline|email|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"","last_time":"HH:MM","exam_date":"","exam_time":"","result_date":"","download_url":"official address only","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["only conditions that decide who can apply"],"town":"one place of work","state":"","section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 8000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice?),"why":"","org_short":"","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"total as a number","breakup":[{"post":"","count":"","category_wise":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","apply_mode":"online|offline|email|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"","last_time":"HH:MM","exam_date":"first or only exam date","exam_time":"","result_date":"","download_url":"official address only","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["only conditions that decide who can apply"],"town":"one place of work","state":"","section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 8000);
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
   const bad = f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
@@ -255,7 +261,7 @@ const writePrompt = (it: any, lang: string) => [
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
   "HTML inside sections: p, ul, ol, li, table, tr, th, td, span only. <span class=\"lbl\">Label:</span> for a red label, <span class=\"b\">bold</span>, <span class=\"hl\">for dates and amounts</span>. Use <ol class=\"steps\"> for steps and <ul class=\"check\"> for documents. No links.",
   `Sections, in this order, skipping any without facts: ${SECTIONS[it.kind]}.`,
-  'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam, exam date, time, posts", result: "exam, result date, posts", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"' + ({ admit: "exam date line", result: "released line" } as any)[it.kind] + '","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p>","button":"short button text","sections":[["heading","html"]],"links_title":"","link_apply":"","link_pdf":"","link_site":"","pdf_note":"one short line: the official notification PDF is not available yet, confirm before applying"}'.replace('"deadline":"undefined"', '"deadline":"last date line with time if given"'),
+  'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam, exam date, time, posts", result: "exam, result date, posts", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"' + ({ admit: "exam date line", result: "released line" } as any)[it.kind] + '","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p>","button":"short button text","sections":[["heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website","pdf_note":"one short line: the official notification PDF is not available yet, confirm before applying"}'.replace('"deadline":"undefined"', '"deadline":"last date line with time if given"'),
   "FACTS:", JSON.stringify(it.detail.facts)].join("\n");
 
 const strip = (h: string) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -263,6 +269,7 @@ export function tidy(a: any, f: any) {
   const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
   a.box = (a.box || []).filter((p: any) => Array.isArray(p) && p[0] && !none.test(strip(p[1])) && (f.fee || !feeWord.test(p[0]))).map((p: any) => [strip(p[0]), strip(p[1])]).slice(0, 4);
   a.sections = (a.sections || []).filter((s: any) => Array.isArray(s) && s[0] && strip(s[1]).length > 3 && (f.fee || !feeWord.test(s[0])));
+  for (const [k, v] of [["link_apply", a.button || "Official link"], ["link_pdf", "PDF"], ["link_site", "Official website"]]) if (!strip(a[k]) || /https?:|www\./i.test(a[k])) a[k] = v;
   if (none.test(strip(a.pay))) a.pay = "";
   if (none.test(strip(a.pay_note)) || strip(a.pay_note) === strip(a.pay)) a.pay_note = "";
   return a;
