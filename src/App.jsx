@@ -1763,6 +1763,13 @@ function Site(){
       else u.searchParams.delete("job");
       u.searchParams.delete("preview");
       window.history.replaceState(null,"",u.toString());
+      // Tell search engines which address is the main one for this article
+      const art=page==="job-detail"&&selectedJob?.id;
+      let c=document.querySelector('link[rel="canonical"]');
+      if(!c){c=document.createElement("link");c.rel="canonical";document.head.appendChild(c);}
+      c.href="https://www.jobguruworld.com/"+(art?(selectedJob.articleUrl?"te/":"")+"job/"+selectedJob.id:"");
+      if(!window.__jgTitle) window.__jgTitle=document.title;
+      document.title=art?`${selectedJob.title} | JobGuruWorld`:window.__jgTitle;
     }catch(e){}
   },[page,selectedJob]);
 
@@ -1864,6 +1871,7 @@ function Site(){
           </div>
           <div style={{borderTop:"1px solid rgba(255,255,255,0.08)",paddingTop:12,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}>
             <div style={{fontSize:10,color:"#475569"}}>© {new Date().getFullYear()} JobGuruWorld.com</div>
+            <a href="/latest" style={{fontSize:12,color:"#cbd5e1"}}>Latest jobs list / తాజా ప్రకటనలు</a>
           </div>
         </div>
       </footer>

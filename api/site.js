@@ -1,0 +1,147 @@
+// Pages that Google, WhatsApp and readers can open directly, as complete HTML:
+//   /job/62  /te/job/62  /hi/job/62   one article (English, Telugu, Hindi)
+//   /latest                           list of everything open now
+//   /sitemap.xml                      address list for search engines
+// The same article is shown to people and to search engines. Nothing is written to the database here.
+const SITE = 'https://www.jobguruworld.com';
+const LANGS = ['en', 'te', 'hi'];
+const KIND = {
+  job: { name: 'Jobs', te: 'ఉద్యోగాలు' },
+  admit: { name: 'Hall Tickets', te: 'హాల్ టికెట్లు' },
+  result: { name: 'Results', te: 'ఫలితాలు' },
+  admission: { name: 'Admissions', te: 'ప్రవేశాలు' },
+  scholarship: { name: 'Scholarships', te: 'స్కాలర్‌షిప్‌లు' },
+  guide: { name: 'How to Prepare', te: 'ఎలా ప్రిపేర్ అవ్వాలి?' },
+};
+
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
+const pathOf = (id, l) => (l === 'en' ? '' : '/' + l) + '/job/' + id;
+const titleOf = (r, l) => (l === 'te' && r.title_te) || (l === 'hi' && r.details_json?.title_hi) || r.title_en || 'JobGuruWorld';
+
+// "23 Dec 2026" or "2026-12-23" -> "2026-12-23"
+export function iso(d) {
+  const s = String(d || '').trim();
+  if (/^\d{4}-\d\d-\d\d$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})$/);
+  if (!m) return '';
+  const n = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m[2].toLowerCase()) + 1;
+  return n ? `${m[3]}-${String(n).padStart(2, '0')}-${m[1].padStart(2, '0')}` : '';
+}
+const over = d => { const i = iso(d); return !!i && Date.parse(i + 'T23:59:59+05:30') < Date.now(); };
+// same rule as the site: closed after the last date, hall tickets also after the exam day
+export const isClosed = r => over(r.last_date) || (r.category === 'admit' && over(r.exam_date ?? r.details_json?.exam_date));
+
+async function rows(query) {
+  const url = process.env.REACT_APP_SUPABASE_URL || process.env.SUPABASE_URL;
+  const key = process.env.REACT_APP_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) throw new Error('missing settings');
+  const r = await fetch(`${url}/rest/v1/updates?${query}`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+  if (!r.ok) throw new Error('database ' + r.status);
+  return r.json();
+}
+const LIST = 'select=id,category,title_en,title_te,organization,last_date,vacancies,created_at,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url&order=created_at.desc&limit=1000';
+
+const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const cut = (s, n) => s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '') + '…';
+
+const BAR_CSS = `<style>.jgbar{background:#0f172a;color:#fff;font:600 14px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:6px 2px}.jgbar a.home{font-weight:800;font-size:17px;margin-right:auto}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
+
+export function jobPage(r, html, l) {
+  const d = r.details_json || {};
+  const title = titleOf(r, l), url = SITE + pathOf(r.id, l), closed = isClosed(r);
+  const langs = r.category === 'guide' && d.article_url ? ['te'] : LANGS.filter(x => html.includes(`id="${x}"`));
+  const part = (html.match(new RegExp(`<article[^>]*id="${l}"[\\s\\S]*?</article>`)) || [])[0] || html;
+  const intro = (part.match(/<div class="intro[^>]*>([\s\S]*?)<\/div>/) || [])[1] || '';
+  const desc = cut(textOf(intro || part.replace(/^[\s\S]*?<\/h1>/, '')), 155);
+  const alt = langs.length > 1 ? langs.map(x => `<link rel="alternate" hreflang="${x}" href="${SITE}${pathOf(r.id, x)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${SITE}${pathOf(r.id, 'en')}">` : '';
+  const data = [{
+    '@context': 'https://schema.org', '@type': 'Article', headline: cut(title, 110), description: desc, inLanguage: langs.length > 1 ? l : 'te',
+    datePublished: r.created_at, mainEntityOfPage: url, publisher: { '@type': 'Organization', name: 'JobGuruWorld', url: SITE + '/' },
+  }, {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' },
+      { '@type': 'ListItem', position: 2, name: (KIND[r.category] || KIND.job).name, item: `${SITE}/latest#${r.category}` },
+      { '@type': 'ListItem', position: 3, name: cut(title, 110) }],
+  }];
+  const job = jobPosting(r, part, closed);
+  if (job) data.push(job);
+
+  const head = `<title>${esc(title)} | JobGuruWorld</title>
+<meta name="description" content="${esc(desc)}"><link rel="canonical" href="${langs.includes(l) ? url : SITE + pathOf(r.id, langs[0] || 'en')}">${alt}
+<meta property="og:type" content="article"><meta property="og:site_name" content="JobGuruWorld"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}">
+${data.map(ld).join('\n')}
+${BAR_CSS}
+</head>`;
+  const share = `https://wa.me/?text=${encodeURIComponent(title + '\n' + url)}`;
+  const bar = `<nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a><a href="/latest">Latest</a><a href="/?job=${r.id}">Copy / PDF</a><a class="wa" href="${esc(share)}" target="_blank" rel="noopener">WhatsApp</a></nav>`;
+  let out = html.replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<\/head>/i, () => head).replace(/<body([^>]*)>/i, (m) => m + '\n' + bar);
+  // show the language of this address from the start, without waiting for any script
+  if (langs.length > 1) {
+    out = out.replace(/<html[^>]*>/i, `<html lang="${l}">`)
+      .replace(/<article([^>]*)>/g, (m, a) => { const id = (a.match(/id="(en|te|hi)"/) || [])[1]; return id ? `<article${a.replace(/\s+hidden(="")?/g, '')}${id === l ? '' : ' hidden'}>` : m; })
+      .replace(/(data-l="(\w+)" aria-pressed=")(true|false)"/g, (m, a, x) => `${a}${x === l}"`)
+      .replace(/show\(saved===[^;]*;/, `show("${l}");`);
+  }
+  return out.replace(/<\/body>/i, () => `<p class="jgend"><a href="/latest">More open jobs, hall tickets and admissions / మరిన్ని తాజా ప్రకటనలు</a></p>\n</body>`);
+}
+
+// Google's job format. Added only when the facts are complete and confirmed (details_json.job_schema),
+// the notice date is known and applications are still open. One post per notice, as Google asks.
+export function jobPosting(r, part, closed) {
+  const d = r.details_json || {}, s = d.job_schema;
+  const end = iso(r.last_date), posted = iso(d.notice_date);
+  if (r.category !== 'job' || closed || !s || !s.title || !s.locality || !s.region || !end || !posted || !r.organization) return null;
+  const o = {
+    '@context': 'https://schema.org', '@type': 'JobPosting', title: s.title,
+    description: part.replace(/<header[\s\S]*?<\/header>/, '').replace(/<(?!\/?(p|ul|ol|li|br|h2)\b)[^>]+>/gi, ' ').replace(/<(\w+)[^>]*>/g, '<$1>').replace(/\s+/g, ' ').trim(),
+    datePosted: posted, validThrough: `${end}T${/^\d\d:\d\d$/.test(s.last_time || '') ? s.last_time : '23:59'}:00+05:30`,
+    hiringOrganization: { '@type': 'Organization', name: s.organization || r.organization, ...(s.website ? { sameAs: s.website } : {}) },
+    jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: s.locality, addressRegion: s.region, ...(s.postal_code ? { postalCode: s.postal_code } : {}), addressCountry: 'IN' } },
+    directApply: false,
+  };
+  if (d.notice_no) o.identifier = { '@type': 'PropertyValue', name: r.organization, value: d.notice_no };
+  if (s.employment_type) o.employmentType = s.employment_type;
+  if (s.monthly_pay) o.baseSalary = { '@type': 'MonetaryAmount', currency: 'INR', value: { '@type': 'QuantitativeValue', value: s.monthly_pay, unitText: 'MONTH' } };
+  return o;
+}
+
+const shell = (title, desc, url, body, robots = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}">${robots}${url ? `<link rel="canonical" href="${url}">` : ''}${BAR_CSS}<style>body{margin:0;font:400 17px/1.6 system-ui,"Noto Sans Telugu",sans-serif;color:#1c1c1c;background:#fff}main{max-width:760px;margin:0 auto;padding:20px}h1{font-size:28px;line-height:1.25}h2{font-size:21px;margin:32px 0 8px;color:#b3122e}ul{list-style:none;margin:0;padding:0}li{padding:14px 0;border-bottom:1px solid #e3e1dc}li a{color:#14336e;font-weight:700;text-decoration:none}li a:hover{text-decoration:underline}li span{display:block;color:#5b5f66;font-size:15px}li .d{color:#b3122e;font-weight:600}</style></head><body><nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a><a href="/latest">Latest</a></nav><main>${body}</main></body></html>`;
+
+export function latestPage(list) {
+  const open = list.filter(r => !isClosed(r));
+  const groups = Object.keys(KIND).map(k => [k, open.filter(r => r.category === k)]).filter(([, a]) => a.length);
+  const li = r => `<li><a href="${r.article_url ? '/te' : ''}/job/${r.id}">${esc(r.title_en)}</a>${r.title_te ? `<span lang="te"><a href="/te/job/${r.id}">${esc(r.title_te)}</a></span>` : ''}${r.last_date ? `<span class="d">Last date: ${esc(r.last_date)}</span>` : ''}</li>`;
+  return shell('Latest Government Jobs, Hall Tickets and Admissions | JobGuruWorld', 'Government jobs, hall tickets, admissions and preparation guides open now, in English, Telugu and Hindi, with last dates and official links.', SITE + '/latest',
+    `<h1>Latest government jobs, hall tickets and admissions</h1>${groups.map(([k, a]) => `<h2 id="${k}">${KIND[k].name} / ${KIND[k].te}</h2><ul>${a.map(li).join('')}</ul>`).join('')}`);
+}
+
+export function sitemap(list) {
+  const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
+  const open = list.filter(r => !isClosed(r));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${open.flatMap(r => (r.article_url ? ['en'] : LANGS).map(l => u(SITE + pathOf(r.id, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
+}
+
+export default async function handler(req, res) {
+  const { p, id, l } = req.query;
+  const html = (code, body, age = 300) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=3600` : 'no-store'); res.status(code).send(body); };
+  try {
+    if (p === 'sitemap') {
+      const x = sitemap(await rows(LIST));
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8'); res.setHeader('Cache-Control', 'public, s-maxage=600');
+      return res.status(200).send(x);
+    }
+    if (p === 'latest') return html(200, latestPage(await rows(LIST)));
+    const lang = LANGS.includes(l) ? l : 'en';
+    const r = /^\d{1,9}$/.test(String(id || '')) ? (await rows(`select=*&id=eq.${id}`))[0] : null;
+    let art = r?.details_json?.article_html || '';
+    if (r && !art && /^\/guides\/[\w-]+\.html$/.test(r.details_json?.article_url || '')) {
+      const g = await fetch(SITE + r.details_json.article_url); if (g.ok) art = await g.text();
+    }
+    if (!art) return html(404, shell('Page not found | JobGuruWorld', '', '', '<h1>This page is not available</h1><p>The notice may have been removed. <a href="/latest">See what is open now</a>.</p>', '<meta name="robots" content="noindex">'));
+    return html(200, jobPage(r, art, lang));
+  } catch (e) {
+    console.error(e);
+    return html(503, shell('Please try again | JobGuruWorld', '', '', '<h1>The page did not load</h1><p>Please try again in a minute, or <a href="/">open the home page</a>.</p>', '<meta name="robots" content="noindex">'));
+  }
+}
