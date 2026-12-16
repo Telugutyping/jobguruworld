@@ -489,6 +489,17 @@ export function dropLines(a: any, drop: number[]) {
   for (const x of sections) x[1] = x[1].replace(/<(li|p)\b[^>]*>(?:\s|<span[^>]*>[^<]*:\s*<\/span>)*<\/\1>(?!\s*<(?:ul|ol|table))/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "");
   return { ...a, sections: sections.filter((x: any) => strip(x[1]).length > 3) };
 }
+// a line goes only when its twin stays; a line without a twin goes only when it has no figure in it; a line with a figure its twin does not have stays
+export function safeDrops(list: any, text: string[]) {
+  const out = new Set<number>();
+  for (const x of Array.isArray(list) ? list : []) {
+    const n = num(x?.line), same = num(x?.same_as); if (n < 1 || n > text.length || n === same || out.has(same)) continue;
+    const figures = (t: string) => t.match(/\d[\d,./%]*/g) || [], mine = figures(text[n - 1]);
+    if (same < 1 ? mine.length : same <= text.length && mine.some((f) => !text.join(" \u0001 ").replace(text[n - 1], "").includes(f))) continue;
+    out.add(n);
+  }
+  return [...out].sort((x, y) => y - x);
+}
 async function dropRepeats(a: any, l: string) {
   const lines = numbered(a); if (lines.length < 6) return a;
   const tables = (a.sections || []).map((x: any, i: number) => { const t = (String(x[1]).match(/<table[\s\S]*?<\/table>/gi) || []).map(strip).join(" "); return t ? `TABLE in "${strip(x[0])}": ${t.slice(0, 1500)}` : ""; }).filter(Boolean);
@@ -496,7 +507,7 @@ async function dropRepeats(a: any, l: string) {
     'Return JSON {"delete":[{"line":number,"same_as":number}]}. Delete the line in the less fitting place: a point about fees stays in the fee section, about exam marks and negative marking in the exam pattern section, about dates in the dates section, about qualification in its own section; "key points" and "selection" lose the repeat. Also delete a line that gives no fact at all (same_as 0), such as general advice.',
     "Only a line whose WHOLE content is already in another line or table. A line that adds even one new detail (a date, an amount, a condition, a document, a step) stays. Steps of how to apply or download stay. Document lists stay.",
     ...lines.map((x, i) => `${i + 1}. [${strip(a.sections[x.s][0])}] ${x.text}`), ...tables].join("\n") }], 3000);
-  return dropLines(a, (v.delete || []).map((x: any) => num(x.line)).filter((n: number) => n > 0).sort((x: number, y: number) => y - x));
+  return dropLines(a, safeDrops(v.delete, lines.map((x) => x.text)));
 }
 async function check(it: any) {
   const art = it.detail.art, plain = (a: any) => strip(JSON.stringify({ ...a, links_title: undefined, link_apply: undefined, link_pdf: undefined, link_site: undefined, pdf_note: undefined, button: undefined }));
