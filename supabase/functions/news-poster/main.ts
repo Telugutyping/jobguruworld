@@ -373,6 +373,7 @@ export function wrongScript(a: any, l: string) {
   const html = [a.intro, ...(a.sections || []).map((s: any) => s[0] + " <br>" + s[1])].join("<br>"), all = strip([a.title, a.h1, a.org_line, ...(a.box || []).flat(), html].join(" "));
   const other = all.replace(/[\u0964\u0965]/g, "").match(l === "te" ? /[\u0900-\u0BFF\u0C80-\u0D7F]/ : l === "hi" ? /[\u0980-\u0D7F]/ : /[\u0900-\u0D7F]/); if (other) return "letters of another language";
   if (l === "en") return "";
+  for (const k of ["title", "h1"]) if (a[k] && !count(strip(a[k]), own)) return `the ${k} is written in English letters; write it in ${l === "te" ? "Telugu" : "Hindi"} script, only abbreviations stay in English`;
   const broken = all.match(/\S*(?:[\u0C05-\u0C14][\u0C3E-\u0C4D]|[\u0905-\u0914][\u093E-\u094D])\S*/); if (broken) return "this word is misspelt: " + broken[0];
   const i = strip(a.intro); if (count(i, own) < count(i, /[a-z]/gi) * 0.5) return "the introduction is in English";
   const lines = html.replace(/<table[\s\S]*?<\/table>/gi, "").split(/<\/?(?:p|li|ul|ol|br|h2)\b[^>]*>/i).map(strip).filter((t) => count(t, /[a-z]{2,}/gi) >= 6 && !count(t, own));
@@ -421,7 +422,7 @@ export function localText(t: any, l: string) {
   if (l === "te") s = s.replace(/(20\d\d) ([ఀ-౿]+) (\d{1,2})(?!\d)/g, (x, y, m, d) => say(d, n(m), y) || x);
   if (l === "en") return s;
   const w = l === "te" ? ["ఉదయం", "మధ్యాహ్నం", "సెషన్", "నుండి"] : ["सुबह", "दोपहर", "सत्र", "से"];
-  return s.replace(/\bForenoon\b/g, w[0]).replace(/\bAfternoon\b/g, w[1]).replace(/\bSession\b/g, w[2]).replace(/\b(AM|PM) (?:to|-) (?=\d)/g, `$1 ${w[3]} `).replace(/(\d) to (?=\d)/g, `$1 ${w[3]} `);
+  return s.replace(/\bForenoon\b/g, w[0]).replace(/\bAfternoon\b/g, w[1]).replace(/\bSession\b/g, w[2]).replace(/\bOnly\b/g, l === "te" ? "మాత్రమే" : "केवल").replace(/\b(AM|PM) (?:to|-) (?=\d)/g, `$1 ${w[3]} `).replace(/(\d) to (?=\d)/g, `$1 ${w[3]} `);
 }
 export function tidy(a: any, f: any, kind = "job", l = "en") {
   a = oneScript(a, l);
