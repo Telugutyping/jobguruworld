@@ -100,14 +100,19 @@ export function listItems(page: string, kind: string, region: string, html: stri
   } else {
     // Eenadu Pratibha: the number in the address says what the item is (27, 32, 33 job; 28 admission; 31 scholarship)
     const SEC: Record<string, string> = { "27": "job", "32": "job", "33": "job", "28": "admission", "31": "scholarship" };
-    for (const m of text.matchAll(/([^\n\[\]]{6,260})\[L(\d+)\]/g)) {
-      const after = text.slice(m.index! + m[0].length, m.index! + m[0].length + 90).split("[L")[0];
-      const u = links[Number(m[2])] || "";
+    const marks = [...text.matchAll(/\[L(\d+)\]/g)];
+    marks.forEach((m, i) => {
+      const u = links[Number(m[1])] || "";
       const a = u.match(/\/notification_article\/.*\/\d-8-(\d+)-\d{6,}/), r = /\/results_landing\//.test(u);
-      if (!a && !r) continue;
-      const k = r ? "result" : SEC[a![1]]; if (!k) continue;
-      add(Number(m[2]), m[1], "", r ? "" : dmy(after) || dmy(m[1]), k);
-    }
+      if (!a && !r) return;
+      const k = r ? "result" : SEC[a![1]]; if (!k) return;
+      const before = text.slice(i ? marks[i - 1].index! + marks[i - 1][0].length : 0, m.index!).trim();
+      const after = text.slice(m.index! + m[0].length, marks[i + 1]?.index ?? m.index! + 200).slice(0, 90);
+      // the last date is printed either inside the link, after the title, or just after the link
+      const own = before.match(/\(?[^()\n]{0,30}\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}\)?\s*$/);
+      const title = (own ? before.slice(0, own.index) : before).replace(/^\(?[^()\n]{0,30}\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}\)?/, "").trim().split("\n").map((x) => x.trim()).filter((x) => x.length > 5).slice(-2).join(" ");
+      add(Number(m[1]), title, "", r ? "" : own ? dmy(own[0]) : dmy(after), k);
+    });
   }
   // the same Eenadu story appears under several addresses: keep one per story number
   const one = new Map<string, Item>();
