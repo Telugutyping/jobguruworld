@@ -241,7 +241,7 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function factsOf(it: any): Promise<any> {
   return await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"official address only","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|State PSC|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
 }
 async function facts(it: any) {
   // the long lists are collected in a call of their own, so that no row is dropped
@@ -304,8 +304,8 @@ const SECTIONS: Record<string, string> = {
 5 Details printed on the hall ticket that a candidate must check.
 6 What to carry: list of documents, photo, identity proof.
 7 Rules for the day: entry time, things not allowed, biometric or other checks.
-8 Exam pattern: subjects, marks, time, negative marking.
-9 What next: the stage after this one`,
+8 Exam pattern: subjects, marks, questions, negative marking (leave this section out when only the mode, the sessions and the duration are known).
+9 What next: the stage after this one, only if it is named`,
   result: `1 Details: organisation, exam, posts, number of vacancies, notice number, stage of this result, exam date.
 2 Candidates selected, cut-off marks or category-wise numbers (table).
 3 How to check: numbered steps, login details needed.
@@ -349,7 +349,7 @@ const writePrompt = (it: any, lang: string, part: number, parts: number) => [
   `Sections, in this order, each with a natural heading in the article's language (no number before the heading). Leave out a section only when there is no fact for it:\n${sectionsOf(it.kind, part, parts)}`,
   parts > 1 ? `This is part ${part + 1} of ${parts} of one article. Write ONLY the sections listed here, each one complete, and do not say here what belongs to these sections of the other parts: ${SECTIONS[it.kind].split("\n").filter((x) => !sectionsOf(it.kind, part, parts).includes(x)).map((x) => x.replace(/^\d+ /, "").split(/[:.]/)[0]).join(", ")}.` : "",
   "Every row of the facts' lists gets its own table row or list point: never 'such as', 'for example', 'and others', never only group totals. Start a table or list directly, without a sentence that announces it; before a second table put only a short red label.",
-  part ? 'Return JSON {"sections":[["heading","html"]]}' : 'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam or interview, time, release date, posts", result: "exam, stage, posts, candidates selected", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[["heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}',
+  part ? 'Return JSON {"sections":[[section number from the list above,"heading","html"]]}' : 'Return JSON {"title":"page title: organisation, post or exam, year if given, number of posts","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam or interview, time, release date, posts", result: "exam, stage, posts, candidates selected", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[[section number from the list above,"heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}',
   "FACTS (figures here are already checked and win over the text):", JSON.stringify(it.detail.facts),
   "SOURCE TEXT (for the remaining details):", sourceText(it)].join("\n");
 
@@ -379,18 +379,24 @@ export function wrongScript(a: any, l: string) {
   return lines.length ? "this line is in English: " + lines[0].slice(0, 120) : "";
 }
 async function writeOne(it: any, l: string, extra = "") {
-  const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size < 4500 ? 1 : ["job", "admission"].includes(it.kind) ? 3 : 2;
+  const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size > 4500 && ["job", "admission"].includes(it.kind) ? 3 : 1;
+  const numbers = (part: number) => (sectionsOf(it.kind, part, parts).match(/^\d+/gm) || []).map(Number);
   const done = await Promise.all(Array.from({ length: parts }, async (_x, part) => {
     let why = "";
     for (let n = 0; n < 2; n++) {
       const a = await gemini([{ text: writePrompt(it, l, part, parts) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 20000);
-      const t = oneScript({ intro: "", ...a, sections: a.sections || [] }, l);
+      const t = oneScript({ intro: "", ...a, sections: ownSections(a.sections, numbers(part)) }, l);
       why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part ? "" : lostRows(t, it.detail.facts));
-      if (!why) return t;
+      if (!why && !t.sections.length) why = "no sections"; if (!why) return t;
     }
     throw new Error(`${l} article: ${why}`);
   }));
   return tidy({ ...done[0], sections: done.flatMap((d: any) => d.sections) }, it.detail.facts, it.kind, l);
+}
+export function ownSections(list: any, allowed: number[]) {
+  const seen = new Set<number>(), out: any[] = [];
+  for (const s of Array.isArray(list) ? list : []) { if (!Array.isArray(s) || s.length < 3) continue; const n = num(s[0]); if (!allowed.includes(n) || seen.has(n)) continue; seen.add(n); out.push([n, String(s[1]), String(s[2])]); }
+  return out.sort((x, y) => x[0] - y[0]).map((x) => [x[1], x[2]]);
 }
 // every post must have its own row
 export function lostRows(a: any, f: any) {
@@ -408,6 +414,15 @@ export function oneScript(a: any, l: string) {
   if (!other || other > own * 0.03) return a;
   return JSON.parse(t.replace(l === "te" ? /[\u0900-\u0963\u0966-\u0BFF\u0C80-\u0D7F]/g : /[\u0980-\u0D7F]/g, (c) => String.fromCharCode(base + (c.charCodeAt(0) % 0x80))));
 }
+export function localText(t: any, l: string) {
+  const en = MONTHS.en.join("|"), n = (m: string) => Math.max(MONTHS.en.indexOf(m), MONTHS.te.findIndex((x) => m.startsWith(x.slice(0, -1)) && m.length <= x.length + 1)), say = (d: any, m: number, y: any) => m < 0 ? "" : `${Number(d)} ${MONTHS[l][m]} ${y}`;
+  let s = String(t ?? "").replace(/\b(20\d\d)-(\d\d)-(\d\d)\b/g, (_m, y, m, d) => say(d, Number(m) - 1, y)).replace(/\b(\d\d)[-/.](\d\d)[-/.](20\d\d)\b/g, (x, d, m, y) => Number(m) > 12 ? x : say(d, Number(m) - 1, y));
+  s = s.replace(new RegExp(`\\b0?(\\d{1,2}) (${en}) (20\\d\\d)\\b`, "g"), (_m, d, m, y) => say(d, n(m), y));
+  if (l === "te") s = s.replace(/(20\d\d) ([ఀ-౿]+) (\d{1,2})(?!\d)/g, (x, y, m, d) => say(d, n(m), y) || x);
+  if (l === "en") return s;
+  const w = l === "te" ? ["ఉదయం", "మధ్యాహ్నం", "సెషన్", "నుండి"] : ["सुबह", "दोपहर", "सत्र", "से"];
+  return s.replace(/\bForenoon\b/g, w[0]).replace(/\bAfternoon\b/g, w[1]).replace(/\bSession\b/g, w[2]).replace(/\b(AM|PM) (?:to|-) (?=\d)/g, `$1 ${w[3]} `).replace(/(\d) to (?=\d)/g, `$1 ${w[3]} `);
+}
 export function tidy(a: any, f: any, kind = "job", l = "en") {
   a = oneScript(a, l);
   const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
@@ -416,13 +431,15 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   for (const [k, v] of [["link_apply", a.button || "Official link"], ["link_pdf", "PDF"], ["link_site", "Official website"]]) if (!strip(a[k]) || /https?:|www\./i.test(a[k])) a[k] = v;
   // the date that matters most has its own line, so it is not repeated in the box
   a.deadline = topLine(kind, f, l);
-  const key = isoOk(kind === "admit" ? f.exam_date : kind === "result" ? f.result_date : f.last_date), same = (t: string) => !!key && ["en", l].some((x) => (" " + t.replace(/\b0(\d)\b/g, "$1")).includes(" " + longDate(key, x)));
+  const until = kind === "admit" ? isoOk(f.exam_end) : "", key = isoOk(kind === "admit" ? f.exam_date : kind === "result" ? f.result_date : f.last_date), same = (t: string) => !!until && ["en", l].some((x) => (" " + t).includes(" " + longDate(until, x))) || !!key && ["en", l].some((x) => (" " + t.replace(/\b0(\d)\b/g, "$1")).includes(" " + longDate(key, x)));
   if (a.deadline) { const b = a.box.filter((p: any) => !same(p[1]) && !isDue(p[0])); if (b.length) a.box = b; }
   // a dates section that only says the last date again is a repeat
   a.sections = a.sections.filter((s: any) => !(/date|తేదీ|तिथि|तारीख/i.test(s[0]) && (strip(s[1]).match(/\b20\d\d\b/g) || []).length < 2));
-  const iso = (t: string) => String(t).replace(/\b(20\d\d-\d\d-\d\d)\b/g, (d) => longDate(d, l));
-  a.intro = iso(a.intro || ""); a.sections = a.sections.map((s: any) => [String(s[0]).replace(/^\s*\d+\s*[.):-]?\s+(?=\D)/, ""), iso(s[1]).replace(/^\s*<p>(?:(?!<\/p>|class="lbl")[\s\S])*:\s*<\/p>\s*(?=<(?:table|ul|ol))/i, "")]);
+  const iso = (t: string) => localText(t, l);
+  a.intro = iso(a.intro || ""); for (const k of ["title", "h1", "org_line", "pay_note"]) a[k] = iso(a[k] || ""); a.box = a.box.map((p: any) => [p[0], iso(p[1])]); a.sections = a.sections.map((s: any) => [String(s[0]).replace(/^\s*\d+\s*[.):-]?\s+(?=\D)/, ""), iso(s[1]).replace(/^\s*<p>(?:(?!<\/p>|class="lbl")[\s\S])*:\s*<\/p>\s*(?=<(?:table|ul|ol))/i, "")]);
   if (!strip(f.pay)) { a.pay = ""; a.pay_note = ""; }
+  const unknown = /\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
+  a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => unknown.test(strip(inner)) && strip(inner).length < 160 ? "" : t)]).filter((s: any) => strip(s[1]).length > 3);
   // the same sentence or point written twice: keep the first one
   const said = new Set<string>();
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => { const k = strip(inner).toLowerCase().replace(/[\s.,:;।]+/g, " ").trim(); if (k.length < 25) return t; if (said.has(k)) return ""; said.add(k); return t; })]).filter((s: any) => strip(s[1]).length > 3);
@@ -457,7 +474,7 @@ export function dropPoint(a: any, text: string) {
 async function check(it: any) {
   const art = it.detail.art, plain = (a: any) => strip(JSON.stringify({ ...a, links_title: undefined, link_apply: undefined, link_pdf: undefined, link_site: undefined, pdf_note: undefined, button: undefined }));
   const v = await gemini([{ text: [sourceText(it), "", `Compare the article below with the text above. Report only wrong FACTS: a figure under the wrong label (candidates shown as posts), the wrong state, dates, times, numbers, pay, age, fee, qualification, names, addresses, how to apply. A fact that the text above does not support is wrong too. Today is ${today()}; a detail left out belongs in "missing", and a different way of writing the same date or amount is not a mistake.`,
-    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}],"repeats":[{"lang":"en|te|hi","text":"exact words"}]}. repeats = a whole sentence or list point that only says again what an earlier section of the same article already says, or that gives no fact at all; copy the LATER one exactly. Not table rows, not the introduction, not the top box. Empty list if all facts are right. missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification of a post, fee, number of posts, age relaxation, pay, a selection stage, exam pattern. Not small details.',
+    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them when the text above has nothing in their place (never a general sentence)","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}],"repeats":[{"lang":"en|te|hi","text":"exact words"}]}. repeats = a whole sentence or list point that only says again what an earlier section of the same article already says, or that gives no fact at all; copy the LATER one exactly. Not table rows, not the introduction, not the top box. Empty list if all facts are right. missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification of a post, fee, number of posts, age relaxation, pay, a selection stage, exam pattern. Not small details.',
     ...["en", "te", "hi"].map((l) => `ARTICLE ${l}: ${plain(art[l])}`)].join("\n") }], 5000);
   for (const p of v.repeats || []) if (p?.text && art[p.lang]) art[p.lang] = dropPoint(art[p.lang], p.text);
   const problems = (v.problems || []).filter((p: any) => p && p.wrong && p.wrong !== p.right);
