@@ -14,6 +14,7 @@ const serverKey = () => { try { const k = JSON.parse(env("SUPABASE_SECRET_KEYS")
 const db: any = env("SUPABASE_URL") ? createClient(env("SUPABASE_URL"), serverKey(), { auth: { persistSession: false } }) : null;
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // both free
 const PER_DAY: Record<string, number> = { job: 4, admit: 2, result: 2, admission: 1, scholarship: 1 };
+const JOB_MIX = { home: 2, central: 2 }; // each day: Telangana and Andhra Pradesh jobs, and big central government jobs
 const MAX_TRIES_PER_DAY = 30;
 
 const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
@@ -198,20 +199,21 @@ async function source(it: any) {
   }
   const list = [...new Map(cand.map((c) => [c.u, c])).values()];
   const item = [it.title_en || it.title, it.vacancies ? it.vacancies + " posts" : "", it.last_date ? "last date " + it.last_date : ""].filter(Boolean).join(", ");
+  const ref = articleText(html, it.url);
+  const stage = it.kind === "job" ? "" : ` The news is about this stage: "${ref.split("\n")[0].slice(0, 160)}"${/Updated ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(ref.slice(0, 600)) ? " of " + RegExp.$1 : ""}. A notice about an earlier or later stage of the same recruitment (an old exam, an old admit card) is NOT the same.`;
   let pdf = "", notice = "";
   if (list.length) {
-    const a = await gemini([{ text: `Which of these official links is the official notification PDF for: ${item}?\nReturn JSON {"best":[up to 2 numbers, best first; empty if none fits]}. Never pick holiday lists, handbooks, reports, forms, or notices for other posts.\n` + list.map((c, i) => `${i}. ${c.t.slice(-120)} => ${c.u}`).join("\n") }], 400);
+    const a = await gemini([{ text: `Which of these official links is the official notification PDF for: ${item}?${stage}\nReturn JSON {"best":[up to 2 numbers, best first; empty if none fits]}. Never pick holiday lists, handbooks, reports, forms, or notices for other posts.\n` + list.map((c, i) => `${i}. ${c.t.slice(-120)} => ${c.u}`).join("\n") }], 400);
     for (const n of (a.best || []).slice(0, 2)) {
       const u = list[num(n)]?.u; if (!u) continue;
       try {
         const p = await get(u); if (!p.bytes || p.bytes.length > 8_000_000) { tried.push("no usable PDF: " + u); continue; }
-        const v = await gemini([{ inline_data: { mime_type: "application/pdf", data: b64(p.bytes) } }, { text: `Is this document the official notice for: ${item}? It must be the same organisation and the same posts, exam or course.\nReturn JSON {"same":true/false,"what":"one line","facts":"if same: every fact a candidate needs, in plain English lines: number, date, posts, category-wise vacancies, pay, qualification, experience, age and relaxation, fee, all dates and times, how and where to apply, address, email, websites, selection, exam pattern with marks and time, syllabus, exam centres, documents, and every condition or rule. Each post with its own qualification, number and pay. Leave nothing out. Copy figures exactly. Else empty"}` }], 24000);
+        const v = await gemini([{ inline_data: { mime_type: "application/pdf", data: b64(p.bytes) } }, { text: `Is this document the official notice for: ${item}? It must be the same organisation and the same posts, exam or course.${stage}\nReturn JSON {"same":true/false,"what":"one line","facts":"if same: every fact a candidate needs, in plain English lines: number, date, posts, category-wise vacancies, pay, qualification, experience, age and relaxation, fee, all dates and times, how and where to apply, address, email, websites, selection, exam pattern with marks and time, syllabus, exam centres, documents, and every condition or rule. Each post with its own qualification, number and pay. Leave nothing out. Copy figures exactly. Else empty"}` }], 24000);
         tried.push((v.same ? "match: " : "other document: ") + u + " - " + String(v.what || "").slice(0, 120));
         if (v.same === true) { pdf = u; notice = String(v.facts || ""); break; }
       } catch (e) { tried.push(u + ": " + errText(e).slice(0, 80)); }
     }
   }
-  const ref = articleText(html, it.url);
   // Eenadu keeps its own copy of the official notice: read it, but never link to the copy
   const copies = notice ? [] : [...new Set([...html.matchAll(/(?:src|href)=["'](https?:\/\/pratibhaassets\.eenadu\.net\/[^"']+\.pdf)["']/gi)].map((m) => m[1]))].slice(0, 2);
   for (const c of copies) try {
@@ -220,7 +222,7 @@ async function source(it: any) {
     if (v.same === true && v.facts) { notice = String(v.facts); break; }
   } catch (e) { tried.push("copy: " + errText(e).slice(0, 80)); }
   if (!notice && ref.length < 300) return { status: "skipped", notes: "no readable details", detail: { ...it.detail, tried } };
-  return { status: "sourced", official_url: pdf || null, detail: { tried, notice, ref, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 12) } };
+  return { status: "sourced", official_url: pdf || null, detail: { tried, notice, ref, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 30) } };
 }
 // the news article itself: from its headline, without menus, side lists and the end of the page
 export function articleText(html: string, url: string) {
@@ -241,7 +243,7 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function factsOf(it: any): Promise<any> {
   return await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"the exact address from OFFICIAL LINKS that opens the application form, registration or candidate login; the official website only when there is no such address","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"section":"Central Govt|Telangana Govt|AP Govt|State Govt|State PSC (only a Public Service Commission)|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"the exact address from OFFICIAL LINKS that opens the application form, registration or candidate login; the official website only when there is no such address","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"files":[{"name":"region, post and what the file is (result, selection list, cut off)","url":"its exact address from OFFICIAL LINKS"}] (only when a result or answer key comes as several files: every file; else empty),"section":"Central Govt|Telangana Govt|AP Govt|State Govt|State PSC (only a Public Service Commission)|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
 }
 async function facts(it: any) {
   // the long lists are collected in a call of their own, so that no row is dropped
@@ -427,7 +429,7 @@ export function localText(t: any, l: string) {
 export function tidy(a: any, f: any, kind = "job", l = "en") {
   a = oneScript(a, l);
   const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
-  a.box = (a.box || []).filter((p: any) => Array.isArray(p) && p[0] && !none.test(strip(p[1])) && (f.fee || !feeWord.test(p[0]))).map((p: any) => [strip(p[0]), strip(p[1])]).slice(0, 4);
+  a.box = (a.box || []).filter((p: any) => Array.isArray(p) && p[0] && strip(p[1]) && !none.test(strip(p[1])) && (f.fee || !feeWord.test(p[0]))).map((p: any) => [strip(p[0]), strip(p[1])]).slice(0, 4);
   a.sections = (a.sections || []).filter((s: any) => Array.isArray(s) && s[0] && strip(s[1]).length > 3 && (f.fee || !feeWord.test(s[0])));
   for (const [k, v] of [["link_apply", a.button || "Official link"], ["link_pdf", "PDF"], ["link_site", "Official website"]]) if (!strip(a[k]) || /https?:|www\./i.test(a[k])) a[k] = v;
   // the date that matters most has its own line, so it is not repeated in the box
@@ -509,11 +511,28 @@ async function dropRepeats(a: any, l: string) {
     ...lines.map((x, i) => `${i + 1}. [${strip(a.sections[x.s][0])}] ${x.text}`), ...tables].join("\n") }], 3000);
   return dropLines(a, safeDrops(v.delete, lines.map((x) => x.text)));
 }
+export function removeWhole(a: any, text: string) {
+  const norm = (t: any) => strip(t).replace(/[.।\s]+$/, ""), want = norm(text); if (!want) return null;
+  let hit = false;
+  const cut = (h: any) => String(h || "").replace(LINE, (t, _g, inner) => norm(inner) === want ? (hit = true, "") : t);
+  const box = (a.box || []).filter((b: any) => norm(b[1]) === want || norm(b.join(" ")) === want ? (hit = true, false) : true);
+  const sections = (a.sections || []).map((x: any) => [x[0], cut(x[1])]).filter((x: any) => strip(x[1]).length > 3), intro = cut(a.intro);
+  return hit && strip(intro) ? { ...a, intro, box, sections } : null;
+}
+// a misspelt word is put right, as a whole word only, and never with other figures
+export function respell(a: any, list: any, l: string) {
+  const own = l === "te" ? "\\u0C00-\\u0C7F" : "\\u0900-\\u0963\\u0966-\\u097F", word = new RegExp(`^[${own}\\u200C\\u200D]{3,40}$`);
+  let s = JSON.stringify(a);
+  for (const x of Array.isArray(list) ? list : []) if (x?.lang === l && word.test(x.wrong || "") && word.test(x.right || "") && x.wrong !== x.right)
+    s = s.replace(new RegExp(`(?<![${own}\\u200C\\u200D])${x.wrong}(?![${own}\\u200C\\u200D])`, "g"), x.right);
+  return JSON.parse(s);
+}
 async function check(it: any) {
   const art = it.detail.art, plain = (a: any) => strip(JSON.stringify({ ...a, links_title: undefined, link_apply: undefined, link_pdf: undefined, link_site: undefined, pdf_note: undefined, button: undefined }));
   const v = await gemini([{ text: [sourceText(it), "", `Compare the article below with the text above. Report only wrong FACTS: a figure under the wrong label (candidates shown as posts), the wrong state, dates, times, numbers, pay, age, fee, qualification, names, addresses, how to apply. A fact that the text above does not support is wrong too. Today is ${today()}; a detail left out belongs in "missing", and a different way of writing the same date or amount is not a mistake.`,
-    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them when the text above has nothing in their place (never a general sentence)","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}],"repeats":[{"lang":"en|te|hi","text":"exact words"}]}. repeats = a whole sentence or list point that only says again what an earlier section of the same article already says, or that gives no fact at all; copy the LATER one exactly. Not table rows, not the introduction, not the top box. Empty list if all facts are right. missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification of a post, fee, number of posts, age relaxation, pay, a selection stage, exam pattern. Not small details.',
+    'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them when the text above has nothing in their place (never a general sentence)","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}],"repeats":[{"lang":"en|te|hi","text":"exact words"}],"spelling":[{"lang":"te|hi","wrong":"one word","right":"one word"}]}. repeats = a whole sentence or list point that only says again what an earlier section of the same article already says, or that gives no fact at all; copy the LATER one exactly. Not table rows, not the introduction, not the top box. Empty list if all facts are right. spelling = single Telugu or Hindi words that are misspelt or are no real words, not names, not a matter of taste (at most 10). missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification of a post, fee, number of posts, age relaxation, pay, a selection stage, exam pattern. Not small details.',
     ...["en", "te", "hi"].map((l) => `ARTICLE ${l}: ${plain(art[l])}`)].join("\n") }], 5000);
+  for (const l of ["te", "hi"]) art[l] = respell(art[l], v.spelling, l);
   for (const p of v.repeats || []) if (p?.text && art[p.lang]) art[p.lang] = dropPoint(art[p.lang], p.text);
   const problems = (v.problems || []).filter((p: any) => p && p.wrong && p.wrong !== p.right);
   const missing = (v.missing || []).filter((p: any) => p?.what && art[p.lang]);
@@ -526,6 +545,8 @@ async function check(it: any) {
   let left = 0;
   for (const p of problems) {
     if (!art[p.lang]) { left++; continue; }
+    // "remove these words": only a whole line, point or box may go, never the middle of a sentence
+    if (!strip(p.right)) { const cut = removeWhole(art[p.lang], p.wrong); if (cut) art[p.lang] = cut; else left++; continue; }
     const esc = (x: string) => JSON.stringify(String(x)).slice(1, -1), s = JSON.stringify(art[p.lang]);
     if (s.includes(esc(p.wrong))) { try { art[p.lang] = JSON.parse(s.split(esc(p.wrong)).join(esc(p.right || ""))); } catch { left++; } } else left++;
   }
@@ -549,16 +570,26 @@ const ACTION: Record<string, Record<string, string>> = {
   apply: { en: "Apply Here", te: "ఇక్కడ దరఖాస్తు చేయండి", hi: "यहां आवेदन करें" },
   email: { en: "Apply by Email Here", te: "ఇక్కడ ఈమెయిల్ ద్వారా దరఖాస్తు చేయండి", hi: "यहां ईमेल से आवेदन करें" },
   admit: { en: "Download Hall Ticket Here", te: "హాల్ టికెట్ ఇక్కడ డౌన్‌లోడ్ చేయండి", hi: "यहां हॉल टिकट डाउनलोड करें" },
+  slip: { en: "Check Exam City Slip Here", te: "పరీక్షా నగరం స్లిప్ ఇక్కడ చూడండి", hi: "यहां परीक्षा शहर स्लिप देखें" },
+  call: { en: "Download Call Letter Here", te: "కాల్ లెటర్ ఇక్కడ డౌన్‌లోడ్ చేయండి", hi: "यहां कॉल लेटर डाउनलोड करें" },
+  status: { en: "Check Application Status Here", te: "దరఖాస్తు స్థితి ఇక్కడ చూడండి", hi: "यहां आवेदन की स्थिति देखें" },
   result: { en: "Check Result Here", te: "ఫలితం ఇక్కడ చూడండి", hi: "यहां परिणाम देखें" },
   key: { en: "Download Answer Key Here", te: "ఆన్సర్ కీ ఇక్కడ డౌన్‌లోడ్ చేయండి", hi: "यहां उत्तर कुंजी डाउनलोड करें" },
   site: { en: "Official Website", te: "అధికారిక వెబ్‌సైట్", hi: "आधिकारिक वेबसाइट" },
   pdf: { en: "Official Notification PDF", te: "అధికారిక నోటిఫికేషన్ PDF", hi: "आधिकारिक अधिसूचना PDF" },
 };
+// a result that comes as several files: every file that is printed among the official links
+export const filesOf = (it: any) => { const f = it.detail.facts, have = new Set(it.detail.links || []); return !["result", "key"].includes(it.kind) ? [] : (Array.isArray(f.files) ? f.files : []).filter((x: any) => strip(x?.name) && have.has(x.url) && safe(x.url)); };
 export function links(it: any) {
   const f = it.detail.facts, site = safe(f.website), pdf = safe(it.official_url) || (it.kind === "job" && isPdf(safe(f.download_url)) ? safe(f.download_url) : "");
   const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(f.email || "") ? f.email : "", mode = String(f.apply_mode || "").toLowerCase();
   let kind = "apply", to = "";
-  if (["admit", "result", "key"].includes(it.kind)) { kind = it.kind; to = safe(f.download_url) || safe(f.apply_url) || site; }
+  if (["admit", "result", "key"].includes(it.kind)) {
+    const name = [it.title, it.title_en, it.detail.art?.en?.title].join(" ");
+    kind = it.kind === "key" ? "key" : /application status/i.test(name) ? "status" : it.kind === "result" ? "result" : /\bcity\b.{0,25}\b(slip|intimation|details)|intimation slip/i.test(name) && !/hall ticket|admit card/i.test(name) ? "slip" : ["interview", "verification", "counselling"].includes(f.event) ? "call" : "admit";
+    to = safe(f.download_url) || safe(f.apply_url) || site;
+    if (filesOf(it).length > 1) to = site || to; // several files: each has its own line, and the button opens the official website
+  }
   else if (mode === "email" && mail) { kind = "email"; to = "mailto:" + mail; }
   // by post or walk-in there is nothing to apply for online, so no such button is promised
   else if (!["offline", "walk-in"].includes(mode)) { const a = safe(f.apply_url); to = (a && !isPdf(a) ? a : "") || site; }
@@ -566,7 +597,7 @@ export function links(it: any) {
 }
 export function linkBlock(it: any, l: string) {
   const k = links(it), row = (u: string, name: string, small: string, big = false) => `<a${big ? ' class="primary"' : ""} href="${E(u)}"${u.startsWith("mailto:") ? "" : ' target="_blank" rel="noopener"'}><span>${big ? "👉 " : ""}${E(name)}</span><small>${E(small)}</small></a>`;
-  return `<div class="links">${k.site ? row(k.site, ACTION.site[l], hostOf(k.site)) : ""}${k.pdf && k.pdf !== k.to ? row(k.pdf, ACTION.pdf[l], "PDF") : ""}${k.to ? row(k.to, ACTION[k.kind][l], k.kind === "email" ? k.mail : hostOf(k.to), true) : ""}</div>`;
+  return `<div class="links">${k.site ? row(k.site, ACTION.site[l], hostOf(k.site)) : ""}${k.pdf && k.pdf !== k.to ? row(k.pdf, ACTION.pdf[l], "PDF") : ""}${filesOf(it).length > 1 ? filesOf(it).map((x: any) => row(safe(x.url), strip(x.name), "PDF")).join("") : ""}${k.to ? row(k.to, ACTION[k.kind][l], k.kind === "email" ? k.mail : hostOf(k.to), true) : ""}</div>`;
 }
 export function topButton(it: any, l: string) {
   const k = links(it), u = k.to || k.site || k.pdf; if (!u) return "";
@@ -640,18 +671,35 @@ async function step(it: any, live: boolean) {
   }
 }
 
+// which kind of job comes next; when one group has nothing left, the other one fills the day
+export function jobGroups(done: any[]) {
+  if (done.length >= Math.max(PER_DAY.job, JOB_MIX.home + JOB_MIX.central) && done.filter((d) => d.region === "central").length >= JOB_MIX.central) return [];
+  const central = done.filter((d) => d.region === "central").length, home = done.length - central, out: string[] = [];
+  const h = home < JOB_MIX.home, c = central < JOB_MIX.central;
+  if (h && (!c || home <= central)) out.push("home"); if (c) out.push("central"); if (h && !out.includes("home")) out.push("home");
+  if (done.length < PER_DAY.job) for (const g of ["home", "central", ""]) if (!out.includes(g)) out.push(g);
+  return out;
+}
+// the biggest notices first; one that closes within a week comes earlier, one that closes tomorrow is too late
+export function biggest(list: any[]) {
+  const left = (x: any) => x.last_date ? daysFrom(x.last_date) : 15;
+  return list.filter((x) => left(x) >= 2).sort((a, b) => ((b.vacancies || 1) * (left(b) <= 7 ? 3 : 1)) - ((a.vacancies || 1) * (left(a) <= 7 ? 3 : 1)));
+}
 export async function nextItem(kinds: string[]) {
   const { data: busy } = await db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).order("id").limit(1);
   if (busy?.length) return busy[0];
-  const { data: done } = await db.from("news_finder_items").select("kind,status").eq("posted_on", today()).in("status", ["posted", "preview"]);
+  const { data: done } = await db.from("news_finder_items").select("kind,status,region").eq("posted_on", today()).in("status", ["posted", "preview"]);
   const { count } = await db.from("news_finder_items").select("id", { count: "exact", head: true }).eq("tried_on", today());
   if ((count || 0) >= MAX_TRIES_PER_DAY) return null;
   const down = Object.entries(JSON.parse((await setting("np_down")) || "{}")).filter((x: any) => x[1] > Date.now()).map((x) => x[0]);
   for (const k of kinds) {
-    if ((done || []).filter((d: any) => d.kind === k).length >= PER_DAY[k]) continue;
+    const mine = (done || []).filter((d: any) => d.kind === k), groups = k === "job" ? jobGroups(mine) : [""];
+    if (k !== "job" && mine.length >= PER_DAY[k]) continue;
+    for (const g of groups) {
     let q = db.from("news_finder_items").select("*").eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`);
     for (const d of down) q = q.neq("site", d);
-    const { data } = await q.order("score", { ascending: false }).limit(1);
+    if (g === "home") q = q.in("region", ["telangana", "andhra"]); if (g === "central") q = q.eq("region", "central");
+    const { data: list } = await q.order("score", { ascending: false }).limit(g === "central" ? 200 : 1), data = g === "central" ? biggest(list || []) : list;
     if (!data?.length) continue;
     const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", k).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
     const { data: site } = await db.from("updates").select("title_en").eq("category", k).order("id", { ascending: false }).limit(100);
@@ -659,6 +707,7 @@ export async function nextItem(kinds: string[]) {
     if (!twin) return data[0];
     await db.from("news_finder_items").update({ status: "skipped", notes: "same as: " + twin.title_en }).eq("id", data[0].id);
     return nextItem(kinds);
+    }
   }
   return null;
 }
