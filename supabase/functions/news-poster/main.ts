@@ -238,7 +238,7 @@ export function articleText(html: string, url: string) {
 }
 const sourceText = (it: any) => [
   it.detail.notice ? "OFFICIAL NOTICE (wins wherever the two parts differ):\n" + it.detail.notice : "", "DETAILS:\n" + it.detail.ref,
-  "OFFICIAL LINKS:\n" + ((it.detail.links || []).join("\n") || "(none)")].filter(Boolean).join("\n\n");
+  "OFFICIAL LINKS:\n" + ((it.detail.links || []).join("\n") || "(none)")].filter(Boolean).join("\n\n").replace(/(\d+)-\s?परीक्षा\//g, "$1-Pariksha/"); // UPSSSC notice numbers
 
 // ------------------------------------------------------------ 4. WRITE
 async function factsOf(it: any): Promise<any> {
@@ -585,7 +585,7 @@ export function links(it: any) {
   const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(f.email || "") ? f.email : "", mode = String(f.apply_mode || "").toLowerCase();
   let kind = "apply", to = "";
   if (["admit", "result", "key"].includes(it.kind)) {
-    const name = [it.title, it.title_en, it.detail.art?.en?.title].join(" ");
+    const name = strip(it.detail.art?.en?.title) || [it.title, it.title_en].join(" ");
     kind = it.kind === "key" ? "key" : /application status/i.test(name) ? "status" : it.kind === "result" ? "result" : /\bcity\b.{0,25}\b(slip|intimation|details)|intimation slip/i.test(name) && !/hall ticket|admit card/i.test(name) ? "slip" : ["interview", "verification", "counselling"].includes(f.event) ? "call" : "admit";
     to = safe(f.download_url) || safe(f.apply_url) || site;
     if (filesOf(it).length > 1) to = site || to; // several files: each has its own line, and the button opens the official website
