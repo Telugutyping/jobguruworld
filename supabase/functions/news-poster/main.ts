@@ -34,9 +34,22 @@ export const PAGES: [string, string, string, number][] = [
   [EEN + "/scholarships/1-8-31", "scholarship", "telangana", 20],
 ];
 
-const OFFICIAL = [".gov.in", ".nic.in", ".ac.in", ".edu.in", ".res.in", ".org.in", ".bank.in", "tgprb.in", "ibps.in", ".cdac.in", "ecil.co.in", "bel-india.in", "hal-india.co.in", "bdl-india.in", "nmdc.co.in", "midhani-india.in", "ntpc.co.in", "aai.aero", "bank.sbi", "sbi.co.in", "scclmines.com", "tggenco.com", "iocl.com", "ongcindia.com", "bhel.com", "sail.co.in", "gailonline.com", "powergrid.in", "coalindia.in", "nlcindia.in", "licindia.in", "nabard.org", "sidbi.in", "bankofbaroda.in", "pnbindia.in", "bankofmaharashtra.in", "unionbankofindia.co.in", "indianbank.in", "canarabank.com", "ucobank.com", "centralbankofindia.co.in", "nhpcindia.com", "ircon.org", "indiaseeds.com", "myapplication.in", "ibpsreg.ibps.in", "ibpsonline.ibps.in", "icai.org", "icsi.edu"];
+const OFFICIAL = [".gov.in", ".nic.in", ".ac.in", ".edu.in", ".res.in", ".org.in", ".bank.in", "tgprb.in", "ibps.in", ".cdac.in", "ecil.co.in", "bel-india.in", "hal-india.co.in", "bdl-india.in", "nmdc.co.in", "midhani-india.in", "ntpc.co.in", "aai.aero", "bank.sbi", "sbi.co.in", "scclmines.com", "tggenco.com", "iocl.com", "ongcindia.com", "bhel.com", "sail.co.in", "gailonline.com", "powergrid.in", "coalindia.in", "nlcindia.in", "licindia.in", "nabard.org", "sidbi.in", "bankofbaroda.in", "pnbindia.in", "bankofmaharashtra.in", "unionbankofindia.co.in", "indianbank.in", "canarabank.com", "ucobank.com", "centralbankofindia.co.in", "nhpcindia.com", "ircon.org", "indiaseeds.com", "myapplication.in", "ibpsreg.ibps.in", "ibpsonline.ibps.in", "icai.org", "icsi.edu", "rrcer.org"];
+// official sites with a private-looking name (rrcer.org): the trusted news page itself calls them the official website
+const TRUSTED = new Set<string>();
+export const trust = (hosts: any) => { TRUSTED.clear(); for (const h of Array.isArray(hosts) ? hosts : []) TRUSTED.add(String(h)); };
+const NEVER = /(^|\.)(freejobalert|eenadu|google|goo|gle|youtube|youtu|facebook|fb|instagram|telegram|t|whatsapp|wa|twitter|x|linkedin|reddit|apple|bit|tinyurl|blogspot|wordpress|naukri|indeed|sakshi|testbook|adda247|amazon|amazonaws|cloudfront|eenadupratibha|pratibha)\.[a-z.]{2,6}$/i;
+export function officialHosts(text: string, links: string[], own: string) {
+  const bare = (u: string) => hostOf(u).replace(/^www\./, ""), words = text.toLowerCase();
+  return [...new Set(links.map((u, i) => {
+    const h = bare(u), k = text.indexOf(`[L${i}]`); if (!h || h === bare(own) || NEVER.test(h) || isOfficial(u) || !/^https?:/i.test(u)) return "";
+    const name = text.slice(Math.max(0, k - 60), k);
+    const printed = new RegExp(`(at|on|from|website|visit|:|\\|) (https?://)?(www\\.)?${h.replace(/[.]/g, "\\.")}\\b`).test(words);
+    return /official website[^\n]{0,25}$/i.test(name) || printed ? h : "";
+  }).filter(Boolean))].slice(0, 4);
+}
 export const hostOf = (u: string) => { try { return new URL(u).hostname.toLowerCase(); } catch { return ""; } };
-export const isOfficial = (u: string) => /^https?:\/\/[^\s"'<>]+$/i.test(u || "") && OFFICIAL.some((e) => hostOf(u) === e.replace(/^\./, "") || hostOf(u).endsWith(e.startsWith(".") ? e : "." + e));
+export const isOfficial = (u: string) => /^https?:\/\/[^\s"'<>]+$/i.test(u || "") && (TRUSTED.has(hostOf(u).replace(/^www\./, "")) || OFFICIAL.some((e) => hostOf(u) === e.replace(/^\./, "") || hostOf(u).endsWith(e.startsWith(".") ? e : "." + e)));
 const safe = (u: unknown) => { let s = String(u || "").trim(); if (/^www\./i.test(s)) s = "https://" + s; return isOfficial(s) ? s : ""; };
 const isPdf = (u: string) => /\.pdf(\?|$)/i.test(u);
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
@@ -190,6 +203,7 @@ class Down extends Error {}
 async function source(it: any) {
   let page = ""; try { page = (await get(it.url, 15_000)).text; } catch (e) { const t = errText(e); if (/HTTP 4\d\d/.test(t) && !/HTTP 4(03|08|29)/.test(t)) return { status: "skipped", notes: "page is gone: " + t }; throw new Down(t); }
   const html = page, { text, links } = readable(html, it.url), tried: string[] = [];
+  trust([]); const hosts = officialHosts(text, links, it.url); trust(hosts);
   const label = (src: string, i: number) => { const k = src.indexOf(`[L${i}]`); return src.slice(Math.max(0, k - 120), k).replace(/\s+/g, " ").trim(); };
   const cand = links.map((u, i) => ({ u, t: label(text, i) })).filter((c) => isOfficial(c.u));
   const direct = cand.map((c) => c.u);
@@ -222,7 +236,7 @@ async function source(it: any) {
     if (v.same === true && v.facts) { notice = String(v.facts); break; }
   } catch (e) { tried.push("copy: " + errText(e).slice(0, 80)); }
   if (!notice && ref.length < 300) return { status: "skipped", notes: "no readable details", detail: { ...it.detail, tried } };
-  return { status: "sourced", official_url: pdf || null, detail: { tried, notice, ref, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 30) } };
+  return { status: "sourced", official_url: pdf || null, detail: { tried, notice, ref, hosts, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 30) } };
 }
 // the news article itself: from its headline, without menus, side lists and the end of the page
 export function articleText(html: string, url: string) {
@@ -243,7 +257,7 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function factsOf(it: any): Promise<any> {
   return await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply: deputation),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"the exact address from OFFICIAL LINKS that opens the application form, registration or candidate login; the official website only when there is no such address","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"files":[{"name":"region, post and what the file is (result, selection list, cut off)","url":"its exact address from OFFICIAL LINKS"}] (only when a result or answer key comes as several files: every file; else empty),"section":"Central Govt|Telangana Govt|AP Govt|State Govt|State PSC (only a Public Service Commission)|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply (deputation, departmental exam), or only people on the list or merit of an earlier exam),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"the exact address from OFFICIAL LINKS that opens the application form, registration or candidate login; the official website only when there is no such address","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"files":[{"name":"region, post and what the file is (result, selection list, cut off)","url":"its exact address from OFFICIAL LINKS"}] (only when a result or answer key comes as several files: every file; else empty),"section":"Central Govt|Telangana Govt|AP Govt|State Govt|State PSC (only a Public Service Commission)|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
 }
 async function facts(it: any) {
   // the long lists are collected in a call of their own, so that no row is dropped
@@ -389,7 +403,7 @@ async function writeOne(it: any, l: string, extra = "") {
     for (let n = 0; n < 2; n++) {
       const a = await gemini([{ text: writePrompt(it, l, part, parts) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 20000);
       const t = oneScript({ intro: "", ...a, sections: ownSections(a.sections, numbers(part)) }, l);
-      why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part ? "" : lostRows(t, it.detail.facts));
+      why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part ? "" : lostRows(t, it.detail.facts) || lostAge(t, it.detail.facts));
       if (!why && !t.sections.length) why = "no sections"; if (!why) return t;
     }
     throw new Error(`${l} article: ${why}`);
@@ -398,10 +412,15 @@ async function writeOne(it: any, l: string, extra = "") {
 }
 export function ownSections(list: any, allowed: number[]) {
   const seen = new Set<number>(), out: any[] = [];
-  for (const s of Array.isArray(list) ? list : []) { if (!Array.isArray(s) || s.length < 3) continue; const n = num(s[0]); if (!allowed.includes(n) || seen.has(n)) continue; seen.add(n); out.push([n, String(s[1]), String(s[2])]); }
+  for (const x of Array.isArray(list) ? list : []) { const s = Array.isArray(x) ? x : x && typeof x === "object" ? Object.values(x) : x; if (!Array.isArray(s) || s.length < 3) continue; const n = num(s[0]); if (!allowed.includes(n) || seen.has(n)) continue; seen.add(n); out.push([n, String(s[1]), String(s[2])]); }
   return out.sort((x, y) => x[0] - y[0]).map((x) => [x[1], x[2]]);
 }
 // every post must have its own row
+// the age section gives the limit itself, not only the relaxation
+export function lostAge(a: any, f: any) {
+  const n = String(f.age || "").match(/\b\d{2}\b/g) || [], x = (a.sections || []).find((s: any) => /\bage\b|వయో|వయస్సు|आयु/i.test(strip(s[0])));
+  return x && n.length && !n.some((v) => new RegExp(`(^|\\D)${v}(\\D|$)`).test(strip(x[1]))) ? `the age section gives only the relaxation; begin it with the age limit itself: ${f.age}` : "";
+}
 export function lostRows(a: any, f: any) {
   const need = Math.max((f.breakup || []).length, 0), have = (JSON.stringify(a.sections).match(/<(tr|li)\b/g) || []).length;
   return need > 1 && have < need ? `the notice has ${need} posts, each with its own row in the posts table, but only ${have} rows were written` : "";
@@ -426,10 +445,11 @@ export function localText(t: any, l: string) {
   const w = l === "te" ? ["ఉదయం", "మధ్యాహ్నం", "సెషన్", "నుండి"] : ["सुबह", "दोपहर", "सत्र", "से"];
   return s.replace(/\bForenoon\b/g, w[0]).replace(/\bAfternoon\b/g, w[1]).replace(/\bSession\b/g, w[2]).replace(/\bOnly\b/g, l === "te" ? "మాత్రమే" : "केवल").replace(/\b(AM|PM) (?:to|-) (?=\d)/g, `$1 ${w[3]} `).replace(/(\d) to (?=\d)/g, `$1 ${w[3]} `);
 }
+const UNKNOWN = /\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
 export function tidy(a: any, f: any, kind = "job", l = "en") {
   a = oneScript(a, l);
   const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
-  a.box = (a.box || []).filter((p: any) => Array.isArray(p) && p[0] && strip(p[1]) && !none.test(strip(p[1])) && (f.fee || !feeWord.test(p[0]))).map((p: any) => [strip(p[0]), strip(p[1])]).slice(0, 4);
+  a.box = (a.box || []).filter((p: any) => Array.isArray(p) && p[0] && strip(p[1]) && !none.test(strip(p[1])) && !UNKNOWN.test(strip(p[1])) && (f.fee || !feeWord.test(p[0]))).map((p: any) => [strip(p[0]), strip(p[1])]).slice(0, 4);
   a.sections = (a.sections || []).filter((s: any) => Array.isArray(s) && s[0] && strip(s[1]).length > 3 && (f.fee || !feeWord.test(s[0])));
   for (const [k, v] of [["link_apply", a.button || "Official link"], ["link_pdf", "PDF"], ["link_site", "Official website"]]) if (!strip(a[k]) || /https?:|www\./i.test(a[k])) a[k] = v;
   // the date that matters most has its own line, so it is not repeated in the box
@@ -440,8 +460,10 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   a.sections = a.sections.filter((s: any) => !(/date|తేదీ|तिथि|तारीख/i.test(s[0]) && (strip(s[1]).match(/\b20\d\d\b/g) || []).length < 2));
   const iso = (t: string) => localText(t, l);
   a.intro = iso(a.intro || ""); for (const k of ["title", "h1", "org_line", "pay_note"]) a[k] = iso(a[k] || ""); a.box = a.box.map((p: any) => [p[0], iso(p[1])]); a.sections = a.sections.map((s: any) => [String(s[0]).replace(/^\s*\d+\s*[.):-]?\s+(?=\D)/, ""), iso(s[1]).replace(/^\s*<p>(?:(?!<\/p>|class="lbl")[\s\S])*:\s*<\/p>\s*(?=<(?:table|ul|ol))/i, "")]);
+  a.org_line = strip(a.org_line).split(" · ").filter((x: string) => !UNKNOWN.test(x)).join(" · ");
+  if (UNKNOWN.test(strip(a.pay_note))) a.pay_note = "";
   if (!strip(f.pay)) { a.pay = ""; a.pay_note = ""; }
-  const unknown = /\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
+  const unknown = UNKNOWN;
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => unknown.test(strip(inner)) && strip(inner).length < 160 ? "" : t)]).filter((s: any) => strip(s[1]).length > 3);
   // the same sentence or point written twice: keep the first one
   const said = new Set<string>();
@@ -459,11 +481,13 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
 
 // ------------------------------------------------------------ 5. CHECK
 // removes one repeated sentence or list point; tables and headings are never touched, and a section keeps at least one line
+const HOME = /\bage\b|qualif|eligib|\bfee|who can|వయో|వయస్సు|అర్హత|రుసుము|ఫీజు|आयु|योग्यता|पात्रता|शुल्क/i;
 export function dropPoint(a: any, text: string) {
   const norm = (t: string) => strip(t).replace(/\s+([.,:;।])/g, "$1").replace(/[.।\s]+$/, ""), want = norm(text); if (want.length < 20) return a;
   let done = false;
   const sections = [...a.sections].reverse().map(([h, html]: any) => {
     if (done) return [h, html];
+    if (HOME.test(strip(h))) return [h, html]; // a detail stays in the section where it belongs
     const out = String(html).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t: string, _g: string, inner: string) => {
       const have = norm(inner); if (done) return t;
       if (have === want) { done = true; return ""; }
@@ -497,7 +521,7 @@ export function safeDrops(list: any, text: string[]) {
   for (const x of Array.isArray(list) ? list : []) {
     const n = num(x?.line), same = num(x?.same_as); if (n < 1 || n > text.length || n === same || out.has(same)) continue;
     const figures = (t: string) => t.match(/\d[\d,./%]*/g) || [], mine = figures(text[n - 1]);
-    if (same < 1 ? mine.length : same <= text.length && mine.some((f) => !text.join(" \u0001 ").replace(text[n - 1], "").includes(f))) continue;
+    if (same < 1 ? mine.length : same <= text.length && mine.some((f) => !text.some((t, i) => i !== n - 1 && figures(t).includes(f)))) continue;
     out.add(n);
   }
   return [...out].sort((x, y) => y - x);
@@ -509,7 +533,7 @@ async function dropRepeats(a: any, l: string) {
     'Return JSON {"delete":[{"line":number,"same_as":number}]}. Delete the line in the less fitting place: a point about fees stays in the fee section, about exam marks and negative marking in the exam pattern section, about dates in the dates section, about qualification in its own section; "key points" and "selection" lose the repeat. Also delete a line that gives no fact at all (same_as 0), such as general advice.',
     "Only a line whose WHOLE content is already in another line or table. A line that adds even one new detail (a date, an amount, a condition, a document, a step) stays. Steps of how to apply or download stay. Document lists stay.",
     ...lines.map((x, i) => `${i + 1}. [${strip(a.sections[x.s][0])}] ${x.text}`), ...tables].join("\n") }], 3000);
-  return dropLines(a, safeDrops(v.delete, lines.map((x) => x.text)));
+  return dropLines(a, safeDrops((Array.isArray(v.delete) ? v.delete : []).filter((x: any) => { const n = lines[num(x?.line) - 1]; return n && !HOME.test(strip(a.sections[n.s][0])); }), lines.map((x) => x.text)));
 }
 export function removeWhole(a: any, text: string) {
   const norm = (t: any) => strip(t).replace(/[.।\s]+$/, ""), want = norm(text); if (!want) return null;
@@ -662,6 +686,7 @@ const setting = async (k: string) => (await db.from("auto_poster_settings").sele
 const save = async (k: string, value: string) => { const { error } = await db.from("auto_poster_settings").upsert({ key: k, value }, { onConflict: "key" }); if (error) throw new Error(error.message); };
 
 async function step(it: any, live: boolean) {
+  trust(it.detail?.hosts);
   switch (it.status) {
     case "ready": return await source(it);
     case "sourced": return await facts(it);
@@ -715,7 +740,7 @@ export async function nextItem(kinds: string[]) {
 // cleans the repeats of a page this program has already posted and saves it again
 async function rebuild(id: number) {
   const { data: it } = await db.from("news_finder_items").select("*").eq("id", id).single(); if (!it?.posted_id || !it.detail?.art) return ["nothing to rebuild"];
-  const art = it.detail.art; await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = await dropRepeats(art[l], l); }));
+  trust(it.detail.hosts); const art = it.detail.art; await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = await dropRepeats(art[l], l); }));
   const { data: u } = await db.from("updates").select("details_json").eq("id", it.posted_id).single(), old = u.details_json.article_html;
   const details_json = { ...u.details_json, article_html: buildArticle(old.slice(0, old.indexOf("</head>")), it) };
   const { error } = await db.from("updates").update({ details_json }).eq("id", it.posted_id); if (error) throw new Error(error.message);
@@ -725,7 +750,7 @@ async function rebuild(id: number) {
 async function run(body: any) {
   if (body.rebuild) return await rebuild(Number(body.rebuild));
   if (body.relink) {
-    const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.relink)).single(); if (!it?.posted_id || !it.detail?.facts) return ["nothing to change"];
+    const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.relink)).single(); if (!it?.posted_id || !it.detail?.facts) return ["nothing to change"]; trust(it.detail.hosts);
     const { data: u } = await db.from("updates").select("details_json").eq("id", it.posted_id).single(), html = relinkHtml(u!.details_json.article_html, it);
     const { error } = await db.from("updates").update({ details_json: { ...u!.details_json, article_html: html } }).eq("id", it.posted_id); if (error) throw new Error(error.message);
     return ["new links on " + it.posted_id];
