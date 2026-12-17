@@ -551,6 +551,16 @@ export function respell(a: any, list: any, l: string) {
     s = s.replace(new RegExp(`(?<![${own}\\u200C\\u200D])${x.wrong}(?![${own}\\u200C\\u200D])`, "g"), x.right);
   return JSON.parse(s);
 }
+// puts the right words in the place of the wrong ones; "remove these words" works only for a whole line, point or box, never for the middle of a sentence
+export function swap(a: any, wrong: string, right: string) {
+  if (!strip(right)) return removeWhole(a, wrong);
+  const esc = (x: string) => JSON.stringify(String(x)).slice(1, -1), s = JSON.stringify(a); if (!s.includes(esc(wrong))) return null;
+  try { return JSON.parse(s.split(esc(wrong)).join(esc(right))); } catch { return null; }
+}
+export function sameFigures(wrong: string, right: string) {
+  const set = (t: string) => [...new Set((["te", "hi"].reduce((x, l) => MONTHS[l].reduce((y, m, i) => y.split(m).join(` ${i + 1} `), x), MONTHS.en.reduce((y, m, i) => y.split(m).join(` ${i + 1} `), strip(t))).replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) || []).map(Number))].sort((x, y) => x - y).join();
+  return !!set(wrong) && set(wrong) === set(right);
+}
 async function check(it: any) {
   const art = it.detail.art, plain = (a: any) => strip(JSON.stringify({ ...a, links_title: undefined, link_apply: undefined, link_pdf: undefined, link_site: undefined, pdf_note: undefined, button: undefined }));
   const v = await gemini([{ text: [sourceText(it), "", `Compare the article below with the text above. Report only wrong FACTS: a figure under the wrong label (candidates shown as posts), the wrong state, dates, times, numbers, pay, age, fee, qualification, names, addresses, how to apply. A fact that the text above does not support is wrong too. Today is ${today()}; a detail left out belongs in "missing", and a different way of writing the same date or amount is not a mistake.`,
@@ -565,14 +575,18 @@ async function check(it: any) {
     return { status: "written", detail: { ...it.detail, art, fixes: (it.detail.fixes || 0) + 1, added: missing } };
   }
   if (!problems.length) { await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = await dropRepeats(art[l], l); })); return { status: "checked", detail: { ...it.detail, art } }; }
+  if ((it.detail.fixes || 0) >= 2) {
+    // last round: the same figures in other words are no mistake, and up to three real ones are put right on the spot
+    const real = problems.filter((p: any) => !sameFigures(p.wrong, p.right));
+    let ok = real.length <= 3;
+    for (const p of real) { const n = ok && art[p.lang] ? swap(art[p.lang], p.wrong, p.right) : null; if (n) art[p.lang] = n; else ok = false; }
+    if (ok) { await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = tidy(await dropRepeats(art[l], l), it.detail.facts, it.kind, l); })); return { status: "checked", detail: { ...it.detail, art, fixed: [...(it.detail.fixed || []), ...real].slice(0, 20) } }; }
+  }
   if ((it.detail.fixes || 0) >= 2) return { status: "held", notes: "facts still differ: " + problems.map((p: any) => `${p.lang}: ${p.wrong} / ${p.right}`).join(" | ").slice(0, 500) };
   let left = 0;
   for (const p of problems) {
     if (!art[p.lang]) { left++; continue; }
-    // "remove these words": only a whole line, point or box may go, never the middle of a sentence
-    if (!strip(p.right)) { const cut = removeWhole(art[p.lang], p.wrong); if (cut) art[p.lang] = cut; else left++; continue; }
-    const esc = (x: string) => JSON.stringify(String(x)).slice(1, -1), s = JSON.stringify(art[p.lang]);
-    if (s.includes(esc(p.wrong))) { try { art[p.lang] = JSON.parse(s.split(esc(p.wrong)).join(esc(p.right || ""))); } catch { left++; } } else left++;
+    const n = swap(art[p.lang], p.wrong, p.right); if (n) art[p.lang] = n; else left++;
   }
   // words that could not be replaced: write that language again, telling Gemini what was wrong
   if (left) for (const l of [...new Set(problems.map((p: any) => p.lang))] as string[]) if (art[l])
