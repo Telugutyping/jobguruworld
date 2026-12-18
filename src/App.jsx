@@ -1080,6 +1080,9 @@ const stateOf = db => {
   return st||null;
 };
 
+// Full names for short codes that many readers don't know (shown on cards; the code stays searchable)
+const ORG_FULL={"CEPI":"Custodian of Enemy Property for India","DGCD & HG":"Fire Services, Civil Defence & Home Guards","DM&HO Annamayya":"Annamayya District Medical & Health Office","DMHO Nizamabad":"Nizamabad District Medical & Health Office","Dr.YSRHU":"Dr. YSR Horticultural University","ICG":"Indian Coast Guard","NESTS":"National Education Society for Tribal Students","PDUNIPPD":"National Institute for Persons with Physical Disabilities","PJTAU":"Prof. Jayashankar Telangana Agricultural University","ANGRAU":"Acharya N.G. Ranga Agricultural University","NIMS":"Nizam's Institute of Medical Sciences","RRC ER":"Railway Recruitment Cell, Eastern Railway","RTA Kamareddy":"Kamareddy Regional Transport Authority","TGPRB":"Telangana Police Recruitment Board","TSLPRB":"Telangana Police Recruitment Board","NTA":"National Testing Agency","KGBV/URS Telangana":"Telangana KGBV & Urban Residential Schools","TGCET":"Telangana Gurukulam Entrance Test","APSRTC":"AP State Road Transport Corporation","SSC NER":"SSC North Eastern Region","APPSC":"Andhra Pradesh PSC","DEO Vikarabad":"Vikarabad District Education Office"};
+
 const mapJob = db => ({
           id: db.id,
           category: db.category || "job",
@@ -1087,7 +1090,8 @@ const mapJob = db => ({
           telugu: db.title_te || "తాజా నోటిఫికేషన్",
           teluguTitle: db.title_te || null,
           hindiTitle: db.details_json?.title_hi || null,
-          org: db.organization || "Govt Board",
+          org: ORG_FULL[db.organization] || db.organization || "Govt Board",
+          orgCode: db.organization || "",
           state: stateOf(db),
           cat: db.sub_category || "Central Govt",
           type: "Govt",
@@ -1156,7 +1160,7 @@ function HomePage({setPage,setSelectedJob}){
 
   const filtered=liveJobs.filter(j=>{
     const q=search.toLowerCase();
-    const matchQ=!q||[j.title,j.org,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q));
+    const matchQ=!q||[j.title,j.org,j.orgCode,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q));
     const matchF=filter==="All"||j.cat===filter||j.type===filter;
     const matchE=eduFilter==="All"||j.edu?.toLowerCase().includes(eduFilter.toLowerCase());
     return matchQ&&matchF&&matchE;
@@ -1271,7 +1275,7 @@ function AllJobsPage({setPage,setSelectedJob}){
   const liveJobs=useLiveJobs();
   const filtered=liveJobs.filter(j=>{
     const q=search.toLowerCase();
-    return(!q||[j.title,j.org,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q)))&&(cat==="All"||j.cat===cat)&&(type==="All"||j.type===type)&&(edu==="All"||j.edu?.toLowerCase().includes(edu.toLowerCase()));
+    return(!q||[j.title,j.org,j.orgCode,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q)))&&(cat==="All"||j.cat===cat)&&(type==="All"||j.type===type)&&(edu==="All"||j.edu?.toLowerCase().includes(edu.toLowerCase()));
   });
   return(
     <div style={{maxWidth:1000,margin:"0 auto",padding:"24px 16px"}}>
