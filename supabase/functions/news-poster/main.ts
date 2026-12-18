@@ -13,9 +13,14 @@ const env = (k: string) => (globalThis as any).Deno?.env.get(k) || "";
 const serverKey = () => { try { const k = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}"); if (k.default) return k.default; } catch { /* old key */ } return env("SUPABASE_SERVICE_ROLE_KEY"); };
 const db: any = env("SUPABASE_URL") ? createClient(env("SUPABASE_URL"), serverKey(), { auth: { persistSession: false } }) : null;
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // both free
-const PER_DAY: Record<string, number> = { job: 4, admit: 2, result: 2, admission: 1, scholarship: 1 };
-const JOB_MIX = { home: 2, central: 2 }; // each day: Telangana and Andhra Pradesh jobs, and big central government jobs
-const MAX_TRIES_PER_DAY = 30;
+const PER_DAY: Record<string, number> = { job: 6, admit: 2, result: 2, admission: 1, scholarship: 1 };
+// the owner wants quality before quantity: about 12 good articles a day, spread over the whole day
+export const DAILY = 12;
+export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h / 2));
+// big news goes up at once, even past the day's number
+export const URGENT = /\b(ssc|10th|class x|inter(mediate)?|ts ?pc|tg ?pc|tspsc|tgpsc|appsc|upsc|neet|jee|eamcet|eapcet|icet|ecet|dsc|tet|group[- ]?(i|ii|iii|iv|1|2|3|4)\b|police|constable|si\b)/i;
+const JOB_MIX = { home: 3, central: 3 }; // each day: Telangana and Andhra Pradesh jobs, and big central government jobs
+const MAX_TRIES_PER_DAY = 45;
 
 const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
 // [address, kind, region when known, read again after this many hours]
@@ -730,15 +735,19 @@ export async function nextItem(kinds: string[]) {
   const { data: done } = await db.from("news_finder_items").select("kind,status,region").eq("posted_on", today()).in("status", ["posted", "preview"]);
   const { count } = await db.from("news_finder_items").select("id", { count: "exact", head: true }).eq("tried_on", today());
   if ((count || 0) >= MAX_TRIES_PER_DAY) return null;
+  const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, full = (done || []).length >= pace(h);
   const down = Object.entries(JSON.parse((await setting("np_down")) || "{}")).filter((x: any) => x[1] > Date.now()).map((x) => x[0]);
   for (const k of kinds) {
     const mine = (done || []).filter((d: any) => d.kind === k), groups = k === "job" ? jobGroups(mine) : [""];
-    if (k !== "job" && mine.length >= PER_DAY[k]) continue;
+    const urgentOnly = full || (k !== "job" && mine.length >= PER_DAY[k]);
+    if (urgentOnly && !["result", "admit"].includes(k)) continue;
     for (const g of groups) {
     let q = db.from("news_finder_items").select("*").eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`);
     for (const d of down) q = q.neq("site", d);
     if (g === "home") q = q.in("region", ["telangana", "andhra"]); if (g === "central") q = q.eq("region", "central");
-    const { data: list } = await q.order("score", { ascending: false }).limit(g === "central" ? 200 : 1), data = g === "central" ? biggest(list || []) : list;
+    const { data: list } = await q.order("score", { ascending: false }).limit(200);
+    let data = k === "job" ? biggest(list || []) : (list || []);
+    if (urgentOnly) data = data.filter((x: any) => (x.region === "telangana" || x.region === "andhra" || x.region === "central") && URGENT.test(x.title_en || x.title || ""));
     if (!data?.length) continue;
     const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", k).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
     const { data: site } = await db.from("updates").select("title_en").eq("category", k).order("id", { ascending: false }).limit(100);
@@ -771,10 +780,11 @@ async function run(body: any) {
   }
   const t0 = Date.now(), log: string[] = [], live = (await setting("np_mode")) === "live";
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, night = h >= 3 && h < 8;
-  const kinds = body.kinds || (night ? ["job", "admit", "job", "result", "admission", "scholarship"] : ["result", "admit"]);
+  const kinds = body.kinds || ["result", "admit", "job", "admission", "scholarship", "job"]; // all day, one article after another
+
   // one list page per run, when it is due
   const seen = JSON.parse((await setting("np_pages")) || "{}");
-  const due = PAGES.filter((p) => (night || body.force || ["admit", "result"].includes(p[1])) && Date.now() - (seen[p[0]] || 0) > p[3] * 3600_000);
+  const due = PAGES.filter((p) => (night || body.force || true || ["admit", "result"].includes(p[1])) && Date.now() - (seen[p[0]] || 0) > p[3] * 3600_000);
   for (const p of due.slice(0, 3)) { seen[p[0]] = Date.now(); try { log.push(await listPage(p)); } catch (e) { log.push("list failed: " + p[0] + " " + errText(e)); } }
   if (due.length) await save("np_pages", JSON.stringify(seen));
   if (Date.now() - t0 < 40_000) { const t = await triage(); if (t) log.push(t); }
