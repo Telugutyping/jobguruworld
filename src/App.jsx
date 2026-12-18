@@ -128,7 +128,7 @@ const T = {
     latest:"Latest Job Notifications",
     allJobsTitle:"📋 All Job Notifications", searchJobs:"Search jobs...",
     showing:n=>`Showing ${n} notifications · Updated today`,
-    posts:"posts", daysLeft:n=>`${n}d left`,
+    posts:"posts", post:"post", seeNotice:"Posts: see notice", lastDay:"Last day today", noDate:"Last date: see notice", daysLeft:n=>`${n}d left`,
     "Very Hard":"Very Hard", Hard:"Hard", Medium:"Medium", Easy:"Easy",
     back:"← All jobs", shareWa:"Share on WhatsApp", shareTg:"Share on Telegram",
     copy:"📋 Copy", copied:"✓ Copied",
@@ -148,7 +148,7 @@ const T = {
     latest:"नई नौकरी अधिसूचनाएं",
     allJobsTitle:"📋 सभी नौकरी अधिसूचनाएं", searchJobs:"नौकरी खोजें...",
     showing:n=>`${n} अधिसूचनाएं · आज अपडेट`,
-    posts:"पद", daysLeft:n=>`${n} दिन शेष`,
+    posts:"पद", post:"पद", seeNotice:"पद: अधिसूचना देखें", lastDay:"आज अंतिम दिन", noDate:"अंतिम तिथि: अधिसूचना देखें", daysLeft:n=>`${n} दिन शेष`,
     "Very Hard":"बहुत कठिन", Hard:"कठिन", Medium:"मध्यम", Easy:"आसान",
     back:"← सभी नौकरियां", shareWa:"WhatsApp पर शेयर करें", shareTg:"Telegram पर शेयर करें",
     copy:"📋 कॉपी", copied:"✓ कॉपी हो गया",
@@ -171,7 +171,7 @@ const T = {
     latest:"తాజా ఉద్యోగ నోటిఫికేషన్లు",
     allJobsTitle:"📋 అన్ని ఉద్యోగ నోటిఫికేషన్లు", searchJobs:"ఉద్యోగాలు వెతకండి...",
     showing:n=>`${n} నోటిఫికేషన్లు · ఈరోజు నవీకరించారు`,
-    posts:"పోస్టులు", daysLeft:n=>`ఇంకా ${n} రోజులు`,
+    posts:"పోస్టులు", post:"పోస్టు", seeNotice:"పోస్టులు: నోటిఫికేషన్ చూడండి", lastDay:"ఈరోజే చివరి రోజు", noDate:"చివరి తేదీ: నోటిఫికేషన్ చూడండి", daysLeft:n=>`ఇంకా ${n} రోజులు`,
     "Very Hard":"చాలా కష్టం", Hard:"కష్టం", Medium:"మధ్యస్థం", Easy:"సులభం",
     back:"← అన్ని ఉద్యోగాలు", shareWa:"WhatsAppలో షేర్ చేయండి", shareTg:"Telegramలో షేర్",
     copy:"📋 కాపీ", copied:"✓ కాపీ అయింది",
@@ -217,7 +217,8 @@ const PREVIEW=(()=>{try{
   if(q==="off")localStorage.removeItem("jgw_preview");
   return localStorage.getItem("jgw_preview")==="1";
 }catch(e){return false;}})();
-const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit","results","scholarships","prepare"]);
+// Scholarships stays hidden until it has at least 3 posts (an empty tab looks unfinished)
+const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit","results","prepare"]);
 const canSee=id=>PREVIEW||PUBLIC_PAGES.has(id);
 
 const NAV_ITEMS = [
@@ -265,6 +266,11 @@ function SCard({title,icon,accent,children,noPad}){
 /* ═══════════════════════════════════════════════════════
    JOB CARD
 ═══════════════════════════════════════════════════════ */
+// Card helpers: never show a made-up number or broken text
+const postsText=(job,t)=>job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?t("post"):t("posts")}`:t("seeNotice");
+const daysText=(job,t)=>job.daysLeft==null?t("noDate"):job.daysLeft===0?t("lastDay"):t("daysLeft",job.daysLeft);
+const shortText=(v,n=80)=>{const x=String(v||"").replace(/\s+/g," ").trim();if(x.length<=n)return x;const c=x.slice(0,n);return c.slice(0,Math.max(c.lastIndexOf(" "),n-15)).replace(/[,;:(\-]+$/,"")+"…";};
+
 function JobCard({job,onClick,compact}){
   const {lang}=useLang();
   const t=useT();
@@ -278,23 +284,19 @@ function JobCard({job,onClick,compact}){
         <div style={{display:"flex",gap:6,marginBottom:6,flexWrap:"wrap"}}>
           <Tag bg={job.color+"20"} color={job.color}>{job.org}</Tag>
           <Tag bg={job.type==="Govt"?"#dcfce7":"#dbeafe"} color={job.type==="Govt"?"#166534":"#1e40af"}>{job.type}</Tag>
-          <Tag bg="#f1f5f9" color="#475569">{job.state}</Tag>
+          {job.state&&<Tag bg="#f1f5f9" color="#475569">{job.state}</Tag>}
           {job.hot&&<Tag bg="#fff7ed" color="#c2410c">🔥 HOT</Tag>}
           {!job.free&&<Tag bg={C.goldLight} color="#92400e">⭐ Premium</Tag>}
         </div>
         <div style={{fontSize:compact?13:15,fontWeight:800,color:C.navy,marginBottom:2,lineHeight:1.3}}>{tt.main}</div>
         <div style={{fontSize:11,color:C.subtle,marginBottom:8}}>{tt.sub||"\u00a0"}</div>
         <div style={{display:"flex",gap:14,flexWrap:"wrap",marginBottom:8}}>
-          {[["📌",job.posts.toLocaleString()+" "+t("posts")],["🎓",job.qual],["💰",compact?job.salary.split("–")[0]+"…":job.salary]].map(([ic,v])=>(
+          {[["📌",postsText(job,t)],["🎓",shortText(job.qual)],["💰",shortText(job.salary,compact?40:80)]].map(([ic,v])=>(
             <div key={v}><div style={{fontSize:9,color:C.subtle}}>{ic}</div><div style={{fontSize:11,fontWeight:700,color:C.text}}>{v}</div></div>
           ))}
         </div>
-        <div style={{display:"flex",alignItems:"center",gap:8}}>
-          <div style={{flex:1,height:4,background:"#f1f5f9",borderRadius:2}}>
-            <div style={{height:"100%",width:`${job.diff}%`,background:diffColor(job.diff),borderRadius:2}}/>
-          </div>
-          <span style={{fontSize:10,color:diffColor(job.diff),fontWeight:700,minWidth:55}}>{t(diffLabel(job.diff))}</span>
-          <div style={{background:urgBg(job.daysLeft),color:urgColor(job.daysLeft),fontSize:11,fontWeight:800,padding:"3px 9px",borderRadius:5}}>{t("daysLeft",job.daysLeft)}</div>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",gap:8}}>
+          <div style={{background:job.daysLeft==null?"#f1f5f9":urgBg(job.daysLeft),color:job.daysLeft==null?"#475569":urgColor(job.daysLeft),fontSize:11,fontWeight:800,padding:"3px 9px",borderRadius:5}}>{daysText(job,t)}</div>
         </div>
       </div>
     </div>
@@ -556,7 +558,7 @@ const shareText = (job,withLink=true) => job.shareText ? [
   `📢 ${job.telugu}`,
   job.title,
   ``,
-  job.category==="guide"?null:`📅 చివరి తేదీ / Last date: ${job.lastDate}`,
+  job.category==="guide"||!job.lastDate?null:`📅 చివరి తేదీ / Last date: ${job.lastDate}`,
   job.category==="guide"?null:(job.posts?`👥 ఖాళీలు / Vacancies: ${job.posts}`:null),
   ``,
   withLink?`📖 పూర్తి వివరాలు / Full details:\n${jobLink(job)}`:null,
@@ -690,6 +692,7 @@ function ArticleView({job,onBack}){
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"📄 Download PDF",hi:"📄 PDF डाउनलोड",te:"📄 PDF డౌన్‌లోడ్"}[lang]||"📄 Download PDF"}</a>}
         <button onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(fullCopyText(job,d,lang)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}});}} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?t("copied"):t("copy")}</button>
       </div>
+      {job.category!=="guide"&&isExpired(job.lastDate)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
     </div>
   );
@@ -751,7 +754,7 @@ function OldJobDetailPage({job,onBack}){
           <h1 style={{color:"#fff",fontSize:20,margin:"0 0 2px",fontWeight:900,lineHeight:1.2}}>{job.title}</h1>
           <p style={{color:"rgba(255,255,255,0.7)",fontSize:12,margin:"0 0 14px"}}>{job.telugu}</p>
           <div style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:2}}>
-            {[["Posts",job.posts.toLocaleString()],["Salary",job.salary.split("–")[0]+"…"],["Age",job.age],["Edu",job.edu?.slice(0,10)||"Degree"],["Fee","₹200/Free"],["Exam","June 2025"]].map(([l,v])=>(
+            {[["Posts",job.posts?job.posts.toLocaleString("en-IN"):"See notice"],["Salary",job.salary.split("–")[0]+"…"],["Age",job.age],["Edu",job.edu?.slice(0,10)||"Degree"],["Fee","₹200/Free"],["Exam","June 2025"]].map(([l,v])=>(
               <div key={l} style={{background:"rgba(0,0,0,0.25)",padding:"8px 10px",textAlign:"center"}}>
                 <div style={{fontSize:8,color:"rgba(255,255,255,0.6)",fontWeight:700,textTransform:"uppercase",marginBottom:2}}>{l}</div>
                 <div style={{fontSize:11,fontWeight:800,color:"#fff"}}>{v}</div>
@@ -773,7 +776,7 @@ function OldJobDetailPage({job,onBack}){
             ))}
           </div>
           <div style={{flex:1}}/>
-          <button onClick={()=>window.open(`https://wa.me/?text=${encodeURIComponent(`🎓 JobGuruWorld.com — ${job.title}\n📌 Posts: ${job.posts}\n💰 ${job.salary}\n📅 Last Date: ${job.lastDate}\njobguruworld.com`)}`)} style={{background:"#25D366",color:"#fff",border:"none",borderRadius:6,padding:"6px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>📤 WhatsApp</button>
+          <button onClick={()=>window.open(`https://wa.me/?text=${encodeURIComponent(`🎓 JobGuruWorld.com — ${job.title}\n📌 Posts: ${job.posts||"See notice"}\n💰 ${job.salary}\n📅 Last Date: ${job.lastDate}\njobguruworld.com`)}`)} style={{background:"#25D366",color:"#fff",border:"none",borderRadius:6,padding:"6px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>📤 WhatsApp</button>
           <a href="https://tspsc.gov.in" target="_blank" rel="noreferrer" style={{background:"#f1f5f9",color:C.blue,borderRadius:6,padding:"6px 12px",fontSize:11,fontWeight:700,textDecoration:"none"}}>📄 Notification</a>
           <a href="https://tspsc.gov.in/apply" target="_blank" rel="noreferrer" style={{background:C.gold,color:"#fff",borderRadius:6,padding:"6px 14px",fontSize:11,fontWeight:900,textDecoration:"none"}}>✅ Apply Now →</a>
         </div>
@@ -1062,6 +1065,21 @@ function OldJobDetailPage({job,onBack}){
 /* ═══════════════════════════════════════════════════════
    PAGES
 ═══════════════════════════════════════════════════════ */
+// Where the job is: "All India" only for central bodies, otherwise the state or district from the data
+const stateOf = db => {
+  if(db.details_json?.state) return db.details_json.state;
+  const sub=db.sub_category||"";
+  const txt=`${db.title_en||""} ${db.organization||""}`;
+  if(/^(Central Govt|Banking|Railway|Defence)$/.test(sub)) return "All India";
+  const d=txt.match(/\b(Annamayya|Nizamabad|Vikarabad|Kamareddy|Suryapet|Adilabad|Karimnagar|Khammam|Nalgonda|Warangal|Medak|Mahabubnagar|Sangareddy|Siddipet|Jagtial|Guntur|Krishna|Kurnool|Anantapur|Chittoor|Kadapa|Nellore|Prakasam|Srikakulam|Vizianagaram|Visakhapatnam|Tirupati|Eluru|Kakinada)\b(?=[^.]*\b(District|DM&HO|DMHO|DEO|Collectorate|RTA)\b)|\b(DM&HO|DMHO|DEO|RTA)\s+([A-Z][a-z]+)/);
+  const dist=d?(d[1]||d[4]):null;
+  const ap=/Andhra|\bAP\b|APSRTC|APPSC|ANGRAU|YSR|Annamayya/i.test(txt)||sub==="AP Govt";
+  const ts=/Telangana|\bTS\b|\bTG|Hyderabad|Nizamabad|Vikarabad|Kamareddy|Warangal|PJTAU|NIMS/i.test(txt)||/Telangana/.test(sub);
+  const st=ap?"Andhra Pradesh":ts?"Telangana":(txt.match(/\b(Karnataka|Tamil Nadu|Kerala|Maharashtra|Odisha|Tripura|Rajasthan|Gujarat|Bihar|Uttar Pradesh|West Bengal|Assam|Punjab|Haryana)\b/)||[])[1];
+  if(dist&&st) return `${dist} (${st==="Andhra Pradesh"?"AP":st==="Telangana"?"TG":st})`;
+  return st||null;
+};
+
 const mapJob = db => ({
           id: db.id,
           category: db.category || "job",
@@ -1070,17 +1088,18 @@ const mapJob = db => ({
           teluguTitle: db.title_te || null,
           hindiTitle: db.details_json?.title_hi || null,
           org: db.organization || "Govt Board",
-          state: "All India",
+          state: stateOf(db),
           cat: db.sub_category || "Central Govt",
           type: "Govt",
           edu: db.qualification || "Any Degree",
-          posts: parseInt(String(db.vacancies || "").replace(/,/g, "")) || 100,
+          posts: (n=>n>0?n:null)(parseInt(String(db.vacancies || "").replace(/,/g, ""))),
           qual: db.qualification || "Any Degree",
           age: "18–44",
           salary: db.salary || "As per notification",
-          lastDate: db.last_date || "Coming Soon",
+          lastDate: db.last_date || null,
+          resultDate: db.details_json?.result_date || null,
           daysLeft: (()=>{const t=Date.parse(db.last_date);return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/86400000));})(),
-          diff: 60,
+          diff: null,
           color: "#1a6b3c",
           hot: db.is_hot || false,
           free: true,
@@ -1302,7 +1321,7 @@ function AdmitCardsPage({setPage,setSelectedJob}){
         {items.map(j=>(
           <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
             <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
-            <div style={{fontSize:12,color:C.muted}}>📅 {until}: {j.lastDate}</div>
+            {j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {until}: {j.lastDate}</div>}
           </div>
         ))}
       </div>
@@ -1325,6 +1344,8 @@ function useLiveCategory(category, dropExpired){
   return items;
 }
 
+const fmtDate=d=>{const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return d;return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}`;};
+
 function LiveListPage({setPage,setSelectedJob,category,dropExpired,heading,empty,dateLabel,intro}){
   const items = useLiveCategory(category, dropExpired);
   const {lang}=useLang();
@@ -1338,7 +1359,9 @@ function LiveListPage({setPage,setSelectedJob,category,dropExpired,heading,empty
         {items.map(j=>(
           <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
             <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
-            {dateLabel&&j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {pick(dateLabel)}: {j.lastDate}</div>}
+            {category==="result"
+              ?<div style={{fontSize:12,color:"#166534",fontWeight:700}}>✅ {pick({en:"Released",hi:"जारी",te:"విడుదలైంది"})}{j.resultDate?`: ${fmtDate(j.resultDate)}`:""}</div>
+              :dateLabel&&j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {pick(dateLabel)}: {j.lastDate}</div>}
           </div>
         ))}
       </div>
@@ -1600,12 +1623,12 @@ function AdmissionsPage({setPage,setSelectedJob}){
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
       <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>{heading}</h1>
-      {items.length===0 && <p style={{fontSize:14,color:C.muted}}>—</p>}
+      {items.length===0 && <p style={{fontSize:14,color:C.muted}}>{{en:"New admissions will appear here.",hi:"नए प्रवेश यहाँ दिखेंगे।",te:"కొత్త ప్రవేశాలు ఇక్కడ కనిపిస్తాయి."}[lang]||"New admissions will appear here."}</p>}
       <div style={{display:"flex",flexDirection:"column",gap:12}}>
         {items.map(j=>(
           <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
-            <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{j.title}</div>
-            <div style={{fontSize:12,color:C.muted}}>📅 {j.lastDate}</div>
+            <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
+            {j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {{en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"}[lang]||"Last date"}: {j.lastDate}</div>}
           </div>
         ))}
       </div>
