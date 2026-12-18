@@ -5,7 +5,7 @@
 // 4. WRITE   facts, then one short article each in English, Hindi and Telugu.
 // 5. CHECK   Gemini compares the article with the source; wrong words are corrected, then checked again.
 // 6. POST    setting np_mode: "live" posts, anything else saves an unlisted preview.
-// Secrets stay in Supabase (GEMINI_API_KEY, cron_token). Nothing secret is in this file.
+// Secrets stay in Supabase (GEMINI_API_KEY in function secrets, the schedule password in Vault). Nothing secret is in this file.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // deno-lint-ignore-file no-explicit-any
@@ -39,7 +39,7 @@ export const PAGES: [string, string, string, number][] = [
   [EEN + "/scholarships/1-8-31", "scholarship", "telangana", 20],
 ];
 
-const OFFICIAL = [".gov.in", ".nic.in", ".ac.in", ".edu.in", ".res.in", ".org.in", ".bank.in", "tgprb.in", "ibps.in", ".cdac.in", "ecil.co.in", "bel-india.in", "hal-india.co.in", "bdl-india.in", "nmdc.co.in", "midhani-india.in", "ntpc.co.in", "aai.aero", "bank.sbi", "sbi.co.in", "scclmines.com", "tggenco.com", "iocl.com", "ongcindia.com", "bhel.com", "sail.co.in", "gailonline.com", "powergrid.in", "coalindia.in", "nlcindia.in", "licindia.in", "nabard.org", "sidbi.in", "bankofbaroda.in", "pnbindia.in", "bankofmaharashtra.in", "unionbankofindia.co.in", "indianbank.in", "canarabank.com", "ucobank.com", "centralbankofindia.co.in", "nhpcindia.com", "ircon.org", "indiaseeds.com", "myapplication.in", "ibpsreg.ibps.in", "ibpsonline.ibps.in", "icai.org", "icsi.edu", "rrcer.org"];
+const OFFICIAL = [".gov.in", ".nic.in", ".ac.in", ".edu.in", ".res.in", ".bank.in", "rbi.org.in", "icar.org.in", "nirdpr.org.in", "cdfd.org.in", "usief.org.in", "sscner.org.in", "sscsr.gov.in", "sscer.org", "sscmpr.org", "sscwr.net", "tgprb.in", "ibps.in", ".cdac.in", "ecil.co.in", "bel-india.in", "hal-india.co.in", "bdl-india.in", "nmdc.co.in", "midhani-india.in", "ntpc.co.in", "aai.aero", "bank.sbi", "sbi.co.in", "scclmines.com", "tggenco.com", "iocl.com", "ongcindia.com", "bhel.com", "sail.co.in", "gailonline.com", "powergrid.in", "coalindia.in", "nlcindia.in", "licindia.in", "nabard.org", "sidbi.in", "bankofbaroda.in", "pnbindia.in", "bankofmaharashtra.in", "unionbankofindia.co.in", "indianbank.in", "canarabank.com", "ucobank.com", "centralbankofindia.co.in", "nhpcindia.com", "ircon.org", "indiaseeds.com", "myapplication.in", "ibpsreg.ibps.in", "ibpsonline.ibps.in", "icai.org", "icsi.edu", "rrcer.org"];
 // official sites with a private-looking name (rrcer.org): the trusted news page itself calls them the official website
 const TRUSTED = new Set<string>();
 export const trust = (hosts: any) => { TRUSTED.clear(); for (const h of Array.isArray(hosts) ? hosts : []) TRUSTED.add(String(h)); };
@@ -255,6 +255,8 @@ export function articleText(html: string, url: string) {
   if (best.length < 600) { const t = cutEnd(plain(html)); best = /Published at/.test(html) ? t.slice(-4500) : t.length > best.length ? t : best; }
   return best.slice(0, 24000);
 }
+// Fake job notices ask for a "registration fee" by UPI, Google Pay, PhonePe, Paytm or to a phone number. Official notices never do.
+export const SCAM = /\b[\w.-]{2,}@(ybl|ibl|axl|upi|paytm|okaxis|oksbi|okicici|okhdfcbank|apl|yapl|ptyes|ptsbi|ptaxis|pthdfc)\b|\b(google ?pay|g ?pay|phone ?pe|paytm|upi id)\b[^\n]{0,80}\b(pay|send|transfer|deposit|fee)|\b(pay|send|transfer|deposit)\b[^\n]{0,60}\b(google ?pay|g ?pay|phone ?pe|paytm|upi|whatsapp)\b|\bpay\b[^\n]{0,40}\b(to|on) (this )?(mobile|phone) (no|number)/i;
 const sourceText = (it: any) => [
   it.detail.notice ? "OFFICIAL NOTICE (wins wherever the two parts differ):\n" + it.detail.notice : "", "DETAILS:\n" + it.detail.ref,
   "OFFICIAL LINKS:\n" + ((it.detail.links || []).join("\n") || "(none)")].filter(Boolean).join("\n\n").replace(/(\d+)-\s?परीक्षा\//g, "$1-Pariksha/"); // UPSSSC notice numbers
@@ -272,7 +274,8 @@ async function facts(it: any) {
   f.fee_payment = rows.fee_payment || ""; f.negative_marking = rows.negative_marking || ""; f.other = [...new Set([...(f.other || []), ...(rows.other || [])])];
   if (!f.syllabus_list.length) delete f.syllabus_list; else delete f.syllabus;
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
-  const bad = f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
+  const bad = SCAM.test(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice"
+    : f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
     : ["job", "admission", "scholarship"].includes(it.kind) && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
     : it.kind === "admit" && isoOk(f.exam_date) && daysFrom(f.exam_date) < 0 ? "exam is over"
@@ -291,6 +294,7 @@ async function facts(it: any) {
   const src = sourceText(it).toLowerCase(), bare = (u: string) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
   for (const k of ["apply_url", "website", "download_url"]) { f[k] = safe(f[k]); if (f[k] && !src.includes(bare(f[k]))) f[k] = ""; }
   if (!f.website) f.website = (it.detail.links || []).find((u: string) => !isPdf(u) && safe(u)) || "";
+  if ([f.website, f.apply_url, it.official_url, ...(it.detail.links || [])].some((u: string) => /(^|\.)appsc\.gov\.in$/.test(hostOf(String(u || ""))))) { f.org_short = "Arunachal Pradesh PSC"; f.org_full = "Arunachal Pradesh Public Service Commission"; f.state = "Arunachal Pradesh"; }
   if (!Array.isArray(f.breakup)) f.breakup = []; // the list does not add up to the total: give the post names and the total, not doubtful numbers
   const sum = f.breakup.reduce((n: number, x: any) => n + (Number(x.count) || 0), 0);
   if (Number(f.vacancies) > 0 && sum > 0 && sum !== Number(f.vacancies)) { f.posts = f.breakup.map((x: any) => x.post); f.breakup = []; }
@@ -693,8 +697,26 @@ async function post(it: any, live: boolean) {
     details_json: { kind: it.kind, age: [f.age, f.age_as_on && "as on " + f.age_as_on].filter(Boolean).join(" "), fee: f.fee || "", title_hi: strip(a.hi.title).slice(0, 300), exam_date: isoOk(f.exam_date) || null, result_date: isoOk(f.result_date) || null, notice_no: f.notice_no || "", notice_date: isoOk(f.notice_date),
       article_html: buildArticle(tpl.slice(0, tpl.indexOf("</head>")), it), official_page: safe(f.website), notification_pdf: safe(it.official_url), found_via: it.url, auto_posted: true,
       ...(single ? { job_schema: { title: f.posts[0], locality: f.town, region: f.state, last_time: f.last_time || "", ...(Number(f.monthly_pay) > 0 ? { monthly_pay: Number(f.monthly_pay) } : {}) } } : {}) } };
+  if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
+  sameYears(row);
   const { data, error } = await db.from("updates").insert(row).select("id").single(); if (error) throw new Error("post: " + error.message);
   return { status: live ? "posted" : "preview", posted_id: data.id, posted_on: today(), notes: null };
+}
+
+// The year must be the same in all three titles, and each title only in its own letters
+// (a Korean letter once came into a Telugu title). When the years differ, most titles win, else the notice date.
+export function sameYears(row: any) {
+  const d = row.details_json, yrs = (t: string) => String(t || "").match(/\b20\d\d\b/g) || [];
+  const keep = (t: string, re: RegExp) => String(t || "").replace(/[^\u0000-\u024F\u2000-\u206F\u20B9\u00A0-\u00FF]/g, (c) => re.test(c) ? c : "").replace(/\s{2,}/g, " ").trim();
+  row.title_te = keep(row.title_te, /[\u0C00-\u0C7F]/); d.title_hi = keep(d.title_hi, /[\u0900-\u097F]/);
+  const all = [row.title_en, row.title_te, d.title_hi], first = all.map((t) => yrs(t)[0]).filter(Boolean);
+  if (new Set(first).size < 2) return row;
+  const count: Record<string, number> = {}; for (const y of first) count[y] = (count[y] || 0) + 1;
+  const top = Object.entries(count).sort((a, b) => b[1] - a[1]);
+  const y = top[0][1] > 1 ? top[0][0] : String(d.notice_date || "").slice(0, 4) || top[0][0];
+  const fix = (t: string) => { const w = yrs(t)[0]; return w && w !== y ? String(t).replace(w, y) : t; };
+  row.title_en = fix(row.title_en); row.title_te = fix(row.title_te); d.title_hi = fix(d.title_hi);
+  return row;
 }
 
 // second guard against posting twice: most words of the titles are the same
@@ -871,7 +893,9 @@ export async function auditOne(test?: { id: number; swap: [string, string][] }) 
 
 if ((globalThis as any).Deno && db) (globalThis as any).Deno.serve(async (req: Request) => {
   try {
-    const tok = req.headers.get("x-cron-token") || ""; if (!tok || tok !== (await setting("cron_token")).trim()) return json({ error: "not allowed" }, 401);
+    const tok = req.headers.get("x-cron-token") || "";
+    if (!tok || tok.length < 32) return json({ error: "not allowed" }, 401);
+    const { data: ok } = await db.rpc("cron_token_ok", { t: tok }); if (ok !== true) return json({ error: "not allowed" }, 401);
     const until = Number((await setting("np_lock")) || 0); if (Date.now() < until) return json({ ok: true, log: ["another run is working"] });
     await save("np_lock", String(Date.now() + 145_000));
     try { return json({ ok: true, log: await run(await req.json().catch(() => ({}))) }); } finally { await save("np_lock", "0"); }
