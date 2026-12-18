@@ -1347,7 +1347,8 @@ function useLiveCategory(category, dropExpired){
 const fmtDate=d=>{const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return d;return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}`;};
 
 function LiveListPage({setPage,setSelectedJob,category,dropExpired,heading,empty,dateLabel,intro}){
-  const items = useLiveCategory(category, dropExpired);
+  const raw = useLiveCategory(category, dropExpired);
+  const items = category==="result" ? [...raw].sort((x,y)=>String(y.resultDate||"").localeCompare(String(x.resultDate||""))) : raw;
   const {lang}=useLang();
   const pick=o=>o[lang]||o.en;
   return(
