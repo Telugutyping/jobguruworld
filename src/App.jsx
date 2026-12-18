@@ -1863,7 +1863,7 @@ function Site(){
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
           {[["about",t("about")],["contact",t("contact")],["jobs","By State"],["jobs","By Category"],["jobs","10th Pass Jobs"],["jobs","12th Pass Jobs"],["jobs","Degree Jobs"],["jobs","Telangana Jobs"],["jobs","AP Jobs"]].filter(([pid,lbl])=>PREVIEW||pid!=="jobs").map(([pid,lbl],i)=>(
-            <button key={i} onClick={()=>setPage(pid)} style={{background:"none",border:"none",color:"#64748b",fontSize:10,cursor:"pointer",whiteSpace:"nowrap",padding:"2px 6px",borderRadius:3}}>{lbl}</button>
+            <button key={i} onClick={()=>pid==="about"?(window.location.href="/about"):setPage(pid)} style={{background:"none",border:"none",color:"#64748b",fontSize:10,cursor:"pointer",whiteSpace:"nowrap",padding:"2px 6px",borderRadius:3}}>{lbl}</button>
           ))}
         </div>
       </nav>
@@ -1887,7 +1887,7 @@ function Site(){
             {[[t("quickLinks"),[t("home"),t("allJobs"),t("admit"),t("results"),t("answer-keys"),t("current-affairs")],["home","jobs","admit","results","answer-keys","current-affairs"]],[t("learn"),[t("editorial"),t("mock-tests"),t("exam-calendar"),t("english"),t("scholarships"),t("job-mela")],["editorial","mock-tests","exam-calendar","english","scholarships","job-mela"]],[t("aboutCol"),[t("about"),t("contact"),t("premium"),t("ai-chat")],["about","contact","premium","ai-chat"]]].filter(([,,ids])=>ids.some(canSee)).map(([title,links,ids])=>(
               <div key={title} style={{minWidth:110}}>
                 <div style={{color:C.gold,fontWeight:800,fontSize:10,marginBottom:8,letterSpacing:"0.06em"}}>{title.toUpperCase()}</div>
-                {links.map((l,i)=>canSee(ids[i])&&<div key={l} onClick={()=>setPage(ids[i])} style={{color:"#64748b",fontSize:11,padding:"2px 0",cursor:"pointer"}}>{l}</div>)}
+                {links.map((l,i)=>canSee(ids[i])&&<div key={l} onClick={()=>ids[i]==="about"?(window.location.href="/about"):setPage(ids[i])} style={{color:"#64748b",fontSize:11,padding:"2px 0",cursor:"pointer"}}>{l}</div>)}
               </div>
             ))}
             {PREVIEW&&<div style={{minWidth:140}}>
@@ -1900,6 +1900,9 @@ function Site(){
           <div style={{borderTop:"1px solid rgba(255,255,255,0.08)",paddingTop:12,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}>
             <div style={{fontSize:10,color:"#475569"}}>© {new Date().getFullYear()} JobGuruWorld.com</div>
             <a href="/latest" style={{fontSize:12,color:"#cbd5e1"}}>Latest jobs list / తాజా ప్రకటనలు</a>
+          </div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:"6px 16px",marginTop:10}}>
+            {[["/about","About"],["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"]].map(([h,l])=><a key={h} href={h} style={{fontSize:12,color:"#cbd5e1"}}>{l}</a>)}
           </div>
         </div>
       </footer>

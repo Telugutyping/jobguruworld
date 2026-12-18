@@ -3,6 +3,7 @@
 //   /latest                           list of everything open now
 //   /sitemap.xml                      address list for search engines
 // The same article is shown to people and to search engines. Nothing is written to the database here.
+import { PAGES, FOOT } from './pages.js';
 const SITE = 'https://www.jobguruworld.com';
 const LANGS = ['en', 'te', 'hi'];
 const KIND = {
@@ -87,7 +88,7 @@ ${BAR_CSS}
       .replace(/(data-l="(\w+)" aria-pressed=")(true|false)"/g, (m, a, x) => `${a}${x === l}"`)
       .replace(/show\(saved===[^;]*;/, `show("${l}");`);
   }
-  return out.replace(/<\/body>/i, () => `<p class="jgend"><a href="/latest">More open jobs, hall tickets and admissions / మరిన్ని తాజా ప్రకటనలు</a></p>\n</body>`);
+  return out.replace(/<\/body>/i, () => `<p class="jgend"><a href="/latest">More open jobs, hall tickets and admissions / మరిన్ని తాజా ప్రకటనలు</a></p>\n<p class="jgend" style="font-weight:400;font-size:14px"><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a> · <a href="/terms">Terms</a></p>\n</body>`);
 }
 
 // Google's job format. Added only when the facts are complete and confirmed (details_json.job_schema),
@@ -110,7 +111,7 @@ export function jobPosting(r, part, closed) {
   return o;
 }
 
-const shell = (title, desc, url, body, robots = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}">${robots}${url ? `<link rel="canonical" href="${url}">` : ''}${BAR_CSS}<style>body{margin:0;font:400 17px/1.6 system-ui,"Noto Sans Telugu",sans-serif;color:#1c1c1c;background:#fff}main{max-width:760px;margin:0 auto;padding:20px}h1{font-size:28px;line-height:1.25}h2{font-size:21px;margin:32px 0 8px;color:#b3122e}ul{list-style:none;margin:0;padding:0}li{padding:14px 0;border-bottom:1px solid #e3e1dc}li a{color:#14336e;font-weight:700;text-decoration:none}li a:hover{text-decoration:underline}li span{display:block;color:#5b5f66;font-size:15px}li .d{color:#b3122e;font-weight:600}</style></head><body><nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a><a href="/latest">Latest</a></nav><main>${body}</main></body></html>`;
+const shell = (title, desc, url, body, robots = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}">${robots}${url ? `<link rel="canonical" href="${url}">` : ''}${BAR_CSS}<style>body{margin:0;font:400 17px/1.6 system-ui,"Noto Sans Telugu",sans-serif;color:#1c1c1c;background:#fff}main{max-width:760px;margin:0 auto;padding:20px}h1{font-size:28px;line-height:1.25}h2{font-size:21px;margin:32px 0 8px;color:#b3122e}ul{list-style:none;margin:0;padding:0}li{padding:14px 0;border-bottom:1px solid #e3e1dc}li a{color:#14336e;font-weight:700;text-decoration:none}li a:hover{text-decoration:underline}li span{display:block;color:#5b5f66;font-size:15px}li .d{color:#b3122e;font-weight:600}ul.pl li{padding:8px 0}.jgfoot{max-width:760px;margin:24px auto 0;padding:16px 20px 32px;border-top:1px solid #e3e1dc;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}.jgfoot a{color:#14336e}</style></head><body><nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a><a href="/latest">Latest</a></nav><main>${body}</main>${FOOT}</body></html>`;
 
 export function latestPage(list) {
   const open = list.filter(r => !isClosed(r));
@@ -136,6 +137,7 @@ export default async function handler(req, res) {
       return res.status(200).send(x);
     }
     if (p === 'latest') return html(200, latestPage(await rows(LIST)));
+    if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';
     const r = /^\d{1,9}$/.test(String(id || '')) ? (await rows(`select=*&id=eq.${id}`))[0] : null;
     let art = r?.details_json?.article_html || '';

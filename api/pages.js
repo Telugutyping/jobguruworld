@@ -1,0 +1,54 @@
+// Fixed pages that say who we are and how the site works: /about /privacy /disclaimer /terms
+// Plain, honest words only: no visitor counts, no claims we cannot show.
+export const PAGES = {
+  about: {
+    title: 'About JobGuruWorld',
+    desc: 'JobGuruWorld explains government job notifications, hall tickets, results and admissions in English, Hindi and Telugu, with official links.',
+    body: `<h1>About JobGuruWorld</h1>
+<p>JobGuruWorld is an independent website that explains government job notifications in simple English, Hindi and Telugu. Our main focus is Telangana and Andhra Pradesh, along with central government jobs such as UPSC, SSC, Railways and banks, and some jobs from other states.</p>
+<h2>What you find here</h2>
+<ul class="pl"><li>Job notifications with posts, eligibility, pay, last date and how to apply</li><li>Hall tickets, results and admission notices</li><li>How to Prepare guides with syllabus and exam pattern</li></ul>
+<h2>How we write each post</h2>
+<p>Every post is written from the official notification on the organisation's own website. We link to the official website and the official notification PDF, so you can check every detail yourself. We use AI tools to help write and check posts, and we correct mistakes as soon as we find them.</p>
+<h2>What we are not</h2>
+<p>JobGuruWorld is not a government website and is not linked to any government department or recruiting body. We do not take applications and we do not charge anything. The official notification is always the final word.</p>
+<p>Questions or a mistake to report? See <a href="/contact">Contact</a>.</p>
+<p lang="te">జాబ్‌గురువరల్డ్ ప్రభుత్వ ఉద్యోగ ప్రకటనలను తెలుగు, హిందీ, ఇంగ్లీష్‌లో సులభంగా వివరిస్తుంది. ప్రతి పోస్ట్ అధికారిక నోటిఫికేషన్ నుండే రాస్తాం. ఇది ప్రభుత్వ వెబ్‌సైట్ కాదు.</p>
+<p lang="hi">जॉबगुरुवर्ल्ड सरकारी नौकरी की सूचनाओं को हिंदी, तेलुगु और अंग्रेज़ी में आसान भाषा में समझाता है। हर पोस्ट आधिकारिक अधिसूचना से लिखी जाती है। यह सरकारी वेबसाइट नहीं है।</p>`,
+  },
+  privacy: {
+    title: 'Privacy Policy | JobGuruWorld',
+    desc: 'What JobGuruWorld collects when you visit and how it is used.',
+    body: `<h1>Privacy Policy</h1>
+<p>Last changed: 18 December 2026</p>
+<h2>What we collect</h2>
+<p>You do not need an account to use JobGuruWorld, and we have no sign-up or message forms. We do not ask for your name, phone number or email.</p>
+<ul class="pl"><li><strong>Language choice:</strong> your browser keeps the language you pick (English, Hindi or Telugu) so the site opens in it next time. It stays on your device.</li><li><strong>Hosting records:</strong> our hosting company (Vercel) keeps standard server records, such as the page asked for and the time, to run the site safely.</li><li><strong>Visitor counts:</strong> we may count page visits with a tool that does not use cookies and does not identify you.</li><li><strong>Google Search:</strong> we use Google Search Console to see how our pages appear in Google. It gives us totals, not details about you.</li></ul>
+<h2>Links to other websites</h2>
+<p>Our posts link to official government websites and to WhatsApp and Telegram for sharing. Those sites have their own privacy rules.</p>
+<h2>Ads</h2>
+<p>There are no ads on JobGuruWorld now. If we add them later, we will update this page first.</p>
+<h2>Children</h2>
+<p>The site is for job and exam information and does not knowingly collect any information from children.</p>
+<h2>Questions</h2>
+<p>See <a href="/contact">Contact</a>.</p>`,
+  },
+  disclaimer: {
+    title: 'Disclaimer | JobGuruWorld',
+    desc: 'JobGuruWorld is not a government website. Always confirm details in the official notification.',
+    body: `<h1>Disclaimer</h1>
+<ul class="pl"><li>JobGuruWorld is not a government website and is not connected to any government department, board or recruiting body.</li><li>We write each post from the official notification, but mistakes can happen and dates can change. Always read the official notification before you apply or pay any fee.</li><li>If our post and the official notification differ, the official notification is correct.</li><li>We do not take applications, conduct exams or give jobs, and we do not charge anything.</li><li>Links to official websites open sites that we do not control.</li></ul>
+<p>Found a mistake? Please tell us through <a href="/contact">Contact</a> and we will correct it.</p>
+<p lang="te">ఇది ప్రభుత్వ వెబ్‌సైట్ కాదు. దరఖాస్తు చేసే ముందు అధికారిక నోటిఫికేషన్ తప్పక చదవండి.</p>
+<p lang="hi">यह सरकारी वेबसाइट नहीं है। आवेदन करने से पहले आधिकारिक अधिसूचना ज़रूर पढ़ें।</p>`,
+  },
+  terms: {
+    title: 'Terms of Use | JobGuruWorld',
+    desc: 'The terms for using JobGuruWorld.',
+    body: `<h1>Terms of Use</h1>
+<p>Last changed: 18 December 2026</p>
+<ul class="pl"><li>JobGuruWorld is free to read. By using it, you agree to these terms.</li><li>Our posts are information only. Always check the official notification before you act on anything.</li><li>You may share links to our posts freely. Please do not copy whole posts to other websites without permission.</li><li>We may change, correct or remove posts at any time.</li><li>We are not responsible for any loss caused by relying on a post instead of the official notification.</li><li>We may update these terms. The date at the top shows the latest change.</li></ul>
+<p>See also our <a href="/privacy">Privacy Policy</a> and <a href="/disclaimer">Disclaimer</a>.</p>`,
+  },
+};
+export const FOOT = '<footer class="jgfoot"><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/terms">Terms</a></footer>';
