@@ -5,7 +5,7 @@
 // 4. WRITE   facts, then one short article each in English, Hindi and Telugu.
 // 5. CHECK   Gemini compares the article with the source; wrong words are corrected, then checked again.
 // 6. POST    setting np_mode: "live" posts, anything else saves an unlisted preview.
-// Secrets stay in Supabase (GEMINI_API_KEY in function secrets, the schedule password in Vault). Nothing secret is in this file.
+// Secrets stay in Supabase (GEMINI_API_KEY and the optional GROQ_API_KEY in function secrets, the schedule password in Vault). Nothing secret is in this file.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // deno-lint-ignore-file no-explicit-any
@@ -167,7 +167,24 @@ async function gemini(parts: any[], max = 8192): Promise<any> {
       return JSON.parse(out.replace(/^```(json)?\s*|\s*```$/g, ""));
     } catch (e) { last = model + " " + errText(e); }
   }
+  // Backup outside Google: Groq's free API, used only when every Gemini model failed, only for text (it can't read PDFs),
+  // and only once the owner has saved GROQ_API_KEY in Supabase's function secrets.
+  if (env("GROQ_API_KEY") && parts.every((p: any) => typeof p.text === "string")) {
+    try { return await groq(parts.map((p: any) => p.text).join("\n\n"), max); } catch (e) { last += " | groq " + errText(e); }
+  }
   throw new Error("Gemini: " + last);
+}
+export const GROQ_MODEL = "openai/gpt-oss-120b";
+async function groq(text: string, max: number): Promise<any> {
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + env("GROQ_API_KEY") }, signal: AbortSignal.timeout(80_000),
+    body: JSON.stringify({ model: GROQ_MODEL, temperature: 0.2, max_tokens: Math.min(max, 8192), messages: [{ role: "system", content: SYSTEM + " Answer with one JSON object only." }, { role: "user", content: text }] }),
+  });
+  const t = await r.text();
+  if (r.status !== 200) throw new Error(`HTTP ${r.status} ${t.slice(0, 160)}`);
+  const out = String(JSON.parse(t).choices?.[0]?.message?.content || "").replace(/^```(json)?\s*|\s*```$/g, "").trim();
+  const a = out.indexOf("{"), b = out.lastIndexOf("}");
+  return JSON.parse(a >= 0 && b > a ? out.slice(a, b + 1) : out);
 }
 const b64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 const num = (v: unknown) => { const m = String(v ?? "").match(/\d+/); return m ? Number(m[0]) : -1; };
