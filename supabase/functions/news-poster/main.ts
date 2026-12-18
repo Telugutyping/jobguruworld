@@ -681,6 +681,7 @@ const isDue = (s: string) => /last date|closing|deadline|exam date|చివర�
 const niceDate = (d: string) => d ? `${Number(d.slice(8))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : "";
 
 async function post(it: any, live: boolean) {
+  for (const l of ["te", "hi"]) if (it.detail?.art?.[l]) it.detail.art[l] = JSON.parse(cleanWords(JSON.stringify(it.detail.art[l])));
   const f = it.detail.facts, a = it.detail.art;
   if (it.official_url && live) { const { data } = await db.from("updates").select("id").neq("category", "preview").eq("details_json->>notification_pdf", it.official_url).limit(1); if (data?.length) return { status: "skipped", notes: "already on the site as " + data[0].id }; }
   const { data: t } = await db.from("updates").select("details_json").eq("id", 33).single();
@@ -808,7 +809,59 @@ async function run(body: any) {
     log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
     if (!up.status || up.status === "failed") break;
   }
+  // after posting, Gemini reads one posted article again and puts right what is false
+  if (!body.id && !body.kinds && Date.now() - t0 < 70_000) { try { const a = await auditOne(); if (a) log.push(a); } catch (e) { log.push("audit: " + errText(e).slice(0, 200)); } }
   return log;
+}
+
+// words that Gemini often gets wrong, put right in every article
+export const WORDS: Record<string, [string, string][]> = {
+  te: [["అధికారిక లంకెలు", "అధికారిక లింకులు"], ["లంకెలు", "లింకులు"], ["ఏషా వర్కర్", "ఆశా వర్కర్"], ["చుమార్", "సుమారు"]],
+  hi: [["मेरु सूची", "मेरिट सूची"], ["मेरु स्थान", "मेरिट स्थान"], ["केनमैन", "केनलमैन"]],
+};
+const DEV = "०१२३४५६७८९";
+export function cleanWords(html: string) {
+  let s = String(html || "");
+  for (const l of ["te", "hi"]) for (const [a, b] of WORDS[l]) s = s.split(a).join(b);
+  return s.replace(/[०-९]/g, (d) => String(DEV.indexOf(d))); // one kind of digits on the whole site
+}
+const esc = (t: string) => String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// puts the right words in the place of false ones in a live page; a change goes in only where the false words stand exactly once in that language
+export function fixHtml(html: string, list: any[], langOf: (i: number) => string) {
+  let s = html; const done: any[] = [], left: any[] = [];
+  for (const p of Array.isArray(list) ? list : []) {
+    const w = esc(strip(p?.wrong)), r = esc(strip(p?.right));
+    if (!w || w.length < 2 || w === r) continue;
+    const at: number[] = []; let k = -1; while ((k = s.indexOf(w, k + 1)) >= 0) at.push(k);
+    const mine = at.filter((i) => langOf(i) === p.lang);
+    if (!r || mine.length !== 1 || (/\d/.test(w) && !/\d/.test(r))) { left.push(p); continue; }
+    s = s.slice(0, mine[0]) + r + s.slice(mine[0] + w.length); done.push(p);
+  }
+  return { html: s, done, left };
+}
+export async function auditOne() {
+  const since = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  const { data } = await db.from("news_finder_items").select("*").eq("status", "posted").gte("posted_on", since).filter("detail->audit", "is", null).order("posted_on", { ascending: false }).order("id", { ascending: false }).limit(1);
+  const it = data?.[0]; if (!it?.posted_id) return "";
+  const { data: u } = await db.from("updates").select("details_json,category").eq("id", it.posted_id).single();
+  let html = cleanWords(u!.details_json.article_html || "");
+  // which language each part of the page is in
+  const marks = ["te", "en", "hi"].map((l) => [l, html.search(new RegExp(`<article\\b[^>]*\\bid="${l}"`))] as [string, number]).filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1]);
+  const langOf = (i: number) => (marks.filter((m) => m[1] <= i).pop() || ["en"])[0];
+  const parts = Object.fromEntries(marks.map((m, i) => [m[0], strip(html.slice(m[1], marks[i + 1]?.[1] ?? html.length))]));
+  const src = [String(it.detail.ref || "").slice(0, 30000), it.detail.notice ? "OFFICIAL NOTICE:\n" + String(it.detail.notice).slice(0, 30000) : "", "OFFICIAL LINKS:\n" + (it.detail.links || []).join("\n")].join("\n\n");
+  const v = await gemini([{ text: [
+    "You check an article that is already live on a website for students and job seekers. Compare it with the SOURCE, fact by fact, in each of its three languages.",
+    "Report only what is really false or missing: a wrong number of posts or seats, date, time, age, fee, pay, qualification, place, exam stage, name of the organisation or post; a sentence that says the opposite of the source; a misspelt word or a word that is no real word in Telugu or Hindi; text in the wrong language. Do not report style, word order, short forms, a fact said in other words, or a date written another way.",
+    `Return JSON {"wrong":[{"lang":"en|te|hi","wrong":"the exact false words as they stand in the article, a few words only","right":"the right words in the same language","why":""}],"missing":["an important fact of the source that the article does not give, in English"],"ok":true/false}. At most 12 items. Empty lists when all is right.`,
+    "SOURCE:\n" + src, ...["en", "te", "hi"].filter((l) => parts[l]).map((l) => `ARTICLE (${l}):\n` + parts[l].slice(0, 25000))].join("\n\n") }], 6000);
+  const { html: out, done, left } = fixHtml(html, v?.wrong || [], langOf);
+  const changed = out !== u!.details_json.article_html;
+  if (changed) { const { error } = await db.from("updates").update({ details_json: { ...u!.details_json, article_html: out } }).eq("id", it.posted_id); if (error) throw new Error(error.message); }
+  const audit = { at: new Date().toISOString(), fixed: done, left, missing: (v?.missing || []).slice(0, 8) };
+  await db.from("news_finder_items").update({ detail: { ...it.detail, audit } }).eq("id", it.id);
+  const report = JSON.parse((await setting("np_audit")) || "[]"); report.unshift({ post: it.posted_id, title: it.title_en || it.title, ...audit }); await save("np_audit", JSON.stringify(report.slice(0, 60)));
+  return `checked post ${it.posted_id}: ${done.length} put right, ${left.length + audit.missing.length} for the owner${changed ? "" : ""}`;
 }
 
 if ((globalThis as any).Deno && db) (globalThis as any).Deno.serve(async (req: Request) => {
