@@ -835,8 +835,8 @@ export function fixHtml(html: string, list: any[], langOf: (i: number) => string
     if (!w || w.length < 2 || w === r) continue;
     const at: number[] = []; let k = -1; while ((k = s.indexOf(w, k + 1)) >= 0) at.push(k);
     const mine = at.filter((i) => langOf(i) === p.lang);
-    if (!r || mine.length !== 1 || (/\d/.test(w) && !/\d/.test(r))) { left.push(p); continue; }
-    s = s.slice(0, mine[0]) + r + s.slice(mine[0] + w.length); done.push(p);
+    if (!r || !mine.length || mine.length > 4 || (/\d/.test(w) && !/\d/.test(r))) { left.push(p); continue; }
+    for (const i of mine.reverse()) s = s.slice(0, i) + r + s.slice(i + w.length); done.push(p);
   }
   return { html: s, done, left };
 }
