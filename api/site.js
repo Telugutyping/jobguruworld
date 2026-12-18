@@ -125,7 +125,7 @@ export function latestPage(list) {
 export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
   const open = list.filter(r => KIND[r.category] && !isClosed(r)); // drafts (category "preview") are never listed
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${['about', 'privacy', 'disclaimer', 'terms'].map(n => u(SITE + '/' + n)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS).map(l => u(SITE + pathOf(r.id, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'privacy', 'disclaimer', 'terms'].map(n => u(SITE + '/' + n)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS).map(l => u(SITE + pathOf(r.id, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
 }
 
 export default async function handler(req, res) {

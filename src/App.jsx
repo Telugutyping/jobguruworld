@@ -1768,9 +1768,14 @@ export default function App(){
   return <LangCtx.Provider value={{lang,setLang}}><Site/></LangCtx.Provider>;
 }
 
+// Each main tab has its own address, so it can be shared, bookmarked and found by Google
+const TAB_PATHS={jobs:"/jobs",admissions:"/admissions",admit:"/admit-cards",results:"/results",prepare:"/how-to-prepare"};
+const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};
+
 function Site(){
   const t=useT();
-  const [page,setPage]=useState("home");
+  const [page,setPage]=useState(pageFromPath);
+  useEffect(()=>{const back=()=>setPage(pageFromPath());window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
   const [selectedJob,setSelectedJob]=useState(JOBS[0]);
   const [mobileMenu,setMobileMenu]=useState(false);
 
@@ -1790,14 +1795,16 @@ function Site(){
       if(page==="job-detail"&&selectedJob?.id) u.searchParams.set("job",selectedJob.id);
       else u.searchParams.delete("job");
       u.searchParams.delete("preview");
-      window.history.replaceState(null,"",u.toString());
+      const path=TAB_PATHS[page]||"/";
+      if(page!=="job-detail"&&u.pathname!==path){u.pathname=path;window.history.pushState(null,"",u.toString());}
+      else window.history.replaceState(null,"",u.toString());
       // Tell search engines which address is the main one for this article
       const art=page==="job-detail"&&selectedJob?.id;
       let c=document.querySelector('link[rel="canonical"]');
       if(!c){c=document.createElement("link");c.rel="canonical";document.head.appendChild(c);}
-      c.href="https://www.jobguruworld.com/"+(art?(selectedJob.articleUrl?"te/":"")+"job/"+selectedJob.id:"");
+      c.href="https://www.jobguruworld.com"+(art?"/"+(selectedJob.articleUrl?"te/":"")+"job/"+selectedJob.id:(TAB_PATHS[page]||"/"));
       if(!window.__jgTitle) window.__jgTitle=document.title;
-      document.title=art?`${selectedJob.title} | JobGuruWorld`:window.__jgTitle;
+      document.title=art?`${selectedJob.title} | JobGuruWorld`:TAB_PATHS[page]?`${t(page)} | JobGuruWorld`:window.__jgTitle;
     }catch(e){}
   },[page,selectedJob]);
 
