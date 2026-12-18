@@ -1827,6 +1827,7 @@ function Site(){
     <div style={{fontFamily:"'Segoe UI',system-ui,sans-serif",background:C.bg,minHeight:"100vh",color:C.text}}>
       <style>{`
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+        @media (max-width:720px){.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex-basis:100%;flex-wrap:wrap;justify-content:center;gap:2px!important}.jgtabs button{font-size:12px!important;padding:6px 8px!important}.jglogo{flex:1}}
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
         *{box-sizing:border-box}
         ::-webkit-scrollbar{width:5px;height:5px}
@@ -1836,9 +1837,9 @@ function Site(){
 
       {/* NAVIGATION */}
       <nav style={{background:C.navy,borderBottom:`3px solid ${C.gold}`,position:"sticky",top:0,zIndex:100}}>
-        <div style={{maxWidth:1280,margin:"0 auto",padding:"0 12px",display:"flex",alignItems:"center",height:52,gap:6}}>
+        <div className="jgnavbar" style={{maxWidth:1280,margin:"0 auto",padding:"0 12px",display:"flex",alignItems:"center",height:52,gap:6}}>
           {/* LOGO */}
-          <div onClick={()=>setPage("home")} style={{display:"flex",alignItems:"center",gap:7,cursor:"pointer",marginRight:8,flexShrink:0}}>
+          <div className="jglogo" onClick={()=>setPage("home")} style={{display:"flex",alignItems:"center",gap:7,cursor:"pointer",marginRight:8,flexShrink:0}}>
             <div style={{width:32,height:32,background:C.gold,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}}>🎓</div>
             <div>
               <div style={{color:"#fff",fontWeight:900,fontSize:17,letterSpacing:"-0.04em",lineHeight:1}}>Job<span style={{color:C.gold}}>Guru</span></div>
@@ -1847,7 +1848,7 @@ function Site(){
           </div>
 
           {/* DESKTOP NAV */}
-          <div style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
+          <div className="jgtabs" style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
             {NAV_ITEMS.filter(n=>n.id!=="premium"&&canSee(n.id)).map(n=>(
               <button key={n.id} onClick={()=>setPage(n.id)} style={{background:page===n.id?"rgba(245,158,11,0.15)":"none",border:"none",cursor:"pointer",padding:"5px 8px",borderRadius:5,whiteSpace:"nowrap",color:page===n.id?C.gold:"#93c5fd",fontWeight:page===n.id?800:400,fontSize:11,display:"flex",alignItems:"center",gap:3,flexShrink:0}}>
                 <span style={{fontSize:12}}>{n.icon}</span>{t(n.id)}
