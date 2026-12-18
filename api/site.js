@@ -44,7 +44,8 @@ async function rows(query) {
 const LIST = 'select=id,category,title_en,title_te,organization,last_date,vacancies,created_at,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url&order=created_at.desc&limit=1000';
 
 const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-const cut = (s, n) => s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, '') + '…';
+// shorten at the last full sentence that fits; if none fits well, at a word, with …
+const cut = (s, n) => { if (s.length <= n) return s; const h = s.slice(0, n), e = Math.max(h.lastIndexOf('. '), h.lastIndexOf('। '), h.endsWith('.') ? n - 1 : -1); return e >= n * 0.4 ? h.slice(0, e + 1) : h.replace(/\s+\S*$/, '') + '…'; };
 
 const BAR_CSS = `<style>.jgbar{background:#0f172a;color:#fff;font:600 14px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:6px 2px}.jgbar a.home{font-weight:800;font-size:17px;margin-right:auto}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgclosed{max-width:720px;margin:12px auto 0;background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 14px;color:#8e1c1c;font:700 15px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif}.jgclosed a{color:#0b57d0}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
 
@@ -116,7 +117,7 @@ const shell = (title, desc, url, body, robots = '') => `<!doctype html><html lan
 export function latestPage(list) {
   const open = list.filter(r => !isClosed(r));
   const groups = Object.keys(KIND).map(k => [k, open.filter(r => r.category === k)]).filter(([, a]) => a.length);
-  const li = r => `<li><a href="${r.article_url ? '/te' : ''}/job/${r.id}">${esc(r.title_en)}</a>${r.title_te ? `<span lang="te"><a href="/te/job/${r.id}">${esc(r.title_te)}</a></span>` : ''}${r.last_date ? `<span class="d">Last date: ${esc(r.last_date)}</span>` : ''}</li>`;
+  const li = r => `<li><a href="${r.article_url ? '/te' : ''}/job/${r.id}">${esc(r.title_en)}</a>${r.title_te ? `<span lang="te"><a href="/te/job/${r.id}">${esc(r.title_te)}</a></span>` : ''}${r.title_hi && !r.article_url ? `<span lang="hi"><a href="/hi/job/${r.id}">${esc(r.title_hi)}</a></span>` : ''}${r.last_date ? `<span class="d">Last date: ${esc(r.last_date)}</span>` : ''}</li>`;
   return shell('Latest Government Jobs, Hall Tickets and Admissions | JobGuruWorld', 'Government jobs, hall tickets, admissions and preparation guides open now, in English, Telugu and Hindi, with last dates and official links.', SITE + '/latest',
     `<h1>Latest government jobs, hall tickets and admissions</h1>${groups.map(([k, a]) => `<h2 id="${k}">${KIND[k].name} / ${KIND[k].te}</h2><ul>${a.map(li).join('')}</ul>`).join('')}`);
 }
