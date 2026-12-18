@@ -687,7 +687,9 @@ const niceDate = (d: string) => d ? `${Number(d.slice(8))} ${["Jan", "Feb", "Mar
 async function post(it: any, live: boolean) {
   for (const l of ["te", "hi"]) if (it.detail?.art?.[l]) it.detail.art[l] = JSON.parse(cleanWords(JSON.stringify(it.detail.art[l])));
   const f = it.detail.facts, a = it.detail.art;
-  if (it.official_url && live) { const { data } = await db.from("updates").select("id").neq("category", "preview").eq("details_json->>notification_pdf", it.official_url).limit(1); if (data?.length) return { status: "skipped", notes: "already on the site as " + data[0].id }; }
+  if (it.official_url) { let q = db.from("updates").select("id").eq("details_json->>notification_pdf", it.official_url); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "already saved as " + data[0].id }; }
+  // the same notice can come from two addresses: a post with the same English title in the last 30 days is a repeat too
+  { const title = strip(a.en.title).slice(0, 300); let q = db.from("updates").select("id").ilike("title_en", title.replace(/[%_\\]/g, (c) => "\\" + c)).gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (title && data?.length) return { status: "skipped", notes: "same title already saved as " + data[0].id }; }
   const { data: t } = await db.from("updates").select("details_json").eq("id", 33).single();
   const tpl = t?.details_json?.article_html || ""; if (!tpl.includes("</head>")) throw new Error("design template is missing");
   const LABEL: Record<string, string> = { job: it.region === "telangana" ? "Telangana Govt" : it.region === "andhra" ? "AP Govt" : it.region === "other-state" ? "State Govt" : "Central Govt", admit: "Admit Cards", result: "Results", admission: "Admissions", scholarship: "Scholarships" };
