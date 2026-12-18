@@ -772,6 +772,7 @@ async function rebuild(id: number) {
   return ["rebuilt " + it.posted_id];
 }
 async function run(body: any) {
+  if (body.audittest) return [await auditOne(body.audittest)];
   if (body.rebuild) return await rebuild(Number(body.rebuild));
   if (body.relink) {
     const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.relink)).single(); if (!it?.posted_id || !it.detail?.facts) return ["nothing to change"]; trust(it.detail.hosts);
@@ -839,12 +840,15 @@ export function fixHtml(html: string, list: any[], langOf: (i: number) => string
   }
   return { html: s, done, left };
 }
-export async function auditOne() {
+export async function auditOne(test?: { id: number; swap: [string, string][] }) {
   const since = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
-  const { data } = await db.from("news_finder_items").select("*").eq("status", "posted").gte("posted_on", since).filter("detail->audit", "is", null).order("posted_on", { ascending: false }).order("id", { ascending: false }).limit(1);
+  let q = db.from("news_finder_items").select("*").eq("status", "posted");
+  q = test ? q.eq("id", test.id) : q.gte("posted_on", since).filter("detail->audit", "is", null).order("posted_on", { ascending: false }).order("id", { ascending: false });
+  const { data } = await q.limit(1);
   const it = data?.[0]; if (!it?.posted_id) return "";
   const { data: u } = await db.from("updates").select("details_json,category").eq("id", it.posted_id).single();
   let html = cleanWords(u!.details_json.article_html || "");
+  for (const [a, b] of test?.swap || []) html = html.split(a).join(b); // a test with a planted mistake: nothing is saved
   // which language each part of the page is in
   const marks = ["te", "en", "hi"].map((l) => [l, html.search(new RegExp(`<article\\b[^>]*\\bid="${l}"`))] as [string, number]).filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1]);
   const langOf = (i: number) => (marks.filter((m) => m[1] <= i).pop() || ["en"])[0];
@@ -856,6 +860,7 @@ export async function auditOne() {
     `Return JSON {"wrong":[{"lang":"en|te|hi","wrong":"the exact false words as they stand in the article, a few words only","right":"the right words in the same language","why":""}],"missing":["an important fact of the source that the article does not give, in English"],"ok":true/false}. At most 12 items. Empty lists when all is right.`,
     "SOURCE:\n" + src, ...["en", "te", "hi"].filter((l) => parts[l]).map((l) => `ARTICLE (${l}):\n` + parts[l].slice(0, 25000))].join("\n\n") }], 6000);
   const { html: out, done, left } = fixHtml(html, v?.wrong || [], langOf);
+  if (test) return JSON.stringify({ sizes: Object.fromEntries(Object.entries(parts).map(([k, x]) => [k, (x as string).length])), v, done: done.length });
   const changed = out !== u!.details_json.article_html;
   if (changed) { const { error } = await db.from("updates").update({ details_json: { ...u!.details_json, article_html: out } }).eq("id", it.posted_id); if (error) throw new Error(error.message); }
   const audit = { at: new Date().toISOString(), fixed: done, left, missing: (v?.missing || []).slice(0, 8) };
