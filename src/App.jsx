@@ -1827,7 +1827,7 @@ function Site(){
     <div style={{fontFamily:"'Segoe UI',system-ui,sans-serif",background:C.bg,minHeight:"100vh",color:C.text}}>
       <style>{`
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-        @media (max-width:720px){.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex-basis:100%;flex-wrap:wrap;justify-content:center;gap:2px!important}.jgtabs button{font-size:12px!important;padding:6px 8px!important}.jglogo{flex:1}}
+        @media (max-width:720px){.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:wrap!important;justify-content:center;gap:2px!important}.jgtabs button{font-size:12px!important;padding:6px 8px!important}.jglogo{flex:1}}
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
         *{box-sizing:border-box}
         ::-webkit-scrollbar{width:5px;height:5px}
