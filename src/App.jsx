@@ -1723,32 +1723,10 @@ function AboutPage(){
 function ContactPage(){
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"28px 16px"}}>
-      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:20}}>📞 Contact Us</h1>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
-        <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:20}}>
-          <div style={{fontSize:15,fontWeight:800,color:C.navy,marginBottom:14}}>📬 Get in Touch</div>
-          {[["Email","support@jobguruworld.com","📧"],["WhatsApp","Join our channel","📱"],["Telegram","@JobGuruWorld","✈️"],["YouTube","JobGuruWorld","▶️"],["Twitter/X","@JobGuruWorld","🐦"]].map(([l,v,ic])=>(
-            <div key={l} style={{display:"flex",gap:10,padding:"9px 0",borderBottom:`1px solid ${C.border}`,fontSize:13}}>
-              <span style={{fontSize:20}}>{ic}</span>
-              <div><div style={{fontWeight:700,color:C.navy}}>{l}</div><div style={{color:C.blue}}>{v}</div></div>
-            </div>
-          ))}
-        </div>
-        <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:20}}>
-          <div style={{fontSize:15,fontWeight:800,color:C.navy,marginBottom:14}}>✉️ Send a Message</div>
-          {[["Your Name","Enter your full name"],["Email or Phone","Enter email or phone number"]].map(([l,ph])=>(
-            <div key={l} style={{marginBottom:10}}>
-              <label style={{fontSize:11,color:C.muted,fontWeight:700,display:"block",marginBottom:3}}>{l}</label>
-              <input placeholder={ph} style={{width:"100%",padding:"9px 11px",border:`1px solid ${C.border}`,borderRadius:6,fontSize:13,outline:"none",boxSizing:"border-box"}}/>
-            </div>
-          ))}
-          <div style={{marginBottom:12}}>
-            <label style={{fontSize:11,color:C.muted,fontWeight:700,display:"block",marginBottom:3}}>Message</label>
-            <textarea placeholder="Your question, suggestion or feedback..." rows={3} style={{width:"100%",padding:"9px 11px",border:`1px solid ${C.border}`,borderRadius:6,fontSize:13,outline:"none",resize:"vertical",boxSizing:"border-box"}}/>
-          </div>
-          <button style={{background:C.gold,color:"#fff",border:"none",borderRadius:7,padding:"10px 20px",fontSize:13,fontWeight:800,cursor:"pointer"}}>Send Message →</button>
-        </div>
-      </div>
+      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:14}}>📞 Contact</h1>
+      <p style={{fontSize:14,color:C.text,marginBottom:10}}>Found a mistake in a post, or have a question? Please email us:</p>
+      <p style={{fontSize:16,fontWeight:800}}><a href="mailto:pdmlhw@gmail.com" style={{color:C.blue}}>pdmlhw@gmail.com</a></p>
+      <p style={{fontSize:13,color:C.muted,marginTop:10}}>We cannot help with your application, hall ticket or result. Please contact the organisation that runs the exam, through its official website.</p>
     </div>
   );
 }
@@ -1872,7 +1850,7 @@ function Site(){
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
           {[["about",t("about")],["contact",t("contact")],["jobs","By State"],["jobs","By Category"],["jobs","10th Pass Jobs"],["jobs","12th Pass Jobs"],["jobs","Degree Jobs"],["jobs","Telangana Jobs"],["jobs","AP Jobs"]].filter(([pid,lbl])=>PREVIEW||pid!=="jobs").map(([pid,lbl],i)=>(
-            <button key={i} onClick={()=>pid==="about"?(window.location.href="/about"):setPage(pid)} style={{background:"none",border:"none",color:"#64748b",fontSize:10,cursor:"pointer",whiteSpace:"nowrap",padding:"2px 6px",borderRadius:3}}>{lbl}</button>
+            <button key={i} onClick={()=>pid==="about"||pid==="contact"?(window.location.href="/"+pid):setPage(pid)} style={{background:"none",border:"none",color:"#64748b",fontSize:10,cursor:"pointer",whiteSpace:"nowrap",padding:"2px 6px",borderRadius:3}}>{lbl}</button>
           ))}
         </div>
       </nav>
@@ -1895,7 +1873,7 @@ function Site(){
             {[[t("quickLinks"),[t("home"),t("allJobs"),t("admit"),t("results"),t("answer-keys"),t("current-affairs")],["home","jobs","admit","results","answer-keys","current-affairs"]],[t("learn"),[t("editorial"),t("mock-tests"),t("exam-calendar"),t("english"),t("scholarships"),t("job-mela")],["editorial","mock-tests","exam-calendar","english","scholarships","job-mela"]],[t("aboutCol"),[t("about"),t("contact"),t("premium"),t("ai-chat")],["about","contact","premium","ai-chat"]]].filter(([,,ids])=>ids.some(canSee)).map(([title,links,ids])=>(
               <div key={title} style={{minWidth:110}}>
                 <div style={{color:C.gold,fontWeight:800,fontSize:10,marginBottom:8,letterSpacing:"0.06em"}}>{title.toUpperCase()}</div>
-                {links.map((l,i)=>canSee(ids[i])&&<div key={l} onClick={()=>ids[i]==="about"?(window.location.href="/about"):setPage(ids[i])} style={{color:"#64748b",fontSize:11,padding:"2px 0",cursor:"pointer"}}>{l}</div>)}
+                {links.map((l,i)=>canSee(ids[i])&&<div key={l} onClick={()=>ids[i]==="about"||ids[i]==="contact"?(window.location.href="/"+ids[i]):setPage(ids[i])} style={{color:"#64748b",fontSize:11,padding:"2px 0",cursor:"pointer"}}>{l}</div>)}
               </div>
             ))}
             {PREVIEW&&<div style={{minWidth:140}}>
@@ -1910,7 +1888,7 @@ function Site(){
             <a href="/latest" style={{fontSize:12,color:"#cbd5e1"}}>Latest jobs list / తాజా ప్రకటనలు</a>
           </div>
           <div style={{display:"flex",flexWrap:"wrap",gap:"6px 16px",marginTop:10}}>
-            {[["/about","About"],["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"]].map(([h,l])=><a key={h} href={h} style={{fontSize:12,color:"#cbd5e1"}}>{l}</a>)}
+            {[["/about","About"],["/contact","Contact"],["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"]].map(([h,l])=><a key={h} href={h} style={{fontSize:12,color:"#cbd5e1"}}>{l}</a>)}
           </div>
         </div>
       </footer>

@@ -1,4 +1,4 @@
-// Fixed pages that say who we are and how the site works: /about /privacy /disclaimer /terms
+// Fixed pages that say who we are and how the site works: /about /privacy /disclaimer /terms /contact
 // Plain, honest words only: no visitor counts, no claims we cannot show.
 export const PAGES = {
   about: {
@@ -22,7 +22,7 @@ export const PAGES = {
     body: `<h1>Privacy Policy</h1>
 <p>Last changed: 18 December 2026</p>
 <h2>What we collect</h2>
-<p>You do not need an account to use JobGuruWorld, and we have no sign-up or message forms. We do not ask for your name, phone number or email.</p>
+<p>You do not need an account to use JobGuruWorld, and we have no sign-up or message forms. We do not ask for your name, phone number or email. If you email us, we use your email only to reply to you.</p>
 <ul class="pl"><li><strong>Language choice:</strong> your browser keeps the language you pick (English, Hindi or Telugu) so the site opens in it next time. It stays on your device.</li><li><strong>Hosting records:</strong> our hosting company (Vercel) keeps standard server records, such as the page asked for and the time, to run the site safely.</li><li><strong>Visitor counts:</strong> we may count page visits with a tool that does not use cookies and does not identify you.</li><li><strong>Google Search:</strong> we use Google Search Console to see how our pages appear in Google. It gives us totals, not details about you.</li></ul>
 <h2>Links to other websites</h2>
 <p>Our posts link to official government websites and to WhatsApp and Telegram for sharing. Those sites have their own privacy rules.</p>
@@ -49,6 +49,16 @@ export const PAGES = {
 <p>Last changed: 18 December 2026</p>
 <ul class="pl"><li>JobGuruWorld is free to read. By using it, you agree to these terms.</li><li>Our posts are information only. Always check the official notification before you act on anything.</li><li>You may share links to our posts freely. Please do not copy whole posts to other websites without permission.</li><li>We may change, correct or remove posts at any time.</li><li>We are not responsible for any loss caused by relying on a post instead of the official notification.</li><li>We may update these terms. The date at the top shows the latest change.</li></ul>
 <p>See also our <a href="/privacy">Privacy Policy</a> and <a href="/disclaimer">Disclaimer</a>.</p>`,
+  },
+  contact: {
+    title: 'Contact | JobGuruWorld',
+    desc: 'How to reach JobGuruWorld: email us about a mistake in a post or any question about the site.',
+    body: `<h1>Contact</h1>
+<p>Found a mistake in a post, or have a question about the site? Please email us:</p>
+<p><strong><a href="mailto:pdmlhw@gmail.com">pdmlhw@gmail.com</a></strong></p>
+<ul class="pl"><li>To report a mistake, please send the link of the post and what is wrong.</li><li>We read every email and correct mistakes as soon as we can.</li><li>We cannot help with your application, hall ticket or result. For those, please contact the organisation that runs the exam, through its official website.</li><li>JobGuruWorld never asks for money or your personal documents. If anyone does so in our name, please ignore them.</li></ul>
+<p lang="te">పోస్ట్‌లో తప్పు ఉంటే లేదా ఏదైనా ప్రశ్న ఉంటే ఈ ఈమెయిల్‌కు రాయండి: <a href="mailto:pdmlhw@gmail.com">pdmlhw@gmail.com</a></p>
+<p lang="hi">किसी पोस्ट में गलती हो या कोई सवाल हो, तो इस ईमेल पर लिखें: <a href="mailto:pdmlhw@gmail.com">pdmlhw@gmail.com</a></p>`,
   },
 };
 export const FOOT = '<footer class="jgfoot"><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/terms">Terms</a></footer>';

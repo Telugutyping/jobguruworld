@@ -17,7 +17,7 @@
       "destination": "/api/site?p=sitemap"
     },
     {
-      "source": "/:name(about|privacy|disclaimer|terms)",
+      "source": "/:name(about|privacy|disclaimer|terms|contact)",
       "destination": "/api/site?p=page&name=:name"
     }
   ],
