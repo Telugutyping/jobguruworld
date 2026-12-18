@@ -727,7 +727,7 @@ export function jobGroups(done: any[]) {
 // the biggest notices first; one that closes within a week comes earlier, one that closes tomorrow is too late
 export function biggest(list: any[]) {
   const left = (x: any) => x.last_date ? daysFrom(x.last_date) : 15;
-  return list.filter((x) => left(x) >= 2).sort((a, b) => ((b.vacancies || 1) * (left(b) <= 7 ? 3 : 1)) - ((a.vacancies || 1) * (left(a) <= 7 ? 3 : 1)));
+  return list.filter((x) => left(x) >= 2 && !(x.vacancies >= 1 && x.vacancies <= 2)).sort((a, b) => ((b.vacancies || 1) * (left(b) <= 7 ? 3 : 1)) - ((a.vacancies || 1) * (left(a) <= 7 ? 3 : 1)));
 }
 export async function nextItem(kinds: string[]) {
   const { data: busy } = await db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).order("id").limit(1);
