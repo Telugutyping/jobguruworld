@@ -121,7 +121,6 @@ const T = {
     "exam-calendar":"Exam Calendar", english:"English Practice", scholarships:"Scholarships", prepare:"How to Prepare",
     "job-mela":"Job Mela", "ai-chat":"AI Guru", premium:"Premium",
     about:"About Us", contact:"Contact",
-    tagline:"Your Personal Job Mentor",
     heroSub:"Verified government job notifications, explained in English, Hindi and Telugu",
     searchPh:"🔍  Search job, exam, organisation... e.g. UPSC, Railway, Bank",
     searchBtn:"Search", eduFilter:"Filter by Education:",
@@ -141,7 +140,6 @@ const T = {
     "exam-calendar":"परीक्षा कैलेंडर", english:"अंग्रेज़ी अभ्यास", scholarships:"छात्रवृत्ति", prepare:"कैसे तैयारी करें",
     "job-mela":"रोज़गार मेला", "ai-chat":"AI गुरु", premium:"प्रीमियम",
     about:"हमारे बारे में", contact:"संपर्क",
-    tagline:"आपका अपना जॉब मेंटर",
     heroSub:"सत्यापित सरकारी नौकरी अधिसूचनाएं, हिंदी, अंग्रेज़ी और तेलुगु में आसान भाषा में",
     searchPh:"🔍  नौकरी, परीक्षा या संस्था खोजें... जैसे UPSC, Railway, Bank",
     searchBtn:"खोजें", eduFilter:"शिक्षा के अनुसार:",
@@ -164,7 +162,6 @@ const T = {
     "exam-calendar":"పరీక్షల క్యాలెండర్", english:"ఇంగ్లిష్ ప్రాక్టీస్", scholarships:"స్కాలర్‌షిప్‌లు", prepare:"ఎలా ప్రిపేర్ అవ్వాలి?",
     "job-mela":"జాబ్ మేళా", "ai-chat":"AI గురు", premium:"ప్రీమియం",
     about:"మా గురించి", contact:"సంప్రదించండి",
-    tagline:"మీ వ్యక్తిగత ఉద్యోగ మార్గదర్శి",
     heroSub:"ధృవీకరించిన ప్రభుత్వ ఉద్యోగ ప్రకటనలు, తెలుగు, ఇంగ్లిష్, హిందీలో సులభంగా",
     searchPh:"🔍  ఉద్యోగం, పరీక్ష, సంస్థ వెతకండి... ఉదా. UPSC, Railway, Bank",
     searchBtn:"వెతకండి", eduFilter:"విద్యార్హత ప్రకారం:",
@@ -1174,7 +1171,6 @@ function HomePage({setPage,setSelectedJob}){
           🇮🇳 ALL INDIA · 500+ SOURCES · 26 FEATURES · UPDATED DAILY 7 AM
         </div>}
         <h1 style={{color:"#fff",fontSize:36,margin:"0 0 5px",fontWeight:900,letterSpacing:"-0.03em",lineHeight:1.15}}>Job<span style={{color:C.gold}}>Guru</span>World.com</h1>
-        <p style={{color:"#93c5fd",fontSize:16,margin:"0 0 4px",fontWeight:700}}>{t("tagline")}</p>
         <p style={{color:"#64748b",fontSize:13,margin:"0 0 24px",maxWidth:600,marginLeft:"auto",marginRight:"auto"}}>{t("heroSub")}</p>
 
         <div style={{maxWidth:620,margin:"0 auto 14px",display:"flex",gap:8}}>
@@ -1894,7 +1890,6 @@ function Site(){
                 <div style={{width:28,height:28,background:C.gold,borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>🎓</div>
                 <span style={{color:"#fff",fontWeight:900,fontSize:16}}>Job<span style={{color:C.gold}}>Guru</span>World.com</span>
               </div>
-              <div style={{color:"#64748b",fontSize:11,lineHeight:1.8}}>{t("tagline")}</div>
             </div>
             {[[t("quickLinks"),[t("home"),t("allJobs"),t("admit"),t("results"),t("answer-keys"),t("current-affairs")],["home","jobs","admit","results","answer-keys","current-affairs"]],[t("learn"),[t("editorial"),t("mock-tests"),t("exam-calendar"),t("english"),t("scholarships"),t("job-mela")],["editorial","mock-tests","exam-calendar","english","scholarships","job-mela"]],[t("aboutCol"),[t("about"),t("contact"),t("premium"),t("ai-chat")],["about","contact","premium","ai-chat"]]].filter(([,,ids])=>ids.some(canSee)).map(([title,links,ids])=>(
               <div key={title} style={{minWidth:110}}>
