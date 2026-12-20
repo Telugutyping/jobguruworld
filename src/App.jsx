@@ -1100,6 +1100,13 @@ const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualifi
 const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,...rest}=r;
   return {...rest, partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state}}; };
 
+// The last list is kept on the visitor's phone, so the next visit shows it at once while fresh data loads.
+const CACHE_KEY=c=>'jg_list_v1_'+c;
+const readCache=c=>{try{const x=JSON.parse(localStorage.getItem(CACHE_KEY(c))||'null');return Array.isArray(x)?x:null;}catch(e){return null;}};
+const fetchList=c=>supabase.from('updates').select(LIST_COLS).eq('category',c).order('created_at',{ascending:false})
+  .then(({data})=>{if(data){try{localStorage.setItem(CACHE_KEY(c),JSON.stringify(data));}catch(e){}}return data;});
+const LOADING={en:"⏳ Loading…",hi:"⏳ लोड हो रहा है…",te:"⏳ లోడ్ అవుతోంది…"};
+
 const mapJob = db => ({
           partial: !!db.partial,
           id: db.id,
@@ -1150,14 +1157,10 @@ const isExpired = lastDate => {
 };
 
 function useLiveJobs(){
-  const [liveJobs, setLiveJobs] = useState(JOBS);
+  const [liveJobs, setLiveJobs] = useState(()=>{const c=readCache('job');return c&&c.length?[...c.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)),...JOBS]:JOBS;});
   useEffect(() => {
     async function fetchLiveJobs() {
-      const { data } = await supabase
-        .from('updates')
-        .select(LIST_COLS)
-        .eq('category', 'job')
-        .order('created_at', { ascending: false });
+      const data = await fetchList('job');
 
       if (data && data.length > 0) {
         const formattedJobs = data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate));
@@ -1314,16 +1317,12 @@ function AllJobsPage({setPage,setSelectedJob}){
 }
 
 function useLiveAdmitCards(){
-  const [items, setItems] = useState([]);
+  const keep = data => data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)&&!isExpired(j.examDate));
+  const [items, setItems] = useState(()=>{const c=readCache('admit');return c?keep(c):null;});
   useEffect(() => {
-    supabase
-      .from('updates')
-      .select(LIST_COLS)
-      .eq('category', 'admit')
-      .order('created_at', { ascending: false })
-      .then(({ data }) => {
+    fetchList('admit').then(data => {
         // A hall ticket is hidden the day after its download last date OR the day after its exam (it stays saved in the database).
-        if (data && data.length > 0) setItems(data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)&&!isExpired(j.examDate)));
+        setItems(data ? keep(data) : (x=>x||[]));
       });
   }, []);
   return items;
@@ -1337,9 +1336,10 @@ function AdmitCardsPage({setPage,setSelectedJob}){
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
       <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>{heading}</h1>
-      {items.length===0 && <p style={{fontSize:14,color:C.muted}}>{{en:"New hall tickets will appear here.",hi:"नए एडमिट कार्ड यहाँ दिखेंगे।",te:"కొత్త హాల్ టికెట్లు ఇక్కడ కనిపిస్తాయి."}[lang]||"New hall tickets will appear here."}</p>}
+      {items===null && <p style={{fontSize:14,color:C.muted}}>{LOADING[lang]||LOADING.en}</p>}
+      {items&&items.length===0 && <p style={{fontSize:14,color:C.muted}}>{{en:"New hall tickets will appear here.",hi:"नए एडमिट कार्ड यहाँ दिखेंगे।",te:"కొత్త హాల్ టికెట్లు ఇక్కడ కనిపిస్తాయి."}[lang]||"New hall tickets will appear here."}</p>}
       <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        {items.map(j=>(
+        {(items||[]).map(j=>(
           <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
             <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
             {j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {until}: {j.lastDate}</div>}
@@ -1351,15 +1351,11 @@ function AdmitCardsPage({setPage,setSelectedJob}){
 }
 
 function useLiveCategory(category, dropExpired){
-  const [items, setItems] = useState([]);
+  const keep = data => data.map(listRow).map(mapJob).filter(j=>!dropExpired||!isExpired(j.lastDate));
+  const [items, setItems] = useState(()=>{const c=readCache(category);return c?keep(c):null;});
   useEffect(() => {
-    supabase
-      .from('updates')
-      .select(LIST_COLS)
-      .eq('category', category)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => {
-        if (data && data.length > 0) setItems(data.map(listRow).map(mapJob).filter(j=>!dropExpired||!isExpired(j.lastDate)));
+    fetchList(category).then(data => {
+        setItems(data ? keep(data) : (x=>x||[]));
       });
   }, [category, dropExpired]);
   return items;
@@ -1369,16 +1365,17 @@ const fmtDate=d=>{const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)retu
 
 function LiveListPage({setPage,setSelectedJob,category,dropExpired,heading,empty,dateLabel,intro}){
   const raw = useLiveCategory(category, dropExpired);
-  const items = category==="result" ? [...raw].sort((x,y)=>String(y.resultDate||"").localeCompare(String(x.resultDate||""))) : raw;
+  const items = raw && category==="result" ? [...raw].sort((x,y)=>String(y.resultDate||"").localeCompare(String(x.resultDate||""))) : raw;
   const {lang}=useLang();
   const pick=o=>o[lang]||o.en;
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
       <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:intro?6:16}}>{pick(heading)}</h1>
       {intro && <p style={{fontSize:14,color:C.muted,marginBottom:16}}>{pick(intro)}</p>}
-      {items.length===0 && <p style={{fontSize:14,color:C.muted}}>{pick(empty)}</p>}
+      {items===null && <p style={{fontSize:14,color:C.muted}}>{LOADING[lang]||LOADING.en}</p>}
+      {items&&items.length===0 && <p style={{fontSize:14,color:C.muted}}>{pick(empty)}</p>}
       <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        {items.map(j=>(
+        {(items||[]).map(j=>(
           <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
             <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
             {category==="result"
@@ -1624,15 +1621,11 @@ function ScholarshipsPage({setPage,setSelectedJob}){
 }
 
 function useLiveAdmissions(){
-  const [items, setItems] = useState([]);
+  const keep = data => data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate));
+  const [items, setItems] = useState(()=>{const c=readCache('admission');return c?keep(c):null;});
   useEffect(() => {
-    supabase
-      .from('updates')
-      .select(LIST_COLS)
-      .eq('category', 'admission')
-      .order('created_at', { ascending: false })
-      .then(({ data }) => {
-        if (data && data.length > 0) setItems(data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)));
+    fetchList('admission').then(data => {
+        setItems(data ? keep(data) : (x=>x||[]));
       });
   }, []);
   return items;
@@ -1645,9 +1638,10 @@ function AdmissionsPage({setPage,setSelectedJob}){
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
       <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>{heading}</h1>
-      {items.length===0 && <p style={{fontSize:14,color:C.muted}}>{{en:"New admissions will appear here.",hi:"नए प्रवेश यहाँ दिखेंगे।",te:"కొత్త ప్రవేశాలు ఇక్కడ కనిపిస్తాయి."}[lang]||"New admissions will appear here."}</p>}
+      {items===null && <p style={{fontSize:14,color:C.muted}}>{LOADING[lang]||LOADING.en}</p>}
+      {items&&items.length===0 && <p style={{fontSize:14,color:C.muted}}>{{en:"New admissions will appear here.",hi:"नए प्रवेश यहाँ दिखेंगे।",te:"కొత్త ప్రవేశాలు ఇక్కడ కనిపిస్తాయి."}[lang]||"New admissions will appear here."}</p>}
       <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        {items.map(j=>(
+        {(items||[]).map(j=>(
           <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
             <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
             {j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {{en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"}[lang]||"Last date"}: {j.lastDate}</div>}
