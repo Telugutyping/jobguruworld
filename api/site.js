@@ -95,16 +95,22 @@ ${BAR_CSS}
 
 // Google's job format. Added only when the facts are complete and confirmed (details_json.job_schema),
 // the notice date is known and applications are still open. One post per notice, as Google asks.
+// Where a post has no confirmed facts block, a basic one is built from the post itself (title, organisation,
+// state, last date); nothing is guessed: the city is left out and the posting date is the notice date or the day it was posted.
+const REGION = { 'Telangana Govt': 'Telangana', 'AP Govt': 'Andhra Pradesh' };
+const regionOf = r => r.details_json?.state || REGION[r.sub_category] || (/\b(Telangana|Hyderabad|Warangal|Nizamabad|Vikarabad|Narayanpet)\b/.test(`${r.title_en} ${r.organization}`) ? 'Telangana' : /\b(Andhra|Vijayawada|APSRTC|APPSC|ANGRAU)\b/.test(`${r.title_en} ${r.organization}`) ? 'Andhra Pradesh' : '');
 export function jobPosting(r, part, closed) {
-  const d = r.details_json || {}, s = d.job_schema;
-  const end = iso(r.last_date), posted = iso(d.notice_date);
-  if (r.category !== 'job' || closed || !s || !s.title || !s.locality || !s.region || !end || !posted || !r.organization) return null;
+  const d = r.details_json || {}, end = iso(r.last_date);
+  const s = (d.job_schema && d.job_schema.title && d.job_schema.locality && d.job_schema.region) ? d.job_schema
+    : { title: r.title_en, region: (rg => rg === 'All India' ? '' : rg)(regionOf(r)), organization: r.organization };
+  const posted = iso(d.notice_date) || String(r.created_at || '').slice(0, 10);
+  if (r.category !== 'job' || closed || !s.title || !end || !/^\d{4}-\d\d-\d\d$/.test(posted) || !r.organization) return null;
   const o = {
     '@context': 'https://schema.org', '@type': 'JobPosting', title: s.title,
     description: part.replace(/<header[\s\S]*?<\/header>/, '').replace(/<(?!\/?(p|ul|ol|li|br|h2)\b)[^>]+>/gi, ' ').replace(/<(\w+)[^>]*>/g, '<$1>').replace(/\s+/g, ' ').trim(),
     datePosted: posted, validThrough: `${end}T${/^\d\d:\d\d$/.test(s.last_time || '') ? s.last_time : '23:59'}:00+05:30`,
     hiringOrganization: { '@type': 'Organization', name: s.organization || r.organization, ...(s.website ? { sameAs: s.website } : {}) },
-    jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: s.locality, addressRegion: s.region, ...(s.postal_code ? { postalCode: s.postal_code } : {}), addressCountry: 'IN' } },
+    jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', ...(s.locality ? { addressLocality: s.locality } : {}), ...(s.region ? { addressRegion: s.region } : {}), ...(s.postal_code ? { postalCode: s.postal_code } : {}), addressCountry: 'IN' } },
     directApply: false,
   };
   if (d.notice_no) o.identifier = { '@type': 'PropertyValue', name: r.organization, value: d.notice_no };

@@ -127,7 +127,7 @@ const T = {
     latest:"Latest Job Notifications",
     allJobsTitle:"📋 All Job Notifications", searchJobs:"Search jobs...",
     showing:n=>`Showing ${n} notifications · Updated today`,
-    posts:"posts", post:"post", seeNotice:"Posts: see notice", lastDay:"Last day today", noDate:"Last date: see notice", daysLeft:n=>`${n}d left`,
+    posts:"posts", post:"post", seeNotice:"Posts: see notice", qualNotice:"Qualification: see notice", lastDay:"Last day today", noDate:"Last date: see notice", daysLeft:n=>`${n}d left`,
     "Very Hard":"Very Hard", Hard:"Hard", Medium:"Medium", Easy:"Easy",
     back:"← All jobs", shareWa:"Share on WhatsApp", shareTg:"Share on Telegram",
     copy:"📋 Copy", copied:"✓ Copied",
@@ -146,7 +146,7 @@ const T = {
     latest:"नई नौकरी अधिसूचनाएं",
     allJobsTitle:"📋 सभी नौकरी अधिसूचनाएं", searchJobs:"नौकरी खोजें...",
     showing:n=>`${n} अधिसूचनाएं · आज अपडेट`,
-    posts:"पद", post:"पद", seeNotice:"पद: अधिसूचना देखें", lastDay:"आज अंतिम दिन", noDate:"अंतिम तिथि: अधिसूचना देखें", daysLeft:n=>`${n} दिन शेष`,
+    posts:"पद", post:"पद", seeNotice:"पद: अधिसूचना देखें", qualNotice:"योग्यता: अधिसूचना देखें", lastDay:"आज अंतिम दिन", noDate:"अंतिम तिथि: अधिसूचना देखें", daysLeft:n=>`${n} दिन शेष`,
     "Very Hard":"बहुत कठिन", Hard:"कठिन", Medium:"मध्यम", Easy:"आसान",
     back:"← सभी नौकरियां", shareWa:"WhatsApp पर शेयर करें", shareTg:"Telegram पर शेयर करें",
     copy:"📋 कॉपी", copied:"✓ कॉपी हो गया",
@@ -168,7 +168,7 @@ const T = {
     latest:"తాజా ఉద్యోగ నోటిఫికేషన్లు",
     allJobsTitle:"📋 అన్ని ఉద్యోగ నోటిఫికేషన్లు", searchJobs:"ఉద్యోగాలు వెతకండి...",
     showing:n=>`${n} నోటిఫికేషన్లు · ఈరోజు నవీకరించారు`,
-    posts:"పోస్టులు", post:"పోస్టు", seeNotice:"పోస్టులు: నోటిఫికేషన్ చూడండి", lastDay:"ఈరోజే చివరి రోజు", noDate:"చివరి తేదీ: నోటిఫికేషన్ చూడండి", daysLeft:n=>`ఇంకా ${n} రోజులు`,
+    posts:"పోస్టులు", post:"పోస్టు", seeNotice:"పోస్టులు: నోటిఫికేషన్ చూడండి", qualNotice:"అర్హత: నోటిఫికేషన్ చూడండి", lastDay:"ఈరోజే చివరి రోజు", noDate:"చివరి తేదీ: నోటిఫికేషన్ చూడండి", daysLeft:n=>`ఇంకా ${n} రోజులు`,
     "Very Hard":"చాలా కష్టం", Hard:"కష్టం", Medium:"మధ్యస్థం", Easy:"సులభం",
     back:"← అన్ని ఉద్యోగాలు", shareWa:"WhatsAppలో షేర్ చేయండి", shareTg:"Telegramలో షేర్",
     copy:"📋 కాపీ", copied:"✓ కాపీ అయింది",
@@ -265,7 +265,11 @@ function SCard({title,icon,accent,children,noPad}){
 ═══════════════════════════════════════════════════════ */
 // Card helpers: never show a made-up number or broken text
 const postsText=(job,t)=>job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?t("post"):t("posts")}`:t("seeNotice");
-const daysText=(job,t)=>job.daysLeft==null?t("noDate"):job.daysLeft===0?t("lastDay"):t("daysLeft",job.daysLeft);
+// Notices with no fixed last date show what the notice says instead of a date
+const NODATE_LABEL={"Rolling advert":{en:"Rolling advert",hi:"रोलिंग विज्ञापन",te:"రోలింగ్ ప్రకటన"},
+  "60 days from Employment News advert":{en:"60 days from Employment News advert",hi:"एम्प्लॉयमेंट न्यूज़ विज्ञापन से 60 दिन",te:"ఎంప్లాయ్‌మెంట్ న్యూస్ ప్రకటన నుంచి 60 రోజులు"},
+  "Not given in notice":{en:"Last date not given in notice",hi:"अधिसूचना में अंतिम तिथि नहीं दी गई",te:"నోటిఫికేషన్‌లో చివరి తేదీ లేదు"}};
+const daysText=(job,t,lang="en")=>job.daysLeft==null?(NODATE_LABEL[job.lastDate]?.[lang]||t("noDate")):job.daysLeft===0?t("lastDay"):t("daysLeft",job.daysLeft);
 const shortText=(v,n=80)=>{const x=String(v||"").replace(/\s+/g," ").trim();if(x.length<=n)return x;const c=x.slice(0,n);return c.slice(0,Math.max(c.lastIndexOf(" "),n-15)).replace(/[,;:(\-]+$/,"")+"…";};
 
 function JobCard({job,onClick,compact}){
@@ -288,12 +292,12 @@ function JobCard({job,onClick,compact}){
         <div style={{fontSize:compact?13:15,fontWeight:800,color:C.navy,marginBottom:2,lineHeight:1.3}}>{tt.main}</div>
         <div style={{fontSize:11,color:C.subtle,marginBottom:8}}>{tt.sub||"\u00a0"}</div>
         <div style={{display:"flex",gap:14,flexWrap:"wrap",marginBottom:8}}>
-          {[["📌",postsText(job,t)],["🎓",shortText(job.qual)],["💰",shortText(job.salary,compact?40:80)]].map(([ic,v])=>(
+          {[["📌",postsText(job,t)],["🎓",shortText(job.qual)||t("qualNotice")],["💰",shortText(job.salary,compact?40:80)]].map(([ic,v])=>(
             <div key={v}><div style={{fontSize:9,color:C.subtle}}>{ic}</div><div style={{fontSize:11,fontWeight:700,color:C.text}}>{v}</div></div>
           ))}
         </div>
         <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",gap:8}}>
-          <div style={{background:job.daysLeft==null?"#f1f5f9":urgBg(job.daysLeft),color:job.daysLeft==null?"#475569":urgColor(job.daysLeft),fontSize:11,fontWeight:800,padding:"3px 9px",borderRadius:5}}>{daysText(job,t)}</div>
+          <div style={{background:job.daysLeft==null?"#f1f5f9":urgBg(job.daysLeft),color:job.daysLeft==null?"#475569":urgColor(job.daysLeft),fontSize:11,fontWeight:800,padding:"3px 9px",borderRadius:5}}>{daysText(job,t,lang)}</div>
         </div>
       </div>
     </div>
@@ -698,12 +702,21 @@ function ArticleView({job,onBack}){
 function JobDetailPage({job,onBack}){
   // Long guides are kept as page files on the site (details_json.article_url) and loaded here
   const [html,setHtml]=useState(null);
+  const [full,setFull]=useState(null);
   useEffect(()=>{
-    setHtml(null);
+    setHtml(null); setFull(null);
+    if(job?.partial&&job.id&&!job.articleUrl){
+      supabase.from('updates').select('*').eq('id',job.id).maybeSingle().then(({data})=>{setFull(data?mapJob(data):{...job,partial:false});});
+      return;
+    }
     if(job?.articleUrl&&!job.articleHtml){
       fetch(job.articleUrl).then(r=>r.ok?r.text():null).then(t=>{if(t)setHtml(t);}).catch(()=>{});
     }
   },[job]);
+  if(job?.partial&&!job.articleUrl){
+    if(!full) return <div style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center",color:C.muted}}>⏳</div>;
+    return full.articleHtml?<ArticleView job={full} onBack={onBack}/>:<OldJobDetailPage job={full} onBack={onBack}/>;
+  }
   if(job?.articleHtml) return <ArticleView job={job} onBack={onBack}/>;
   if(job?.articleUrl) return html
     ? <ArticleView job={{...job,articleHtml:html}} onBack={onBack}/>
@@ -1080,7 +1093,15 @@ const stateOf = db => {
 // Full names for short codes that many readers don't know (shown on cards; the code stays searchable)
 const ORG_FULL={"CEPI":"Custodian of Enemy Property for India","DGCD & HG":"Fire Services, Civil Defence & Home Guards","DM&HO Annamayya":"Annamayya District Medical & Health Office","DMHO Nizamabad":"Nizamabad District Medical & Health Office","Dr.YSRHU":"Dr. YSR Horticultural University","ICG":"Indian Coast Guard","NESTS":"National Education Society for Tribal Students","PDUNIPPD":"National Institute for Persons with Physical Disabilities","PJTAU":"Prof. Jayashankar Telangana Agricultural University","ANGRAU":"Acharya N.G. Ranga Agricultural University","NIMS":"Nizam's Institute of Medical Sciences","RRC ER":"Railway Recruitment Cell, Eastern Railway","RTA Kamareddy":"Kamareddy Regional Transport Authority","TGPRB":"Telangana Police Recruitment Board","TSLPRB":"Telangana Police Recruitment Board","NTA":"National Testing Agency","KGBV/URS Telangana":"Telangana KGBV & Urban Residential Schools","TGCET":"Telangana Gurukulam Entrance Test","APSRTC":"AP State Road Transport Corporation","SSC NER":"SSC North Eastern Region","APPSC":"Andhra Pradesh PSC","DEO Vikarabad":"Vikarabad District Education Office"};
 
+// Lists load only the fields the cards need; the long article text is fetched when a card is opened.
+const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,'+
+  'title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,'+
+  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state';
+const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,...rest}=r;
+  return {...rest, partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state}}; };
+
 const mapJob = db => ({
+          partial: !!db.partial,
           id: db.id,
           category: db.category || "job",
           title: db.title_en,
@@ -1092,9 +1113,9 @@ const mapJob = db => ({
           state: stateOf(db),
           cat: db.sub_category || "Central Govt",
           type: "Govt",
-          edu: db.qualification || "Any Degree",
+          edu: db.qualification || "",
           posts: (n=>n>0?n:null)(parseInt(String(db.vacancies || "").replace(/,/g, ""))),
-          qual: db.qualification || "Any Degree",
+          qual: db.qualification || "",
           age: "18–44",
           salary: db.salary || "As per notification",
           lastDate: db.last_date || null,
@@ -1134,12 +1155,12 @@ function useLiveJobs(){
     async function fetchLiveJobs() {
       const { data } = await supabase
         .from('updates')
-        .select('*')
+        .select(LIST_COLS)
         .eq('category', 'job')
         .order('created_at', { ascending: false });
 
       if (data && data.length > 0) {
-        const formattedJobs = data.map(mapJob).filter(j=>!isExpired(j.lastDate));
+        const formattedJobs = data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate));
         setLiveJobs([...formattedJobs, ...JOBS]);
       }
     }
@@ -1297,12 +1318,12 @@ function useLiveAdmitCards(){
   useEffect(() => {
     supabase
       .from('updates')
-      .select('*')
+      .select(LIST_COLS)
       .eq('category', 'admit')
       .order('created_at', { ascending: false })
       .then(({ data }) => {
         // A hall ticket is hidden the day after its download last date OR the day after its exam (it stays saved in the database).
-        if (data && data.length > 0) setItems(data.map(mapJob).filter(j=>!isExpired(j.lastDate)&&!isExpired(j.examDate)));
+        if (data && data.length > 0) setItems(data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)&&!isExpired(j.examDate)));
       });
   }, []);
   return items;
@@ -1334,11 +1355,11 @@ function useLiveCategory(category, dropExpired){
   useEffect(() => {
     supabase
       .from('updates')
-      .select('*')
+      .select(LIST_COLS)
       .eq('category', category)
       .order('created_at', { ascending: false })
       .then(({ data }) => {
-        if (data && data.length > 0) setItems(data.map(mapJob).filter(j=>!dropExpired||!isExpired(j.lastDate)));
+        if (data && data.length > 0) setItems(data.map(listRow).map(mapJob).filter(j=>!dropExpired||!isExpired(j.lastDate)));
       });
   }, [category, dropExpired]);
   return items;
@@ -1607,11 +1628,11 @@ function useLiveAdmissions(){
   useEffect(() => {
     supabase
       .from('updates')
-      .select('*')
+      .select(LIST_COLS)
       .eq('category', 'admission')
       .order('created_at', { ascending: false })
       .then(({ data }) => {
-        if (data && data.length > 0) setItems(data.map(mapJob).filter(j=>!isExpired(j.lastDate)));
+        if (data && data.length > 0) setItems(data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)));
       });
   }, []);
   return items;
