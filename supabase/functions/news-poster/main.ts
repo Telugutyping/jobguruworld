@@ -339,22 +339,10 @@ const SECTIONS: Record<string, string> = {
 9 Documents: full list.
 10 Important dates: table with every known date, also the last date, correction dates and exam date.
 11 Key points: ONLY conditions that belong to none of the sections above, so never dates, age, fee, qualification, documents, exam marks, negative marking or selection stages (who cannot apply, bond, posting rules, one application per person)`,
-  admit: `1 Details: organisation, exam or event, posts, notice number, number of vacancies, mode (online, OMR, interview).
-2 Exam schedule: every date, shift, reporting time, paper and duration (table if more than one).
-3 Venues or exam cities (table if more than one).
-4 How to download: numbered steps, login details needed, where to get help.
-5 Details printed on the hall ticket that a candidate must check.
-6 What to carry: list of documents, photo, identity proof.
-7 Rules for the day: entry time, things not allowed, biometric or other checks.
-8 Exam pattern: subjects, marks, questions, negative marking (leave this section out when only the mode, the sessions and the duration are known).
-9 What next: the stage after this one, only if it is named`,
-  result: `1 Details: organisation, exam, posts, number of vacancies, notice number, stage of this result, exam date.
-2 Candidates selected, cut-off marks or category-wise numbers (table).
-3 How to check: numbered steps, login details needed.
-4 Details shown in the result or score card.
-5 What next: next stage, its dates, place, documents to keep ready.
-6 Important dates (table).
-7 Key points: ONLY conditions that belong to none of the sections above, so never dates, age, fee, qualification, documents, exam marks, negative marking or selection stages`,
+  admit: `1 Exam date and time: date, shift or session times, reporting time (table only if there are several dates or papers).
+2 How to download: at most 3 short numbered steps, and the login details needed`,
+  result: `1 Result details: stage of this result, and the number of candidates selected or qualified, if given (one short table only if a category-wise cut-off is given).
+2 How to check: at most 3 short numbered steps, and the login details needed; then the next stage in one sentence, if it is named`,
   admission: `1 Details: institution, course, year, medium, place, how long the course is.
 2 Courses, branches and seats (table with every row, category-wise seats).
 3 Who can apply: for each course its own point - qualification, marks, reserved-category marks, local or income conditions.
@@ -376,7 +364,22 @@ const SECTIONS: Record<string, string> = {
 8 Key points: ONLY conditions that belong to none of the sections above, so never dates, age, fee, qualification, documents, exam marks, negative marking or selection stages`,
 };
 const sectionsOf = (kind: string, part: number, parts: number) => { const a = SECTIONS[kind].split("\n"), n = Math.ceil(a.length / parts), cut = parts === 3 ? [0, 2, 6, a.length] : parts === 2 ? [0, n, a.length] : [0, a.length]; return a.slice(cut[part], cut[part + 1]).join("\n"); };
-const writePrompt = (it: any, lang: string, part: number, parts: number) => [
+// owner, 20 Dec 2026: hall tickets and results are short and sweet, with the direct link; only jobs, admissions and scholarships get the full detail
+const SHORT_KINDS = ["admit", "result"];
+const writePrompt = (it: any, lang: string, part: number, parts: number) => SHORT_KINDS.includes(it.kind) ? [
+  `Write a SHORT and sweet news post in ${LANG[lang]} about this ${it.kind === "admit" ? "hall ticket" : "result"}. The reader wants only the news and the direct link, not a long article.`,
+  "OWNER'S RULES FOR SHORT POSTS:",
+  "- Introduction: exactly 2 short paragraphs, 2 or 3 sentences each: who released what, for which exam or posts and how many vacancies; how to download or check it (which login details), and the next stage if it is named.",
+  "- Then only the 2 small sections listed below. Nothing else: no exam rules, no what to carry, no details printed on the hall ticket, no exam pattern, no marks, no syllabus, no selection process, no key points.",
+  "- No praise, no advice, no warnings, no sentence that gives no fact. If a fact is missing, leave it out; never write that it is not mentioned. Never add a fact from your own knowledge.",
+  "- Your own sentences: do not copy sentences of the source text. No website names except official ones.",
+  lang === "en" ? "" : `- Everything a reader reads must be in ${lang === "te" ? "Telugu" : "Hindi"} script. English letters only for abbreviations (IBPS, CBT, OMR), web addresses, and button names on the official website.`,
+  "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
+  "HTML inside sections: p, ol, li, table, tr, th, td, span only. <span class=\"b\">bold</span> for important words, <span class=\"hl\">for dates</span>. <ol class=\"steps\"> for steps. No links.",
+  `Sections, in this order, each with a short natural heading in the article's language (no number before the heading). Leave out a section only when there is no fact for it:\n${sectionsOf(it.kind, 0, 1)}`,
+  'Return JSON {"title":"page title: organisation, exam, hall ticket or result, year if given","h1":"headline in other words, at most 12 words","org_name":"full name","org_line":"notice number · date, only what is known","box":[["label","short value"]] (2 or 3 pairs, never an empty or unknown value: ' + (it.kind === "admit" ? "exam date, time, posts" : "exam, stage, candidates selected") + '),"deadline":"","pay_label":"","pay":"","pay_note":"","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[[section number from the list above,"heading","html"]],"links_title":"heading for the official links","link_apply":"words for the direct link (download hall ticket / check result), never an address","link_pdf":"words: official notice PDF","link_site":"words: official website"}',
+  "FACTS (figures here are already checked and win over the text):", JSON.stringify(it.detail.facts),
+  "SOURCE TEXT:", sourceText(it)].join("\n") : [
   `Write the article in ${LANG[lang]}. The reader must feel: now I know everything about this notice. Put in EVERY useful detail of the facts and of the source text below: each post, each qualification, each relaxation, each stage, each date, each step, each condition. Never shorten by leaving a detail out. Length follows the details: a big notice gives a long article.`,
   "OWNER'S WRITING RULES:",
   "- Full detail, straightforward, professional, easy to read. Explain each point in complete sentences or clear list points with a red label, not in two or three bare words.",
@@ -429,7 +432,7 @@ async function writeOne(it: any, l: string, extra = "") {
     for (let n = 0; n < 2; n++) {
       const a = await gemini([{ text: writePrompt(it, l, part, parts) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 20000);
       const t = oneScript({ intro: "", ...a, sections: ownSections(a.sections, numbers(part)) }, l);
-      why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part ? "" : lostRows(t, it.detail.facts) || lostAge(t, it.detail.facts));
+      why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part || SHORT_KINDS.includes(it.kind) ? "" : lostRows(t, it.detail.facts) || lostAge(t, it.detail.facts));
       if (!why && !t.sections.length) why = "no sections"; if (!why) return t;
     }
     throw new Error(`${l} article: ${why}`);
