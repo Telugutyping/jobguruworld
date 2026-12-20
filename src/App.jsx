@@ -1096,9 +1096,9 @@ const ORG_FULL={"CEPI":"Custodian of Enemy Property for India","DGCD & HG":"Fire
 // Lists load only the fields the cards need; the long article text is fetched when a card is opened.
 const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,'+
   'title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,'+
-  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state';
-const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,...rest}=r;
-  return {...rest, partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state}}; };
+  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,hide:details_json->>hide_from_lists';
+const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,hide,...rest}=r;
+  return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state}}; };
 
 // The last list is kept on the visitor's phone, so the next visit shows it at once while fresh data loads.
 const CACHE_KEY=c=>'jg_list_v1_'+c;
@@ -1109,6 +1109,7 @@ const LOADING={en:"⏳ Loading…",hi:"⏳ लोड हो रहा है…"
 
 const mapJob = db => ({
           partial: !!db.partial,
+          hidden: !!db.hidden,
           id: db.id,
           category: db.category || "job",
           title: db.title_en,
@@ -1157,13 +1158,13 @@ const isExpired = lastDate => {
 };
 
 function useLiveJobs(){
-  const [liveJobs, setLiveJobs] = useState(()=>{const c=readCache('job');return c&&c.length?[...c.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)),...JOBS]:JOBS;});
+  const [liveJobs, setLiveJobs] = useState(()=>{const c=readCache('job');return c&&c.length?[...c.map(listRow).map(mapJob).filter(j=>!j.hidden&&!isExpired(j.lastDate)),...JOBS]:JOBS;});
   useEffect(() => {
     async function fetchLiveJobs() {
       const data = await fetchList('job');
 
       if (data && data.length > 0) {
-        const formattedJobs = data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate));
+        const formattedJobs = data.map(listRow).map(mapJob).filter(j=>!j.hidden&&!isExpired(j.lastDate));
         setLiveJobs([...formattedJobs, ...JOBS]);
       }
     }

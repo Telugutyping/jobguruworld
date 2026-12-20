@@ -31,6 +31,8 @@ export function iso(d) {
 }
 const over = d => { const i = iso(d); return !!i && Date.parse(i + 'T23:59:59+05:30') < Date.now(); };
 // same rule as the site: closed after the last date, hall tickets also after the exam day
+// A post marked hide_from_lists keeps its page but is left out of /latest and the sitemap
+const shown = r => r.hide !== 'true';
 export const isClosed = r => over(r.last_date) || (r.category === 'admit' && over(r.exam_date ?? r.details_json?.exam_date));
 
 async function rows(query) {
@@ -41,7 +43,7 @@ async function rows(query) {
   if (!r.ok) throw new Error('database ' + r.status);
   return r.json();
 }
-const LIST = 'select=id,category,title_en,title_te,organization,last_date,vacancies,created_at,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url&order=created_at.desc&limit=1000';
+const LIST = 'select=id,category,title_en,title_te,organization,last_date,vacancies,created_at,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url,hide:details_json->>hide_from_lists&order=created_at.desc&limit=1000';
 
 const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 // shorten at the last full sentence that fits; if none fits well, at a word, with …
@@ -122,7 +124,7 @@ export function jobPosting(r, part, closed) {
 const shell = (title, desc, url, body, robots = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="${esc(desc)}">${robots}${url ? `<link rel="canonical" href="${url}">` : ''}${BAR_CSS}<style>body{margin:0;font:400 17px/1.6 system-ui,"Noto Sans Telugu",sans-serif;color:#1c1c1c;background:#fff}main{max-width:760px;margin:0 auto;padding:20px}h1{font-size:28px;line-height:1.25}h2{font-size:21px;margin:32px 0 8px;color:#b3122e}ul{list-style:none;margin:0;padding:0}li{padding:14px 0;border-bottom:1px solid #e3e1dc}li a{color:#14336e;font-weight:700;text-decoration:none}li a:hover{text-decoration:underline}li span{display:block;color:#5b5f66;font-size:15px}li .d{color:#b3122e;font-weight:600}ul.pl li{padding:8px 0}.jgfoot{max-width:760px;margin:24px auto 0;padding:16px 20px 32px;border-top:1px solid #e3e1dc;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}.jgfoot a{color:#14336e}</style></head><body><nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a>${MENU}</nav><main>${body}</main>${FOOT}</body></html>`;
 
 export function latestPage(list) {
-  const open = list.filter(r => !isClosed(r));
+  const open = list.filter(r => shown(r) && !isClosed(r));
   const groups = Object.keys(KIND).map(k => [k, open.filter(r => r.category === k)]).filter(([, a]) => a.length);
   const li = r => `<li><a href="${r.article_url ? '/te' : ''}/job/${r.id}">${esc(r.title_en)}</a>${r.title_te ? `<span lang="te"><a href="/te/job/${r.id}">${esc(r.title_te)}</a></span>` : ''}${r.title_hi && !r.article_url ? `<span lang="hi"><a href="/hi/job/${r.id}">${esc(r.title_hi)}</a></span>` : ''}${r.last_date ? `<span class="d">Last date: ${esc(r.last_date)}</span>` : ''}</li>`;
   return shell('Latest Government Jobs, Hall Tickets and Admissions | JobGuruWorld', 'Government jobs, hall tickets, admissions and preparation guides open now, in English, Telugu and Hindi, with last dates and official links.', SITE + '/latest',
@@ -131,7 +133,7 @@ export function latestPage(list) {
 
 export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
-  const open = list.filter(r => KIND[r.category] && !isClosed(r)); // drafts (category "preview") are never listed
+  const open = list.filter(r => KIND[r.category] && shown(r) && !isClosed(r)); // drafts (category "preview") are never listed
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms'].map(n => u(SITE + '/' + n)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS).map(l => u(SITE + pathOf(r.id, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
 }
 
