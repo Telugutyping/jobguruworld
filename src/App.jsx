@@ -1249,9 +1249,9 @@ function useLiveJobs(){
 // Front page: news first. A thin search line, today's counts, hot links, then short lists of
 // jobs, results and hall tickets side by side (one under another on a phone), then topic links.
 const H={
-  en:{h1:"Government jobs, results and hall tickets",today:"Today",newJobs:"new jobs",newRes:"results",newAdm:"hall tickets",closing:"jobs close this week",jobs:"Latest Jobs",results:"Results",admit:"Hall Tickets",keys:"Answer Keys",admissions:"Admissions",soon:"Closing Soon",prepare:"How to Prepare",all:"View all",found:"Search results",none:"Nothing found. Try another word.",byState:"Jobs by state",byEdu:"Jobs by education",bySector:"Jobs by sector",released:"Released",examOn:"Exam",hot:"Hot",tg:"Join our Telegram channel for every new post"},
-  hi:{h1:"सरकारी नौकरियाँ, रिजल्ट और एडमिट कार्ड",today:"आज",newJobs:"नई नौकरियाँ",newRes:"रिजल्ट",newAdm:"एडमिट कार्ड",closing:"नौकरियाँ इस हफ्ते बंद",jobs:"नई नौकरियाँ",results:"रिजल्ट",admit:"एडमिट कार्ड",keys:"उत्तर कुंजी",admissions:"प्रवेश",soon:"जल्द बंद",prepare:"कैसे तैयारी करें",all:"सभी देखें",found:"खोज परिणाम",none:"कुछ नहीं मिला। दूसरा शब्द आज़माएँ।",byState:"राज्य के अनुसार",byEdu:"शिक्षा के अनुसार",bySector:"क्षेत्र के अनुसार",released:"जारी",examOn:"परीक्षा",hot:"खास",tg:"हर नई पोस्ट के लिए हमारा Telegram चैनल जॉइन करें"},
-  te:{h1:"ప్రభుత్వ ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్లు",today:"ఈరోజు",newJobs:"కొత్త ఉద్యోగాలు",newRes:"ఫలితాలు",newAdm:"హాల్ టికెట్లు",closing:"ఉద్యోగాలు ఈ వారం ముగుస్తాయి",jobs:"తాజా ఉద్యోగాలు",results:"ఫలితాలు",admit:"హాల్ టికెట్లు",keys:"ఆన్సర్ కీలు",admissions:"ప్రవేశాలు",soon:"త్వరలో ముగిసేవి",prepare:"ఎలా ప్రిపేర్ అవ్వాలి?",all:"అన్నీ చూడండి",found:"వెతికిన ఫలితాలు",none:"ఏమీ దొరకలేదు. మరో పదం ప్రయత్నించండి.",byState:"రాష్ట్రాల వారీగా",byEdu:"విద్యార్హత వారీగా",bySector:"రంగాల వారీగా",released:"విడుదల",examOn:"పరీక్ష",hot:"ముఖ్యం",tg:"ప్రతి కొత్త పోస్టు కోసం మా Telegram ఛానెల్‌లో చేరండి"},
+  en:{h1:"Government jobs, results and hall tickets",today:"Today",newJobs:"new jobs",newRes:"results",newAdm:"hall tickets",closing:"jobs close this week",jobs:"Latest Jobs",results:"Results",admit:"Hall Tickets",keys:"Answer Keys",admissions:"Admissions",soon:"Closing Soon",prepare:"How to Prepare",all:"View all",found:"Search results",none:"Nothing found. Try another word.",byState:"Jobs by state",byEdu:"Jobs by education",bySector:"Jobs by sector",released:"Released",examOn:"Date",hot:"Hot",tg:"Join our Telegram channel for every new post"},
+  hi:{h1:"सरकारी नौकरियाँ, रिजल्ट और एडमिट कार्ड",today:"आज",newJobs:"नई नौकरियाँ",newRes:"रिजल्ट",newAdm:"एडमिट कार्ड",closing:"नौकरियाँ इस हफ्ते बंद",jobs:"नई नौकरियाँ",results:"रिजल्ट",admit:"एडमिट कार्ड",keys:"उत्तर कुंजी",admissions:"प्रवेश",soon:"जल्द बंद",prepare:"कैसे तैयारी करें",all:"सभी देखें",found:"खोज परिणाम",none:"कुछ नहीं मिला। दूसरा शब्द आज़माएँ।",byState:"राज्य के अनुसार",byEdu:"शिक्षा के अनुसार",bySector:"क्षेत्र के अनुसार",released:"जारी",examOn:"तारीख",hot:"खास",tg:"हर नई पोस्ट के लिए हमारा Telegram चैनल जॉइन करें"},
+  te:{h1:"ప్రభుత్వ ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్లు",today:"ఈరోజు",newJobs:"కొత్త ఉద్యోగాలు",newRes:"ఫలితాలు",newAdm:"హాల్ టికెట్లు",closing:"ఉద్యోగాలు ఈ వారం ముగుస్తాయి",jobs:"తాజా ఉద్యోగాలు",results:"ఫలితాలు",admit:"హాల్ టికెట్లు",keys:"ఆన్సర్ కీలు",admissions:"ప్రవేశాలు",soon:"త్వరలో ముగిసేవి",prepare:"ఎలా ప్రిపేర్ అవ్వాలి?",all:"అన్నీ చూడండి",found:"వెతికిన ఫలితాలు",none:"ఏమీ దొరకలేదు. మరో పదం ప్రయత్నించండి.",byState:"రాష్ట్రాల వారీగా",byEdu:"విద్యార్హత వారీగా",bySector:"రంగాల వారీగా",released:"విడుదల",examOn:"తేదీ",hot:"ముఖ్యం",tg:"ప్రతి కొత్త పోస్టు కోసం మా Telegram ఛానెల్‌లో చేరండి"},
 };
 const TOPICS={
   state:[["telangana-govt-jobs","Telangana","తెలంగాణ","तेलंगाना"],["andhra-pradesh-govt-jobs","Andhra Pradesh","ఆంధ్రప్రదేశ్","आंध्र प्रदेश"],["central-govt-jobs","Central Govt","కేంద్ర ప్రభుత్వం","केंद्र सरकार"]],
@@ -1305,8 +1305,8 @@ function HomePage({setPage,setSelectedJob}){
         {count(admits.filter(isNew).length,h.newAdm,"/admit-cards","admit")}
         {count(soon.length,h.closing,"/jobs","jobs")}
       </div>
-      {hot.length>0&&!q&&<div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
-        {hot.map((j,i)=>(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8],color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3}}>{shortText(titleIn(j,lang),60)}</a>))}
+      {hot.length>0&&!q&&<div className="jghot" style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
+        {hot.map((j,i)=>(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8],color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0}}>{shortText(titleIn(j,lang),55)}</a>))}
       </div>}
       {q?(
         <Box title={`${h.found} (${found.length})`} color={C.navyMid}>
@@ -1389,7 +1389,7 @@ function AdmitCardsPage({setPage,setSelectedJob}){
       {items===null && <p style={{fontSize:14,color:C.muted}}>{LOADING[lang]||LOADING.en}</p>}
       {items&&items.length===0 && <p style={{fontSize:14,color:C.muted}}>{{en:"New hall tickets will appear here.",hi:"नए एडमिट कार्ड यहाँ दिखेंगे।",te:"కొత్త హాల్ టికెట్లు ఇక్కడ కనిపిస్తాయి."}[lang]||"New hall tickets will appear here."}</p>}
       <ul style={{margin:0,padding:0,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden"}}>
-        {(items||[]).map(j=><NewsRow key={j.id} item={j} open={x=>{setSelectedJob(x);setPage("job-detail");}} note={j.examDate?`${L3({en:"Exam",hi:"परीक्षा",te:"పరీక్ష"},lang)}: ${fmtDate(j.examDate)}`:j.lastDate?`${until}: ${j.lastDate}`:null}/>)}
+        {(items||[]).map(j=><NewsRow key={j.id} item={j} open={x=>{setSelectedJob(x);setPage("job-detail");}} note={j.examDate?`${L3({en:"Date",hi:"तारीख",te:"తేదీ"},lang)}: ${fmtDate(j.examDate)}`:j.lastDate?`${until}: ${j.lastDate}`:null}/>)}
       </ul>
     </div>
   );
@@ -1874,7 +1874,7 @@ function Site(){
     <div style={{fontFamily:"'Segoe UI',system-ui,sans-serif",background:C.bg,minHeight:"100vh",color:C.text}}>
       <style>{`
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-        @media (max-width:720px){.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:wrap!important;justify-content:center;gap:2px!important}.jgtabs a{font-size:13px!important;padding:6px 8px!important}.jglogo{flex:1}}
+        @media (max-width:720px){.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:wrap!important;justify-content:center;gap:2px!important}.jgtabs a{font-size:13px!important;padding:6px 8px!important}.jglogo{flex:1}.jghot{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}}
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
         *{box-sizing:border-box}
         ::-webkit-scrollbar{width:5px;height:5px}
