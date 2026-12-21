@@ -15,12 +15,12 @@ const db: any = env("SUPABASE_URL") ? createClient(env("SUPABASE_URL"), serverKe
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // both free
 const PER_DAY: Record<string, number> = { job: 6, admit: 2, result: 2, admission: 1, scholarship: 1 };
 // the owner wants quality before quantity: about 12 good articles a day, spread over the whole day
-export const DAILY = 12;
-export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h / 2));
+export const DAILY = 20; // owner's choice on 21 Dec 2026 (was 12)
+export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h * 0.75)); // spread over the whole day
 // big news goes up at once, even past the day's number
 export const URGENT = /\b(ssc|10th|class x|inter(mediate)?|ts ?pc|tg ?pc|tspsc|tgpsc|appsc|upsc|neet|jee|eamcet|eapcet|icet|ecet|dsc|tet|group[- ]?(i|ii|iii|iv|1|2|3|4)\b|police|constable|si\b)/i;
 const JOB_MIX = { home: 3, central: 3 }; // each day: Telangana and Andhra Pradesh jobs, and big central government jobs
-const MAX_TRIES_PER_DAY = 45;
+const MAX_TRIES_PER_DAY = 75; // room for 20 posts a day
 
 const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
 // [address, kind, region when known, read again after this many hours]
