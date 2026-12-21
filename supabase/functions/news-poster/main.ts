@@ -110,8 +110,10 @@ export function listItems(page: string, kind: string, region: string, html: stri
   if (page.startsWith(FJA)) {
     const flat = text.replace(/\n/g, " ").replace(/\s+/g, " ");
     // rows:  15/12/2026 | IBPS | Officer Scale II & III | ... | 31-12-2026 | Get Details [L79]
-    for (const m of flat.matchAll(/(\d\d\/\d\d\/\d{4}) \|((?:(?!\d\d\/\d\d\/\d{4} \|).){3,600}?)Get Details \[L(\d+)\]/g)) {
-      if (age(dmy(m[1])) > (kind === "job" ? 10 : 4)) continue;
+    // the state pages print the posting date with a two-digit year (18/12/26)
+    for (const m of flat.matchAll(/(\d\d\/\d\d\/(?:\d{4}|\d\d)) \|((?:(?!\d\d\/\d\d\/(?:\d{4}|\d\d) \|).){3,600}?)Get Details \[L(\d+)\]/g)) {
+      const posted = m[1].length === 8 ? m[1].slice(0, 6) + "20" + m[1].slice(6) : m[1];
+      if (age(dmy(posted)) > (kind === "job" ? 10 : 4)) continue;
       const c = m[2].split("|").map((x) => x.trim()), last = kind === "job" ? dmy(c.slice(2).reverse().find((x) => dmy(x)) || "") : "";
       add(Number(m[3]), `${c[0]} ${c[1] || ""}`, c[0], last);
     }
