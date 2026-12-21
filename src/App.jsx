@@ -569,98 +569,36 @@ const shareText = (job,withLink=true) => job.shareText ? [
   `🌐 మరిన్ని ఉద్యోగాలు / More jobs:\nhttps://www.jobguruworld.com/`
 ].filter(x=>x!==null).join("\n");
 
-// Turn the full article (the language shown on screen) into WhatsApp-ready text:
-// *bold* headings and key points, bullet lists, numbered steps, tables as lines.
-const articleToText = (doc) => {
+// Short share message for WhatsApp/Telegram groups: title, key facts box, the article's
+// "quick" points (if any) and the links. The full article stays on the website.
+const shortCopyText = (job, iframeDoc, lang="te", withLink=true) => {
+  let doc=null;
+  try{ doc=iframeDoc&&iframeDoc.querySelector("article")?iframeDoc:(job.articleHtml?new DOMParser().parseFromString(job.articleHtml,"text/html"):null); }catch(e){}
+  if(!doc) return shareText(job,withLink);
   const pages=[...doc.querySelectorAll("article")];
-  const art=pages.find(a=>!a.hidden)||pages[0]||doc.body;
-  if(!art) return "";
-  const clean=s=>s.replace(/[ \t ]+/g," ").replace(/ *\n */g,"\n").trim();
-  const bold=s=>{s=clean(s);return s?`*${s}*`:"";};
-  const inline=el=>{
-    let out="";
-    el.childNodes.forEach(n=>{
-      if(n.nodeType===3){out+=n.textContent;return;}
-      if(n.nodeType!==1) return;
-      const t=n.tagName.toLowerCase();
-      if(t==="br"){out+="\n";return;}
-      if(t==="style"||t==="script"||n.classList.contains("dot")) return;
-      const inner=inline(n);
-      if(t==="b"||t==="strong"||n.classList.contains("k")||n.classList.contains("b")){const w=clean(inner);out+=w?` *${w}* `:"";}
-      else if(n.classList.contains("note")) out+=` (${clean(inner)}) `;
-      else out+=inner;
-    });
-    return out;
-  };
-  const text=el=>clean(inline(el)).replace(/ +([,.:;)])/g,"$1").replace(/\( +/g,"(");
+  const art=pages.find(a=>a.id===lang&&!a.hidden)||pages.find(a=>!a.hidden&&a.id)||pages.find(a=>a.id===lang)||pages[0];
+  if(!art) return shareText(job,withLink);
+  const clean=x=>(x||"").replace(/\s+/g," ").trim();
   const lines=[];
-  let orgLine="";
-  const add=s=>{if(s!=null) lines.push(s);};
-  const table=tb=>{
-    const heads=[...tb.querySelectorAll("thead th")].map(text);
-    tb.querySelectorAll("tbody tr, tr").forEach(tr=>{
-      if(tr.closest("thead")) return;
-      const c=[...tr.querySelectorAll("td")].map(td=>text(td).replace(/\n+/g," "));
-      if(!c.length) return;
-      const total=tr.classList.contains("total");
-      if(c.length===2) add(`• ${c[0]}: *${c[1]}*`);
-      else if(heads.length===c.length) add(`${total?"➡️":"•"} ${total?`*${c[0]}*`:c[0]}: ${c.slice(1).map((v,i)=>`${heads[i+1]} ${v}`).join(", ")}`);
-      else add(`• ${c.join(" | ")}`);
-    });
-  };
-  const walk=el=>{
-    [...el.children].forEach(n=>{
-      const t=n.tagName.toLowerCase(), cl=n.classList;
-      if(["style","script","button"].includes(t)||cl.contains("lang")||cl.contains("crest")||cl.contains("split")) return;
-      if(t==="h1"){add(`📢 ${bold(text(n))}`);add("");return;}
-      if(t==="h2"){add("");add(`📌 ${bold(text(n))}`);return;}
-      if(t==="h3"){add(bold(text(n)));return;}
-      if(t==="p"){add(cl.contains("note")?`ℹ️ ${text(n)}`:text(n));return;}
-      if(t==="table"){table(n);return;}
-      if(cl.contains("org")){const box=[...n.children].find(c=>!c.classList.contains("crest"))||n;const st=box.querySelector("strong");const cp=box.cloneNode(true);const cs=cp.querySelector("strong");if(cs)cs.remove();const rest=clean(cp.textContent);orgLine=`🏛️ ${st?bold(text(st)):""}${rest?` · ${rest}`:""}`;return;}
-      if(cl.contains("slip")){add("");[...n.children].forEach(d=>{const sm=d.querySelector("small"),sp=d.querySelector("span");add(`🔹 ${sm?text(sm):""}: ${sp?bold(text(sp)):""}`);});return;}
-      if(cl.contains("deadline")){add(`⏰ ${[...n.children].map(text).filter(Boolean).join(" · ")}`);return;}
-      if(cl.contains("alert")){const items=n.querySelectorAll("li");if(items.length) items.forEach(li=>add(`⚠️ ${text(li)}`)); else add(`⚠️ ${text(n)}`);return;}
-      if(cl.contains("links")){n.querySelectorAll("a").forEach(a=>{const s=a.querySelector("span");add(`🔗 ${s?text(s):text(a)}:\n${a.href}`);});return;}
-      if(cl.contains("timeline")){n.querySelectorAll("li").forEach(li=>{const b=li.querySelector("b"),s=li.querySelector("span");add(`📅 ${b?bold(text(b)):""} – ${s?text(s):""}`);});return;}
-      if(t==="ul"){n.querySelectorAll(":scope > li").forEach(li=>add(`• ${text(li)}`));return;}
-      if(t==="ol"){n.querySelectorAll(":scope > li").forEach((li,i)=>add(`${i+1}. ${text(li)}`));return;}
-      if(cl.contains("foot")){add("");add(text(n));return;}
-      if(cl.contains("centres")){[...n.children].forEach(d=>{const h=d.querySelector("h3"),p=d.querySelector("p");add(`📍 ${h?bold(text(h)):""}: ${p?text(p):""}`);});return;}
-      const hasBlocks=[...n.children].some(c=>/^(div|p|ul|ol|table|h[1-6]|section|header)$/i.test(c.tagName));
-      if(hasBlocks) walk(n); else {const s=text(n); if(s) add(s);}
-    });
-  };
-  walk(art);
-  return lines.join("\n").replace(/\n{3,}/g,"\n\n").split("\n").filter(l=>!(/jobguruworld\.com/i.test(l)&&!/https?:\/\//i.test(l))).join("\n").trim();
-};
-
-// Full article text + direct link; falls back to the short message if there is no article
-const fullCopyText = (job, iframeDoc, lang="te") => {
-  let body="";
-  try{
-    const doc=iframeDoc&&iframeDoc.querySelector("article")?iframeDoc:(job.articleHtml?new DOMParser().parseFromString(job.articleHtml,"text/html"):null);
-    if(doc) body=articleToText(doc);
-  }catch(e){}
-  if(!body) return shareText(job);
-  // Article first; only the key links at the very end (official notification, official website, our site)
-  const parts=body.split("\n\n");
-  const li=parts.findIndex((p,i)=>i>0&&p.includes("🔗"));
-  const linkPara=li>0?parts.splice(li,1)[0]:"";
-  const urls=(linkPara.match(/https?:\/\/\S+/g)||[]);
-  const pdf=job.pdfUrl||urls.find(u=>/\.pdf/i.test(u));
-  const site=job.applyUrl||urls.find(u=>!/\.pdf/i.test(u));
+  const h1=art.querySelector("h1");
+  if(h1) lines.push(`📢 *${clean(h1.textContent)}*`,"");
+  art.querySelectorAll(".slip > div").forEach(d=>{const sm=d.querySelector("small"),sp=d.querySelector("span");if(sm&&sp)lines.push(`🔹 ${clean(sm.textContent)}: *${clean(sp.textContent)}*`);});
+  const dl=art.querySelector(".deadline");
+  if(dl){const x=[...dl.children].map(c=>clean(c.textContent)).filter(Boolean).join(" · ");if(x)lines.push(`⏰ ${x}`);}
+  const quick=[...art.querySelectorAll(".quick li")].slice(0,5).map(li=>`✅ ${clean(li.textContent)}`);
+  if(quick.length) lines.push("",...quick);
+  if(!h1) return shareText(job,withLink);
   const L={
-    te:["అధికారిక ప్రకటన / Official notification","అధికారిక వెబ్‌సైట్ / Official website","మరిన్ని ఉద్యోగాలు / More jobs"],
-    hi:["आधिकारिक अधिसूचना / Official notification","आधिकारिक वेबसाइट / Official website","और नौकरियां / More jobs"],
-    en:["Official notification","Official website","More jobs"],
-  }[lang]||[];
+    te:["పూర్తి వివరాలు","అధికారిక ప్రకటన","అధికారిక వెబ్‌సైట్ / దరఖాస్తు"],
+    hi:["पूरी जानकारी","आधिकारिक अधिसूचना","आधिकारिक वेबसाइट / आवेदन"],
+    en:["Full details","Official notification","Official website / Apply"],
+  }[lang]||["Full details","Official notification","Official website / Apply"];
   const end=[
-    pdf?`📄 ${L[0]}:\n${pdf}`:null,
-    site?`✅ ${L[1]}:\n${site}`:null,
-    `🌐 ${L[2]}:\nhttps://www.jobguruworld.com/`
-  ].filter(Boolean).join("\n\n");
-  return `${parts.join("\n\n")}\n\n${end}`;
+    withLink?`👉 ${L[0]}:\n${jobLink(job)}`:null,
+    job.pdfUrl?`📄 ${L[1]}:\n${job.pdfUrl}`:null,
+    job.applyUrl?`✅ ${L[2]}:\n${job.applyUrl}`:null,
+  ].filter(Boolean);
+  return [...lines,"",end.join("\n\n")].join("\n").replace(/\n{3,}/g,"\n\n").trim();
 };
 
 // Copy the full share message exactly as formatted (with a fallback for older phones)
@@ -688,10 +626,10 @@ function ArticleView({job,onBack}){
     <div style={{maxWidth:760,margin:"0 auto",padding:"12px 0 24px"}}>
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 16px",flexWrap:"wrap"}}>
         <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 0",marginRight:"auto"}}>{t("back")}</button>
-        <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareWa")}</a>
-        <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
+        <a href={`https://wa.me/?text=${encodeURIComponent(shortCopyText(job,null,lang))}`} onClick={e=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(x){}e.currentTarget.href=`https://wa.me/?text=${encodeURIComponent(shortCopyText(job,d,lang))}`;}} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareWa")}</a>
+        <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shortCopyText(job,null,lang,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"📄 Download PDF",hi:"📄 PDF डाउनलोड",te:"📄 PDF డౌన్‌లోడ్"}[lang]||"📄 Download PDF"}</a>}
-        <button onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(fullCopyText(job,d,lang)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}});}} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?t("copied"):t("copy")}</button>
+        <button onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(shortCopyText(job,d,lang)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}});}} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?t("copied"):t("copy")}</button>
       </div>
       {job.category!=="guide"&&isExpired(job.lastDate)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
