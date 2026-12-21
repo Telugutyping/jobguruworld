@@ -17,7 +17,12 @@ const KIND = {
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-const pathOf = (id, l) => (l === 'en' ? '' : '/' + l) + '/job/' + id;
+// Readable addresses: /job/151-ircon-graduate-and-technician-apprentice-recruitment-2026 (the number still decides the page;
+// the words only help readers and Google). App.jsx has the same slugOf, keep both alike.
+export const slugOf = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^\x00-\x7f]/g, '').replace(/&/g, ' and ')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').filter(Boolean).slice(0, 9).join('-').slice(0, 70).replace(/-+$/, '');
+const tail = r => { const s = slugOf(r && r.title_en); return s ? '-' + s : ''; };
+const pathOf = (r, l) => (l === 'en' ? '' : '/' + l) + '/job/' + r.id + tail(r);
 const titleOf = (r, l) => (l === 'te' && r.title_te) || (l === 'hi' && r.details_json?.title_hi) || r.title_en || 'JobGuruWorld';
 
 // "23 Dec 2026" or "2026-12-23" -> "2026-12-23"
@@ -43,25 +48,25 @@ async function rows(query) {
   if (!r.ok) throw new Error('database ' + r.status);
   return r.json();
 }
-const LIST = 'select=id,category,title_en,title_te,organization,last_date,vacancies,created_at,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url,hide:details_json->>hide_from_lists&order=created_at.desc&limit=1000';
+const LIST = 'select=id,category,sub_category,title_en,title_te,organization,qualification,salary,last_date,vacancies,is_hot,created_at,state:details_json->>state,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url,hide:details_json->>hide_from_lists&order=created_at.desc&limit=1000';
 
 const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 // shorten at the last full sentence that fits; if none fits well, at a word, with …
 const cut = (s, n) => { if (s.length <= n) return s; const h = s.slice(0, n), e = Math.max(h.lastIndexOf('. '), h.lastIndexOf('। '), h.endsWith('.') ? n - 1 : -1); return e >= n * 0.4 ? h.slice(0, e + 1) : h.replace(/\s+\S*$/, '') + '…'; };
 
-const MENU = '<a href="/jobs">Jobs</a><a href="/admit-cards">Admit Cards</a><a href="/results">Results</a><a href="/admissions">Admissions</a><a href="/how-to-prepare">How to Prepare</a><a href="/latest">Latest</a>';
+const MENU = '<a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Admit Cards</a><a href="/answer-keys">Answer Keys</a><a href="/admissions">Admissions</a><a href="/telangana-govt-jobs">Telangana</a><a href="/andhra-pradesh-govt-jobs">Andhra Pradesh</a><a href="/how-to-prepare">How to Prepare</a><a href="/latest">Latest</a>';
 const BAR_CSS = `<style>.jgbar{background:#0f172a;color:#fff;font:600 14px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:6px 2px}.jgbar a.home{font-weight:800;font-size:17px;margin-right:auto}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgclosed{max-width:720px;margin:12px auto 0;background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 14px;color:#8e1c1c;font:700 15px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif}.jgclosed a{color:#0b57d0}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
 
 const CLOSED = { en: 'This job is closed. Applications closed on {d}.', hi: 'यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि {d} थी।', te: 'ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ {d}.' };
 const LATEST = { en: 'See the latest jobs', hi: 'नई नौकरियाँ देखें', te: 'తాజా ఉద్యోగాలు చూడండి' };
 export function jobPage(r, html, l) {
   const d = r.details_json || {};
-  const title = titleOf(r, l), url = SITE + pathOf(r.id, l), closed = isClosed(r);
+  const title = titleOf(r, l), url = SITE + pathOf(r, l), closed = isClosed(r);
   const langs = r.category === 'guide' && d.article_url ? ['te'] : LANGS.filter(x => html.includes(`id="${x}"`));
   const part = (html.match(new RegExp(`<article[^>]*id="${l}"[\\s\\S]*?</article>`)) || [])[0] || html;
   const intro = (part.match(/<div class="intro[^>]*>([\s\S]*?)<\/div>/) || [])[1] || '';
   const desc = cut(textOf(intro || part.replace(/^[\s\S]*?<\/h1>/, '')), 155);
-  const alt = langs.length > 1 ? langs.map(x => `<link rel="alternate" hreflang="${x}" href="${SITE}${pathOf(r.id, x)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${SITE}${pathOf(r.id, 'en')}">` : '';
+  const alt = langs.length > 1 ? langs.map(x => `<link rel="alternate" hreflang="${x}" href="${SITE}${pathOf(r, x)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${SITE}${pathOf(r, 'en')}">` : '';
   const data = [{
     '@context': 'https://schema.org', '@type': 'Article', headline: cut(title, 110), description: desc, inLanguage: langs.length > 1 ? l : 'te',
     datePublished: r.created_at, mainEntityOfPage: url, publisher: { '@type': 'Organization', name: 'JobGuruWorld', url: SITE + '/' },
@@ -76,7 +81,7 @@ export function jobPage(r, html, l) {
 
   const draft = !KIND[r.category];
   const head = `${draft ? '<meta name="robots" content="noindex,nofollow">' : ''}<title>${esc(title)} | JobGuruWorld</title>
-<meta name="description" content="${esc(desc)}"><link rel="canonical" href="${langs.includes(l) ? url : SITE + pathOf(r.id, langs[0] || 'en')}">${alt}
+<meta name="description" content="${esc(desc)}"><link rel="canonical" href="${langs.includes(l) ? url : SITE + pathOf(r, langs[0] || 'en')}">${alt}
 <meta property="og:type" content="article"><meta property="og:site_name" content="JobGuruWorld"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${data.map(ld).join('\n')}
 ${BAR_CSS}
@@ -101,7 +106,7 @@ ${BAR_CSS}
 // Where a post has no confirmed facts block, a basic one is built from the post itself (title, organisation,
 // state, last date); nothing is guessed: the city is left out and the posting date is the notice date or the day it was posted.
 const REGION = { 'Telangana Govt': 'Telangana', 'AP Govt': 'Andhra Pradesh' };
-const regionOf = r => r.details_json?.state || REGION[r.sub_category] || (/\b(Telangana|Hyderabad|Warangal|Nizamabad|Vikarabad|Narayanpet)\b/.test(`${r.title_en} ${r.organization}`) ? 'Telangana' : /\b(Andhra|Vijayawada|APSRTC|APPSC|ANGRAU)\b/.test(`${r.title_en} ${r.organization}`) ? 'Andhra Pradesh' : '');
+const regionOf = r => r.details_json?.state || r.state || REGION[r.sub_category] || (/\b(Telangana|Hyderabad|Warangal|Nizamabad|Vikarabad|Narayanpet)\b/.test(`${r.title_en} ${r.organization}`) ? 'Telangana' : /\b(Andhra|Vijayawada|APSRTC|APPSC|ANGRAU)\b/.test(`${r.title_en} ${r.organization}`) ? 'Andhra Pradesh' : '');
 export function jobPosting(r, part, closed) {
   const d = r.details_json || {}, end = iso(r.last_date);
   const s = (d.job_schema && d.job_schema.title && d.job_schema.locality && d.job_schema.region) ? d.job_schema
@@ -124,22 +129,71 @@ export function jobPosting(r, part, closed) {
 
 const shell = (title, desc, url, body, robots = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="${esc(desc)}">${robots}${url ? `<link rel="canonical" href="${url}">` : ''}${BAR_CSS}<style>body{margin:0;font:400 17px/1.6 system-ui,"Noto Sans Telugu",sans-serif;color:#1c1c1c;background:#fff}main{max-width:760px;margin:0 auto;padding:20px}h1{font-size:28px;line-height:1.25}h2{font-size:21px;margin:32px 0 8px;color:#b3122e}ul{list-style:none;margin:0;padding:0}li{padding:14px 0;border-bottom:1px solid #e3e1dc}li a{color:#14336e;font-weight:700;text-decoration:none}li a:hover{text-decoration:underline}li span{display:block;color:#5b5f66;font-size:15px}li .d{color:#b3122e;font-weight:600}ul.pl li{padding:8px 0}.jgfoot{max-width:760px;margin:24px auto 0;padding:16px 20px 32px;border-top:1px solid #e3e1dc;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}.jgfoot a{color:#14336e}</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script></head><body><nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a>${MENU}</nav><main>${body}</main>${FOOT}</body></html>`;
 
+const li = r => `<li><a href="${r.article_url ? pathOf(r, 'te') : pathOf(r, 'en')}">${esc(r.title_en)}</a>${r.title_te ? `<span lang="te"><a href="${pathOf(r, 'te')}">${esc(r.title_te)}</a></span>` : ''}${r.title_hi && !r.article_url ? `<span lang="hi"><a href="${pathOf(r, 'hi')}">${esc(r.title_hi)}</a></span>` : ''}${r.last_date ? `<span class="d">Last date: ${esc(r.last_date)}</span>` : ''}</li>`;
+
 export function latestPage(list) {
   const open = list.filter(r => shown(r) && !isClosed(r));
   const groups = Object.keys(KIND).map(k => [k, open.filter(r => r.category === k)]).filter(([, a]) => a.length);
-  const li = r => `<li><a href="${r.article_url ? '/te' : ''}/job/${r.id}">${esc(r.title_en)}</a>${r.title_te ? `<span lang="te"><a href="/te/job/${r.id}">${esc(r.title_te)}</a></span>` : ''}${r.title_hi && !r.article_url ? `<span lang="hi"><a href="/hi/job/${r.id}">${esc(r.title_hi)}</a></span>` : ''}${r.last_date ? `<span class="d">Last date: ${esc(r.last_date)}</span>` : ''}</li>`;
   return shell('Latest Government Jobs, Hall Tickets and Admissions | JobGuruWorld', 'Government jobs, hall tickets, admissions and preparation guides open now, in English, Telugu and Hindi, with last dates and official links.', SITE + '/latest',
-    `<h1>Latest government jobs, hall tickets and admissions</h1>${groups.map(([k, a]) => `<h2 id="${k}">${KIND[k].name} / ${KIND[k].te}</h2><ul>${a.map(li).join('')}</ul>`).join('')}`);
+    `<h1>Latest government jobs, hall tickets and admissions</h1>${groups.map(([k, a]) => `<h2 id="${k}">${KIND[k].name} / ${KIND[k].te}</h2><ul>${a.map(li).join('')}</ul>`).join('')}${BROWSE}`);
 }
+
+// Topic pages: each one lists the open posts on one topic, with its own address, so Google can show it
+// for searches like "Telangana govt jobs" or "10th pass jobs". Nothing is written here; the lists fill from the posts.
+const has = (re, ...v) => v.some(x => re.test(String(x || '')));
+const where = r => `${r.title_en} ${r.organization}`;
+const JOBS_ONLY = ['job'], NEWS = ['job', 'admit', 'result'];
+export const LANDING = {
+  'telangana-govt-jobs': { group: 'State', label: 'Telangana', te: 'తెలంగాణ', h1: 'Telangana Government Jobs, Results and Hall Tickets', kinds: ['job', 'admit', 'result', 'admission'], test: r => regionOf(r) === 'Telangana' || /^Telangana/.test(r.sub_category || ''), intro: 'Open government jobs in Telangana, with Telangana results, hall tickets and admissions. Each post is written from the official notification.' },
+  'andhra-pradesh-govt-jobs': { group: 'State', label: 'Andhra Pradesh', te: 'ఆంధ్రప్రదేశ్', h1: 'Andhra Pradesh Government Jobs, Results and Hall Tickets', kinds: ['job', 'admit', 'result', 'admission'], test: r => regionOf(r) === 'Andhra Pradesh' || r.sub_category === 'AP Govt', intro: 'Open government jobs in Andhra Pradesh, with AP results, hall tickets and admissions. Each post is written from the official notification.' },
+  'central-govt-jobs': { group: 'State', label: 'Central Government', te: 'కేంద్ర ప్రభుత్వం', h1: 'Central Government Jobs', kinds: JOBS_ONLY, test: r => r.sub_category === 'Central Govt' || (/^(Railway|Banking|Defence)$/.test(r.sub_category || '') && !regionOf(r)), intro: 'Open jobs in central government offices, institutes and public sector companies, for candidates from all over India.' },
+  'answer-keys': { group: 'Exams', label: 'Answer Keys', te: 'ఆన్సర్ కీలు', h1: 'Answer Keys', kinds: ['key', 'result', 'admit', 'job'], test: r => r.category === 'key' || has(/answer\s*key/i, r.title_en), intro: 'Official answer keys of government exams, with the date to raise objections. Answer keys appear here as soon as the exam boards release them.' },
+  '10th-pass-jobs': { group: 'Education', label: '10th Pass', te: '10వ తరగతి', h1: '10th Pass Government Jobs', kinds: JOBS_ONLY, test: r => has(/\b(5th|7th|8th|10th|matric|sslc)\b|class\s*(x|10)\b/i, r.qualification), intro: 'Open government jobs where the notice asks for 10th class (or less) as the qualification. Check each notice for any extra trade or certificate.' },
+  '12th-pass-jobs': { group: 'Education', label: '12th / Inter', te: 'ఇంటర్', h1: '12th Pass (Intermediate) Government Jobs', kinds: JOBS_ONLY, test: r => has(/\b(12th|intermediate|inter|hsc|puc)\b|10\s*\+\s*2/i, r.qualification), intro: 'Open government jobs that accept 12th class or Intermediate pass candidates.' },
+  'iti-jobs': { group: 'Education', label: 'ITI', te: 'ఐటీఐ', h1: 'ITI Government Jobs and Apprentices', kinds: JOBS_ONLY, test: r => has(/\bITI\b|trade certificate|\bNTC\b|NCVT|SCVT|NCVET/i, r.qualification), intro: 'Open government jobs and apprentice posts for ITI holders.' },
+  'diploma-jobs': { group: 'Education', label: 'Diploma', te: 'డిప్లొమా', h1: 'Diploma Government Jobs', kinds: JOBS_ONLY, test: r => has(/diploma|\bDMLT\b|\bGNM\b/i, r.qualification), intro: 'Open government jobs that accept a diploma.' },
+  'degree-jobs': { group: 'Education', label: 'Any Degree', te: 'డిగ్రీ', h1: 'Degree (Graduate) Government Jobs', kinds: JOBS_ONLY, test: r => has(/degree|graduat|bachelor|\bB\.?\s?(Sc|Com|A)\b/i, r.qualification), intro: 'Open government jobs for graduates.' },
+  'btech-jobs': { group: 'Education', label: 'B.Tech / B.E.', te: 'బీటెక్', h1: 'B.Tech and B.E. Government Jobs', kinds: JOBS_ONLY, test: r => has(/\bB\.?\s?Tech|\bB\.?\s?E\.?\b|engineering/i, r.qualification), intro: 'Open government jobs for engineering graduates.' },
+  'bed-jobs': { group: 'Education', label: 'B.Ed', te: 'బీఈడీ', h1: 'B.Ed Teaching Jobs', kinds: JOBS_ONLY, test: r => has(/\bB\.?\s?Ed\b/i, r.qualification), intro: 'Open teaching jobs that ask for a B.Ed.' },
+  'railway-jobs': { group: 'Sector', label: 'Railway', te: 'రైల్వే', h1: 'Railway Jobs, Results and Hall Tickets', kinds: NEWS, test: r => r.sub_category === 'Railway' || has(/\b(railway|RRB|RRC|IRCON|RITES|IRCTC)\b/i, where(r)), intro: 'Railway recruitment: open jobs, apprentices, results and hall tickets.' },
+  'bank-jobs': { group: 'Sector', label: 'Bank', te: 'బ్యాంకు', h1: 'Bank Jobs, Results and Hall Tickets', kinds: NEWS, test: r => r.sub_category === 'Banking' || has(/\b(bank|IBPS|SBI|RBI|NABARD)\b/i, where(r)), intro: 'Bank recruitment: open jobs, results and hall tickets.' },
+  'police-jobs': { group: 'Sector', label: 'Police', te: 'పోలీస్', h1: 'Police Jobs, Results and Hall Tickets', kinds: NEWS, test: r => r.sub_category === 'Police' || has(/\b(police|constable|TGPRB|TSLPRB)\b/i, where(r)), intro: 'Police recruitment: open jobs, results and hall tickets.' },
+  'defence-jobs': { group: 'Sector', label: 'Defence', te: 'రక్షణ', h1: 'Defence Jobs, Results and Hall Tickets', kinds: NEWS, test: r => r.sub_category === 'Defence' || has(/\b(army|navy|air force|coast guard|NDA|BSF|CRPF|CISF|ITBP|SSB|assam rifles|DRDO)\b/i, where(r)), intro: 'Army, Navy, Air Force, Coast Guard and armed police recruitment: open jobs, results and hall tickets.' },
+  'teaching-jobs': { group: 'Sector', label: 'Teaching', te: 'టీచింగ్', h1: 'Teaching Jobs, Results and Hall Tickets', kinds: NEWS, test: r => r.sub_category === 'Teaching' || has(/\b(teacher|teaching|lecturer|professor|faculty|KGBV|TGT|PGT)\b/i, where(r)), intro: 'Teacher, lecturer and professor recruitment: open jobs, results and hall tickets.' },
+  'psc-jobs': { group: 'Sector', label: 'PSC / UPSC', te: 'పీఎస్సీ', h1: 'Public Service Commission Jobs (UPSC, TGPSC, APPSC)', kinds: NEWS, test: r => r.sub_category === 'State PSC' || has(/\b(UPSC|TSPSC|TGPSC|APPSC|PSC)\b/i, where(r)), intro: 'UPSC and State Public Service Commission recruitment: open jobs, results and hall tickets.' },
+};
+const GROUPS = { State: 'Jobs by state', Education: 'Jobs by education', Sector: 'Jobs by sector', Exams: 'Exams' };
+export const BROWSE = `<h2>Browse</h2>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
+const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
+
+export function landingPage(key, list) {
+  const g = LANDING[key];
+  const open = list.filter(r => shown(r) && g.kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && g.test(r));
+  const parts = g.kinds.map(k => [k, open.filter(r => r.category === k).slice(0, k === 'result' ? 30 : 200)]).filter(([, a]) => a.length);
+  const body = `<h1>${esc(g.h1)}</h1><p>${esc(g.intro)}</p>${parts.length ? parts.map(([k, a]) => `<h2>${PART[k] || 'Posts'}</h2><ul>${a.map(li).join('')}</ul>`).join('')
+    : '<p><strong>Nothing is open on this topic right now.</strong> New posts appear here as soon as they are released. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}`;
+  return shell(`${g.h1} | JobGuruWorld`, g.intro, SITE + '/' + key, body, parts.length ? '' : '<meta name="robots" content="noindex">');
+}
+
+// "Related jobs" under each job page: open jobs of the same state, or else the same sector
+export function related(r, list) {
+  const rg = regionOf(r), same = x => x.id !== r.id && x.category === 'job' && shown(x) && !isClosed(x);
+  let a = rg && rg !== 'All India' ? list.filter(x => same(x) && regionOf(x) === rg) : [];
+  if (a.length < 3) a = a.concat(list.filter(x => same(x) && x.sub_category === r.sub_category && !a.includes(x)));
+  return a.slice(0, 6);
+}
+const RELATED = { en: 'Related jobs', hi: 'मिलती-जुलती नौकरियाँ', te: 'ఇలాంటి ఉద్యోగాలు' };
+const relatedBlock = (r, a, l) => a.length ? `<div class="jgend"><h2 style="font-size:20px;margin:16px 0 6px">${RELATED[l] || RELATED.en}</h2><ul style="padding-left:20px;margin:0">${a.map(x => `<li style="margin:6px 0"><a href="${pathOf(x, l === 'en' || !(l === 'te' ? x.title_te : x.title_hi) ? 'en' : l)}">${esc(titleOf(x, l))}</a>${x.last_date ? ` <span style="color:#b3122e;font-weight:600;font-size:14px">(${esc(x.last_date)})</span>` : ''}</li>`).join('')}</ul></div>` : '';
 
 export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
   const open = list.filter(r => KIND[r.category] && shown(r) && !isClosed(r)); // drafts (category "preview") are never listed
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms'].map(n => u(SITE + '/' + n)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS).map(l => u(SITE + pathOf(r.id, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
+  const topics = Object.keys(LANDING).filter(k => list.some(r => shown(r) && LANDING[k].kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && LANDING[k].test(r)));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms'].map(n => u(SITE + '/' + n)).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
 }
 
 export default async function handler(req, res) {
-  const { p, id, l } = req.query;
+  const { p, l } = req.query;
   const html = (code, body, age = 300) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=3600` : 'no-store'); res.status(code).send(body); };
   try {
     if (p === 'sitemap') {
@@ -148,15 +202,25 @@ export default async function handler(req, res) {
       return res.status(200).send(x);
     }
     if (p === 'latest') return html(200, latestPage(await rows(LIST)));
+    if (p === 'topic' && LANDING[req.query.key]) return html(200, landingPage(req.query.key, await rows(LIST)));
     if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';
-    const r = /^\d{1,9}$/.test(String(id || '')) ? (await rows(`select=*&id=eq.${id}`))[0] : null;
+    // /job/151 and /job/151-any-words both open post 151; old or short addresses move to the full readable one
+    const asked = String(req.query.slug || req.query.id || ''), id = (asked.match(/^(\d{1,9})(?:-|$)/) || [])[1];
+    const r = id ? (await rows(`select=*&id=eq.${id}`))[0] : null;
+    if (r && KIND[r.category]) {
+      const want = pathOf(r, lang);
+      if ('/job/' + asked !== want.replace(/^\/(te|hi)/, '')) { res.setHeader('Location', want); res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(301).end(); }
+    }
     let art = r?.details_json?.article_html || '';
     if (r && !art && /^\/guides\/[\w-]+\.html$/.test(r.details_json?.article_url || '')) {
       const g = await fetch(SITE + r.details_json.article_url); if (g.ok) art = await g.text();
     }
     if (!art) return html(404, shell('Page not found | JobGuruWorld', '', '', '<h1>This page is not available</h1><p>The notice may have been removed. <a href="/latest">See what is open now</a>.</p>', '<meta name="robots" content="noindex">'));
-    return html(200, jobPage(r, art, lang), KIND[r.category] ? 300 : 1);
+    let more = [];
+    if (KIND[r.category] && r.category !== 'guide') { try { more = related(r, await rows(LIST)); } catch (e) { more = []; } }
+    const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => relatedBlock(r, more, lang) + m);
+    return html(200, page, KIND[r.category] ? 300 : 1);
   } catch (e) {
     console.error(e);
     return html(503, shell('Please try again | JobGuruWorld', '', '', '<h1>The page did not load</h1><p>Please try again in a minute, or <a href="/">open the home page</a>.</p>', '<meta name="robots" content="noindex">'));

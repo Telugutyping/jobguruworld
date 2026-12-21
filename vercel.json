@@ -1,12 +1,12 @@
 {
   "rewrites": [
     {
-      "source": "/job/:id(\\d+)",
-      "destination": "/api/site?p=job&id=:id&l=en"
+      "source": "/job/:slug([0-9][a-z0-9-]*)",
+      "destination": "/api/site?p=job&slug=:slug&l=en"
     },
     {
-      "source": "/:l(te|hi)/job/:id(\\d+)",
-      "destination": "/api/site?p=job&id=:id&l=:l"
+      "source": "/:l(te|hi)/job/:slug([0-9][a-z0-9-]*)",
+      "destination": "/api/site?p=job&slug=:slug&l=:l"
     },
     {
       "source": "/latest",
@@ -19,6 +19,10 @@
     {
       "source": "/:name(about|privacy|disclaimer|terms|contact)",
       "destination": "/api/site?p=page&name=:name"
+    },
+    {
+      "source": "/:key(telangana-govt-jobs|andhra-pradesh-govt-jobs|central-govt-jobs|answer-keys|10th-pass-jobs|12th-pass-jobs|iti-jobs|diploma-jobs|degree-jobs|btech-jobs|bed-jobs|railway-jobs|bank-jobs|police-jobs|defence-jobs|teaching-jobs|psc-jobs)",
+      "destination": "/api/site?p=topic&key=:key"
     }
   ],
   "headers": [
