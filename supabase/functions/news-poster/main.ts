@@ -16,7 +16,7 @@ const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // both free
 const PER_DAY: Record<string, number> = { job: 6, admit: 2, result: 2, admission: 1, scholarship: 1 };
 // the owner wants quality before quantity: about 12 good articles a day, spread over the whole day
 export const DAILY = 20; // owner's choice on 21 Dec 2026 (was 12)
-export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h * 0.75)); // spread over the whole day
+export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h * 0.8)); // spread over the whole day, 20 reached by 10:30 PM
 // big news goes up at once, even past the day's number
 export const URGENT = /\b(ssc|10th|class x|inter(mediate)?|ts ?pc|tg ?pc|tspsc|tgpsc|appsc|upsc|neet|jee|eamcet|eapcet|icet|ecet|dsc|tet|group[- ]?(i|ii|iii|iv|1|2|3|4)\b|police|constable|si\b)/i;
 const JOB_MIX = { home: 3, central: 3 }; // each day: Telangana and Andhra Pradesh jobs, and big central government jobs
