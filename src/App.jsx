@@ -576,7 +576,7 @@ const shortCopyText = (job, iframeDoc, lang="te", withLink=true) => {
   try{ doc=iframeDoc&&iframeDoc.querySelector("article")?iframeDoc:(job.articleHtml?new DOMParser().parseFromString(job.articleHtml,"text/html"):null); }catch(e){}
   if(!doc) return shareText(job,withLink);
   const pages=[...doc.querySelectorAll("article")];
-  const art=pages.find(a=>a.id===lang&&!a.hidden)||pages.find(a=>!a.hidden&&a.id)||pages.find(a=>a.id===lang)||pages[0];
+  const art=pages.find(a=>a.id===lang)||pages.find(a=>!a.hidden)||pages[0];
   if(!art) return shareText(job,withLink);
   const clean=x=>(x||"").replace(/\s+/g," ").trim();
   const lines=[];
