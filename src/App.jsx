@@ -1750,6 +1750,15 @@ function ContactPage(){
 /* ═══════════════════════════════════════════════════════
    ROOT APP
 ═══════════════════════════════════════════════════════ */
+const TG_URL="https://t.me/jobguruworld";
+// Telegram button: opens the owner's channel in a new tab
+const TelegramLink=({small})=>(
+  <a href={TG_URL} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",gap:5,background:"#229ED9",color:"#fff",fontSize:small?11:13,fontWeight:700,padding:small?"3px 10px":"6px 14px",borderRadius:999,textDecoration:"none",whiteSpace:"nowrap"}}>
+    <svg width={small?12:14} height={small?12:14} viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.9 4.3 18.6 19.9c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6l19.2-7.4c.9-.3 1.7.2 1.4 1.4z"/></svg>
+    Join us on Telegram
+  </a>
+);
+
 export default function App(){
   const [lang,setLangState]=useState(startLang);
   const setLang=l=>{ if(!isSiteLang(l)) return; setLangState(l); try{localStorage.setItem("jgw_lang",l);}catch(e){} };
@@ -1868,6 +1877,7 @@ function Site(){
           {[["about",t("about")],["contact",t("contact")],["jobs","By State"],["jobs","By Category"],["jobs","10th Pass Jobs"],["jobs","12th Pass Jobs"],["jobs","Degree Jobs"],["jobs","Telangana Jobs"],["jobs","AP Jobs"]].filter(([pid,lbl])=>PREVIEW||pid!=="jobs").map(([pid,lbl],i)=>(
             <button key={i} onClick={()=>pid==="about"||pid==="contact"?(window.location.href="/"+pid):setPage(pid)} style={{background:"none",border:"none",color:"#64748b",fontSize:10,cursor:"pointer",whiteSpace:"nowrap",padding:"2px 6px",borderRadius:3}}>{lbl}</button>
           ))}
+          <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
         </div>
       </nav>
 
@@ -1902,6 +1912,7 @@ function Site(){
           <div style={{borderTop:"1px solid rgba(255,255,255,0.08)",paddingTop:12,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}>
             <div style={{fontSize:10,color:"#475569"}}>© {new Date().getFullYear()} JobGuruWorld.com</div>
             <a href="/latest" style={{fontSize:12,color:"#cbd5e1"}}>Latest jobs list / తాజా ప్రకటనలు</a>
+            <TelegramLink/>
           </div>
           <div style={{display:"flex",flexWrap:"wrap",gap:"6px 16px",marginTop:10}}>
             {[["/about","About"],["/contact","Contact"],["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"]].map(([h,l])=><a key={h} href={h} style={{fontSize:12,color:"#cbd5e1"}}>{l}</a>)}
