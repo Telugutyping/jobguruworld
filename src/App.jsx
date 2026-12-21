@@ -122,15 +122,15 @@ const T = {
     "job-mela":"Job Mela", "ai-chat":"AI Guru", premium:"Premium",
     about:"About Us", contact:"Contact",
     heroSub:"Verified government job notifications, explained in English, Hindi and Telugu",
-    searchPh:"🔍  Search job, exam, organisation... e.g. UPSC, Railway, Bank",
+    searchPh:"Search job, exam, organisation... e.g. UPSC, Railway, Bank",
     searchBtn:"Search", eduFilter:"Filter by Education:",
     latest:"Latest Job Notifications",
-    allJobsTitle:"📋 All Job Notifications", searchJobs:"Search jobs...",
+    allJobsTitle:"All Job Notifications", searchJobs:"Search jobs...",
     showing:n=>`Showing ${n} notifications · Updated today`,
     posts:"posts", post:"post", seeNotice:"Posts: see notice", qualNotice:"Qualification: see notice", lastDay:"Last day today", noDate:"Last date: see notice", daysLeft:n=>`${n}d left`,
     "Very Hard":"Very Hard", Hard:"Hard", Medium:"Medium", Easy:"Easy",
     back:"← All jobs", shareWa:"Share on WhatsApp", shareTg:"Share on Telegram",
-    copy:"📋 Copy", copied:"✓ Copied",
+    copy:"Copy", copied:"✓ Copied",
     quickLinks:"Quick Links", learn:"Learn", aboutCol:"About", allJobs:"All Jobs",
     langLabel:"Language",
   },
@@ -141,15 +141,15 @@ const T = {
     "job-mela":"रोज़गार मेला", "ai-chat":"AI गुरु", premium:"प्रीमियम",
     about:"हमारे बारे में", contact:"संपर्क",
     heroSub:"सत्यापित सरकारी नौकरी अधिसूचनाएं, हिंदी, अंग्रेज़ी और तेलुगु में आसान भाषा में",
-    searchPh:"🔍  नौकरी, परीक्षा या संस्था खोजें... जैसे UPSC, Railway, Bank",
+    searchPh:"नौकरी, परीक्षा या संस्था खोजें... जैसे UPSC, Railway, Bank",
     searchBtn:"खोजें", eduFilter:"शिक्षा के अनुसार:",
     latest:"नई नौकरी अधिसूचनाएं",
-    allJobsTitle:"📋 सभी नौकरी अधिसूचनाएं", searchJobs:"नौकरी खोजें...",
+    allJobsTitle:"सभी नौकरी अधिसूचनाएं", searchJobs:"नौकरी खोजें...",
     showing:n=>`${n} अधिसूचनाएं · आज अपडेट`,
     posts:"पद", post:"पद", seeNotice:"पद: अधिसूचना देखें", qualNotice:"योग्यता: अधिसूचना देखें", lastDay:"आज अंतिम दिन", noDate:"अंतिम तिथि: अधिसूचना देखें", daysLeft:n=>`${n} दिन शेष`,
     "Very Hard":"बहुत कठिन", Hard:"कठिन", Medium:"मध्यम", Easy:"आसान",
     back:"← सभी नौकरियां", shareWa:"WhatsApp पर शेयर करें", shareTg:"Telegram पर शेयर करें",
-    copy:"📋 कॉपी", copied:"✓ कॉपी हो गया",
+    copy:"कॉपी", copied:"✓ कॉपी हो गया",
     quickLinks:"त्वरित लिंक", learn:"पढ़ाई", aboutCol:"जानकारी", allJobs:"सभी नौकरियां",
     langLabel:"भाषा",
     All:"सभी", "Central Govt":"केंद्र सरकार", "State PSC":"राज्य PSC", Banking:"बैंकिंग", Railway:"रेलवे",
@@ -163,15 +163,15 @@ const T = {
     "job-mela":"జాబ్ మేళా", "ai-chat":"AI గురు", premium:"ప్రీమియం",
     about:"మా గురించి", contact:"సంప్రదించండి",
     heroSub:"ధృవీకరించిన ప్రభుత్వ ఉద్యోగ ప్రకటనలు, తెలుగు, ఇంగ్లిష్, హిందీలో సులభంగా",
-    searchPh:"🔍  ఉద్యోగం, పరీక్ష, సంస్థ వెతకండి... ఉదా. UPSC, Railway, Bank",
+    searchPh:"ఉద్యోగం, పరీక్ష, సంస్థ వెతకండి... ఉదా. UPSC, Railway, Bank",
     searchBtn:"వెతకండి", eduFilter:"విద్యార్హత ప్రకారం:",
     latest:"తాజా ఉద్యోగ నోటిఫికేషన్లు",
-    allJobsTitle:"📋 అన్ని ఉద్యోగ నోటిఫికేషన్లు", searchJobs:"ఉద్యోగాలు వెతకండి...",
+    allJobsTitle:"అన్ని ఉద్యోగ నోటిఫికేషన్లు", searchJobs:"ఉద్యోగాలు వెతకండి...",
     showing:n=>`${n} నోటిఫికేషన్లు · ఈరోజు నవీకరించారు`,
     posts:"పోస్టులు", post:"పోస్టు", seeNotice:"పోస్టులు: నోటిఫికేషన్ చూడండి", qualNotice:"అర్హత: నోటిఫికేషన్ చూడండి", lastDay:"ఈరోజే చివరి రోజు", noDate:"చివరి తేదీ: నోటిఫికేషన్ చూడండి", daysLeft:n=>`ఇంకా ${n} రోజులు`,
     "Very Hard":"చాలా కష్టం", Hard:"కష్టం", Medium:"మధ్యస్థం", Easy:"సులభం",
     back:"← అన్ని ఉద్యోగాలు", shareWa:"WhatsAppలో షేర్ చేయండి", shareTg:"Telegramలో షేర్",
-    copy:"📋 కాపీ", copied:"✓ కాపీ అయింది",
+    copy:"కాపీ", copied:"✓ కాపీ అయింది",
     quickLinks:"క్విక్ లింకులు", learn:"నేర్చుకోండి", aboutCol:"మా గురించి", allJobs:"అన్ని ఉద్యోగాలు",
     langLabel:"భాష",
     All:"అన్నీ", "Central Govt":"కేంద్ర ప్రభుత్వం", "State PSC":"రాష్ట్ర PSC", Banking:"బ్యాంకింగ్", Railway:"రైల్వే",
@@ -271,6 +271,58 @@ const NODATE_LABEL={"Rolling advert":{en:"Rolling advert",hi:"रोलिंग
   "Not given in notice":{en:"Last date not given in notice",hi:"अधिसूचना में अंतिम तिथि नहीं दी गई",te:"నోటిఫికేషన్‌లో చివరి తేదీ లేదు"}};
 const daysText=(job,t,lang="en")=>job.daysLeft==null?(NODATE_LABEL[job.lastDate]?.[lang]||t("noDate")):job.daysLeft===0?t("lastDay"):t("daysLeft",job.daysLeft);
 const shortText=(v,n=80)=>{const x=String(v||"").replace(/\s+/g," ").trim();if(x.length<=n)return x;const c=x.slice(0,n);return c.slice(0,Math.max(c.lastIndexOf(" "),n-15)).replace(/[,;:(\-]+$/,"")+"…";};
+
+// Readable address of a post, the same as the server's (api/site.js slugOf): /job/151-ircon-graduate-...
+const slugOf = t => String(t||'').toLowerCase().normalize('NFKD').replace(/[^\x00-\x7f]/g,'').replace(/&/g,' and ')
+  .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').split('-').filter(Boolean).slice(0,9).join('-').slice(0,70).replace(/-+$/,'');
+const jobPath = (job,l="en") => { const s=slugOf(job.title); return `${l==="te"||l==="hi"?"/"+l:""}/job/${job.id}${s?"-"+s:""}`; };
+// A real link that Google can follow; a plain click stays inside the app (no page reload)
+const inApp = fn => e => { if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return; e.preventDefault(); fn(); };
+// Pay in a few words: a long bank scale like "48480-2000/7-62480..." becomes "Pay starts ₹48,480"
+const PAY_FROM={en:"Pay starts",hi:"वेतन शुरू",te:"జీతం మొదలు"};
+const payShort=(s,lang="en",n=42)=>{
+  const x=String(s||"").replace(/\s+/g," ").trim();
+  if(!x||/as per notif|not specified|see notice|not given|decided by/i.test(x)) return "";
+  const sc=x.match(/(\d{1,2},?\d{3})\s*-\s*\d{3,5}\s*\/\s*\d/);
+  if(sc) return `${PAY_FROM[lang]||PAY_FROM.en} ₹${Number(sc[1].replace(/,/g,"")).toLocaleString("en-IN")}`;
+  return shortText(x.replace(/\b(Rs|INR)\.?\s*/gi,"₹").replace(/\/-/g,"").replace(/₹\s+/g,"₹"),n);
+};
+const titleIn=(j,lang)=>lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title;
+const L3=(o,lang)=>o[lang]||o.en;
+const LASTDATE={en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"};
+const POSTS={en:"posts",hi:"पद",te:"పోస్టులు"};
+
+// One compact row for a job: title link, then organisation · place · posts · pay, and the days left
+function JobRow({job,open}){
+  const {lang}=useLang();
+  const t=useT();
+  const meta=[job.org,job.state,job.posts?`${job.posts.toLocaleString("en-IN")} ${L3(POSTS,lang)}`:null,payShort(job.salary,lang)].filter(Boolean);
+  const late=job.daysLeft!=null&&job.daysLeft<=3;
+  return(
+    <li className="jgrow" style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",display:"flex",gap:10,alignItems:"flex-start"}}>
+      <div style={{flex:1,minWidth:0}}>
+        <a href={jobPath(job,lang==="en"||!(lang==="te"?job.teluguTitle:job.hindiTitle)?"en":lang)} onClick={inApp(()=>open(job))} style={{fontSize:15,fontWeight:800,color:C.navy,lineHeight:1.35,display:"block"}}>
+          {job.hot&&<span style={{background:"#c2410c",color:"#fff",fontSize:10,fontWeight:800,padding:"1px 6px",borderRadius:4,marginRight:6,verticalAlign:"2px"}}>HOT</span>}{titleIn(job,lang)}
+        </a>
+        <div style={{fontSize:12,color:C.muted,marginTop:3,lineHeight:1.45}}>{meta.join(" · ")}</div>
+      </div>
+      <div style={{flexShrink:0,textAlign:"right"}}>
+        <div style={{background:job.daysLeft==null?"#f1f5f9":urgBg(job.daysLeft),color:job.daysLeft==null?"#475569":urgColor(job.daysLeft),fontSize:11,fontWeight:800,padding:"3px 8px",borderRadius:5,whiteSpace:"nowrap"}}>{daysText(job,t,lang)}</div>
+        {job.lastDate&&job.daysLeft!=null&&<div style={{fontSize:11,color:late?C.red:C.subtle,marginTop:3,whiteSpace:"nowrap"}}>{job.lastDate}</div>}
+      </div>
+    </li>
+  );
+}
+// One line for a result, hall ticket, admission or guide
+function NewsRow({item,open,note}){
+  const {lang}=useLang();
+  return(
+    <li style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px"}}>
+      <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:15,fontWeight:800,color:C.navy,lineHeight:1.35,display:"block"}}>{titleIn(item,lang)}</a>
+      {note&&<div style={{fontSize:12,color:C.muted,marginTop:3}}>{note}</div>}
+    </li>
+  );
+}
 
 function JobCard({job,onClick,compact}){
   const {lang}=useLang();
@@ -546,7 +598,7 @@ Keep response brief and encouraging.`}]})
 const jobLink = job => {
   let l="en"; try{l=localStorage.getItem("jgw_lang")||"en";}catch(e){}
   if(job.articleUrl) l="te";
-  return `https://www.jobguruworld.com${l==="te"||l==="hi"?"/"+l:""}/job/${job.id}`;
+  return `https://www.jobguruworld.com${jobPath(job,l)}`;
 };
 // One message with everything: title, key facts, full article, official PDF and apply links
 const shareText = (job,withLink=true) => job.shareText ? [
@@ -674,7 +726,7 @@ const copyText = async text => {
   }catch(e){ return false; }
 };
 
-function ArticleView({job,onBack}){
+function ArticleView({job,onBack,onOpen}){
   const ref=useRef(null);
   const [h,setH]=useState(1200);
   const [copied,setCopied]=useState(false);
@@ -690,16 +742,36 @@ function ArticleView({job,onBack}){
         <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 0",marginRight:"auto"}}>{t("back")}</button>
         <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareWa")}</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
-        {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"📄 Download PDF",hi:"📄 PDF डाउनलोड",te:"📄 PDF డౌన్‌లోడ్"}[lang]||"📄 Download PDF"}</a>}
+        {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"Download PDF",hi:"PDF डाउनलोड",te:"PDF డౌన్‌లోడ్"}[lang]||"Download PDF"}</a>}
         <button onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(fullCopyText(job,d,lang)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}});}} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?t("copied"):t("copy")}</button>
       </div>
       {job.category!=="guide"&&isExpired(job.lastDate)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
+      {job.category!=="guide"&&<RelatedJobs job={job} onOpen={onOpen}/>}
     </div>
   );
 }
 
-function JobDetailPage({job,onBack}){
+// "Related jobs" under an article: open jobs of the same state, or else the same sector
+function RelatedJobs({job,onOpen}){
+  const jobs=useLiveJobs();
+  const {lang}=useLang();
+  const same=j=>j.id!==job.id;
+  let list=job.state&&job.state!=="All India"?jobs.filter(j=>same(j)&&j.state===job.state):[];
+  if(list.length<3) list=list.concat(jobs.filter(j=>same(j)&&j.cat===job.cat&&!list.includes(j)));
+  list=list.slice(0,6);
+  if(!list.length) return null;
+  return(
+    <div style={{padding:"8px 16px 0"}}>
+      <h2 style={{fontSize:20,fontWeight:800,color:C.navy,margin:"16px 0 8px"}}>{L3({en:"Related jobs",hi:"मिलती-जुलती नौकरियाँ",te:"ఇలాంటి ఉద్యోగాలు"},lang)}</h2>
+      <ul style={{margin:0,padding:0,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden"}}>
+        {list.map(j=><JobRow key={j.id} job={j} open={x=>{onOpen&&onOpen(x);window.scrollTo(0,0);}}/>)}
+      </ul>
+    </div>
+  );
+}
+
+function JobDetailPage({job,onBack,onOpen}){
   // Long guides are kept as page files on the site (details_json.article_url) and loaded here
   const [html,setHtml]=useState(null);
   const [full,setFull]=useState(null);
@@ -714,13 +786,13 @@ function JobDetailPage({job,onBack}){
     }
   },[job]);
   if(job?.partial&&!job.articleUrl){
-    if(!full) return <div style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center",color:C.muted}}>⏳</div>;
-    return full.articleHtml?<ArticleView job={full} onBack={onBack}/>:<OldJobDetailPage job={full} onBack={onBack}/>;
+    if(!full) return <div style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center",color:C.muted}}>{LOADING.en}</div>;
+    return full.articleHtml?<ArticleView job={full} onBack={onBack} onOpen={onOpen}/>:<OldJobDetailPage job={full} onBack={onBack}/>;
   }
-  if(job?.articleHtml) return <ArticleView job={job} onBack={onBack}/>;
+  if(job?.articleHtml) return <ArticleView job={job} onBack={onBack} onOpen={onOpen}/>;
   if(job?.articleUrl) return html
-    ? <ArticleView job={{...job,articleHtml:html}} onBack={onBack}/>
-    : <div style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center",color:C.muted}}>⏳</div>;
+    ? <ArticleView job={{...job,articleHtml:html}} onBack={onBack} onOpen={onOpen}/>
+    : <div style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center",color:C.muted}}>{LOADING.en}</div>;
   return <OldJobDetailPage job={job} onBack={onBack}/>;
 }
 
@@ -1105,7 +1177,7 @@ const CACHE_KEY=c=>'jg_list_v1_'+c;
 const readCache=c=>{try{const x=JSON.parse(localStorage.getItem(CACHE_KEY(c))||'null');return Array.isArray(x)?x:null;}catch(e){return null;}};
 const fetchList=c=>supabase.from('updates').select(LIST_COLS).eq('category',c).order('created_at',{ascending:false})
   .then(({data})=>{if(data){try{localStorage.setItem(CACHE_KEY(c),JSON.stringify(data));}catch(e){}}return data;});
-const LOADING={en:"⏳ Loading…",hi:"⏳ लोड हो रहा है…",te:"⏳ లోడ్ అవుతోంది…"};
+const LOADING={en:"Loading…",hi:"लोड हो रहा है…",te:"లోడ్ అవుతోంది…"};
 
 const mapJob = db => ({
           partial: !!db.partial,
@@ -1141,7 +1213,8 @@ const mapJob = db => ({
           articleHtml: db.details_json?.article_html || null,
           articleUrl: db.details_json?.article_url || null,
           shareText: db.details_json?.share_text || null,
-          downloadPdf: db.details_json?.download_pdf || null
+          downloadPdf: db.details_json?.download_pdf || null,
+          createdAt: db.created_at || null
         });
 
 // A job is hidden from the lists once its last date has fully passed (it stays saved in the database).
@@ -1173,116 +1246,92 @@ function useLiveJobs(){
   return liveJobs;
 }
 
-function HomePage({setPage,setSelectedJob}){
-  const t=useT();
-  const [search,setSearch]=useState("");
-  const [filter,setFilter]=useState("All");
-  const [eduFilter,setEduFilter]=useState("All");
-  const liveJobs = useLiveJobs();
+// Front page: news first. A thin search line, today's counts, hot links, then short lists of
+// jobs, results and hall tickets side by side (one under another on a phone), then topic links.
+const H={
+  en:{h1:"Government jobs, results and hall tickets",today:"Today",newJobs:"new jobs",newRes:"results",newAdm:"hall tickets",closing:"jobs close this week",jobs:"Latest Jobs",results:"Results",admit:"Hall Tickets",keys:"Answer Keys",admissions:"Admissions",soon:"Closing Soon",prepare:"How to Prepare",all:"View all",found:"Search results",none:"Nothing found. Try another word.",byState:"Jobs by state",byEdu:"Jobs by education",bySector:"Jobs by sector",released:"Released",examOn:"Exam",hot:"Hot",tg:"Join our Telegram channel for every new post"},
+  hi:{h1:"सरकारी नौकरियाँ, रिजल्ट और एडमिट कार्ड",today:"आज",newJobs:"नई नौकरियाँ",newRes:"रिजल्ट",newAdm:"एडमिट कार्ड",closing:"नौकरियाँ इस हफ्ते बंद",jobs:"नई नौकरियाँ",results:"रिजल्ट",admit:"एडमिट कार्ड",keys:"उत्तर कुंजी",admissions:"प्रवेश",soon:"जल्द बंद",prepare:"कैसे तैयारी करें",all:"सभी देखें",found:"खोज परिणाम",none:"कुछ नहीं मिला। दूसरा शब्द आज़माएँ।",byState:"राज्य के अनुसार",byEdu:"शिक्षा के अनुसार",bySector:"क्षेत्र के अनुसार",released:"जारी",examOn:"परीक्षा",hot:"खास",tg:"हर नई पोस्ट के लिए हमारा Telegram चैनल जॉइन करें"},
+  te:{h1:"ప్రభుత్వ ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్లు",today:"ఈరోజు",newJobs:"కొత్త ఉద్యోగాలు",newRes:"ఫలితాలు",newAdm:"హాల్ టికెట్లు",closing:"ఉద్యోగాలు ఈ వారం ముగుస్తాయి",jobs:"తాజా ఉద్యోగాలు",results:"ఫలితాలు",admit:"హాల్ టికెట్లు",keys:"ఆన్సర్ కీలు",admissions:"ప్రవేశాలు",soon:"త్వరలో ముగిసేవి",prepare:"ఎలా ప్రిపేర్ అవ్వాలి?",all:"అన్నీ చూడండి",found:"వెతికిన ఫలితాలు",none:"ఏమీ దొరకలేదు. మరో పదం ప్రయత్నించండి.",byState:"రాష్ట్రాల వారీగా",byEdu:"విద్యార్హత వారీగా",bySector:"రంగాల వారీగా",released:"విడుదల",examOn:"పరీక్ష",hot:"ముఖ్యం",tg:"ప్రతి కొత్త పోస్టు కోసం మా Telegram ఛానెల్‌లో చేరండి"},
+};
+const TOPICS={
+  state:[["telangana-govt-jobs","Telangana","తెలంగాణ","तेलंगाना"],["andhra-pradesh-govt-jobs","Andhra Pradesh","ఆంధ్రప్రదేశ్","आंध्र प्रदेश"],["central-govt-jobs","Central Govt","కేంద్ర ప్రభుత్వం","केंद्र सरकार"]],
+  edu:[["10th-pass-jobs","10th Pass","10వ తరగతి","10वीं पास"],["12th-pass-jobs","12th / Inter","ఇంటర్","12वीं पास"],["iti-jobs","ITI","ఐటీఐ","ITI"],["diploma-jobs","Diploma","డిప్లొమా","डिप्लोमा"],["degree-jobs","Any Degree","డిగ్రీ","डिग्री"],["btech-jobs","B.Tech / B.E.","బీటెక్","B.Tech"],["bed-jobs","B.Ed","బీఈడీ","B.Ed"]],
+  sector:[["railway-jobs","Railway","రైల్వే","रेलवे"],["bank-jobs","Bank","బ్యాంకు","बैंक"],["police-jobs","Police","పోలీస్","पुलिस"],["defence-jobs","Defence","రక్షణ","रक्षा"],["teaching-jobs","Teaching","టీచింగ్","शिक्षक"],["psc-jobs","PSC / UPSC","పీఎస్సీ","PSC / UPSC"]],
+};
+const topicName=(x,lang)=>lang==="te"?x[2]:lang==="hi"?x[3]:x[1];
 
-  const filtered=liveJobs.filter(j=>{
-    const q=search.toLowerCase();
-    const matchQ=!q||[j.title,j.org,j.orgCode,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q));
-    const matchF=filter==="All"||j.cat===filter||j.type===filter;
-    const matchE=eduFilter==="All"||j.edu?.toLowerCase().includes(eduFilter.toLowerCase());
-    return matchQ&&matchF&&matchE;
-  });
-
+function Box({title,href,onAll,color,children,allLabel}){
   return(
-    <div>
-      {/* HERO */}
-      <div style={{background:`linear-gradient(160deg,${C.navy} 0%,#0d2040 55%,${C.navyMid} 100%)`,padding:"40px 20px 48px",textAlign:"center"}}>
-        {PREVIEW&&<div style={{display:"inline-block",background:"rgba(245,158,11,0.15)",border:"1px solid rgba(245,158,11,0.3)",borderRadius:20,padding:"4px 16px",fontSize:11,fontWeight:800,color:C.gold,letterSpacing:"0.14em",marginBottom:14}}>
-          🇮🇳 ALL INDIA · 500+ SOURCES · 26 FEATURES · UPDATED DAILY 7 AM
-        </div>}
-        <h1 style={{color:"#fff",fontSize:36,margin:"0 0 5px",fontWeight:900,letterSpacing:"-0.03em",lineHeight:1.15}}>Job<span style={{color:C.gold}}>Guru</span>World.com</h1>
-        <p style={{color:"#64748b",fontSize:13,margin:"0 0 24px",maxWidth:600,marginLeft:"auto",marginRight:"auto"}}>{t("heroSub")}</p>
+    <section style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden",display:"flex",flexDirection:"column"}}>
+      <h2 style={{margin:0,background:color,color:"#fff",fontSize:16,fontWeight:800,padding:"9px 12px"}}>{title}</h2>
+      <ul style={{margin:0,padding:0,flex:1}}>{children}</ul>
+      {href&&<a href={href} onClick={onAll?inApp(onAll):undefined} style={{display:"block",textAlign:"center",padding:"9px",fontSize:13,fontWeight:800,color:color,borderTop:`1px solid ${C.border}`}}>{allLabel} →</a>}
+    </section>
+  );
+}
 
-        <div style={{maxWidth:620,margin:"0 auto 14px",display:"flex",gap:8}}>
-          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("searchPh")} style={{flex:1,padding:"13px 16px",borderRadius:10,border:"2px solid rgba(255,255,255,0.12)",background:"rgba(255,255,255,0.07)",color:"#f1f5f9",fontSize:14,outline:"none"}}/>
-          <button style={{background:C.gold,color:"#fff",border:"none",borderRadius:10,padding:"13px 20px",fontSize:14,fontWeight:900,whiteSpace:"nowrap"}}>{t("searchBtn")}</button>
-        </div>
-
-        <div style={{display:"flex",gap:7,flexWrap:"wrap",justifyContent:"center",maxWidth:720,margin:"0 auto 12px"}}>
-          {["All","Central Govt","State PSC","Banking","Railway","Teaching","IT/Software","Defence","Police"].map(f=>(
-            <button key={f} onClick={()=>setFilter(f)} style={{background:filter===f?C.gold:"rgba(255,255,255,0.08)",color:filter===f?"#fff":"#93c5fd",border:filter===f?"none":"1px solid rgba(255,255,255,0.15)",borderRadius:20,padding:"5px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>{t(f)}</button>
-          ))}
-        </div>
-
-        <div style={{display:"flex",gap:7,flexWrap:"wrap",justifyContent:"center",maxWidth:620,margin:"0 auto 18px"}}>
-          <span style={{color:"#64748b",fontSize:11,alignSelf:"center"}}>{t("eduFilter")}</span>
-          {["All","10th Pass","12th Pass","Diploma","Any Degree","B.Tech","B.Ed"].map(e=>(
-            <button key={e} onClick={()=>setEduFilter(e)} style={{background:eduFilter===e?"#7c3aed":"rgba(255,255,255,0.06)",color:eduFilter===e?"#fff":"#93c5fd",border:eduFilter===e?"none":"1px solid rgba(255,255,255,0.1)",borderRadius:20,padding:"4px 10px",fontSize:11,fontWeight:700,cursor:"pointer"}}>{t(e)}</button>
-          ))}
-        </div>
-
-        {PREVIEW&&<div style={{display:"flex",gap:10,flexWrap:"wrap",justifyContent:"center"}}>
-          {[["🔴","8","Urgent <7 days","#fef2f2","#991b1b"],["🟡","14","Closing Soon","#fef3c7","#92400e"],["🟢","47","New Today","#dcfce7","#166534"],["📋","283","Total Active","#dbeafe","#1e40af"],["🌐","22","Languages","#f3e8ff","#6b21a8"],["🏛","28","States","#fff7ed","#c2410c"]].map(([ic,n,l,bg,col])=>(
-            <div key={l} style={{background:bg,color:col,fontSize:12,fontWeight:700,padding:"5px 12px",borderRadius:20,display:"flex",alignItems:"center",gap:5}}>{ic} <strong>{n}</strong> {l}</div>
-          ))}
-        </div>}
+function HomePage({setPage,setSelectedJob}){
+  const {lang}=useLang();
+  const h=H[lang]||H.en;
+  const [search,setSearch]=useState("");
+  const jobs=useLiveJobs();
+  const rawRes=useLiveCategory("result",false);
+  const admits=useLiveAdmitCards()||[];
+  const admissions=useLiveAdmissions()||[];
+  const keysRaw=useLiveCategory("key",false)||[];
+  const results=(rawRes||[]).slice().sort((x,y)=>String(y.resultDate||y.createdAt||"").localeCompare(String(x.resultDate||x.createdAt||"")));
+  const open=j=>{setSelectedJob(j);setPage("job-detail");};
+  const isKey=j=>/answer\s*key/i.test(j.title||"");
+  const keys=[...keysRaw,...results.filter(isKey),...admits.filter(isKey)];
+  const day=Date.now()-86400000, isNew=j=>j.createdAt&&Date.parse(j.createdAt)>day;
+  const soon=jobs.filter(j=>j.daysLeft!=null&&j.daysLeft<=7).sort((a,b)=>a.daysLeft-b.daysLeft);
+  const hot=[...jobs.filter(j=>j.hot||(j.posts||0)>=100)].slice(0,8);
+  const q=search.trim().toLowerCase();
+  const match=j=>[j.title,j.org,j.orgCode,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q));
+  const found=q?[...jobs,...results,...admits,...admissions].filter(match):[];
+  const resNote=j=>j.resultDate?`${h.released}: ${fmtDate(j.resultDate)}`:null;
+  const admNote=j=>j.examDate?`${h.examOn}: ${fmtDate(j.examDate)}`:j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:null;
+  const count=(n,label,href,pid)=>(<a href={href} onClick={pid?inApp(()=>setPage(pid)):undefined} style={{color:"#fff",fontWeight:800,whiteSpace:"nowrap"}}><span style={{color:C.gold}}>{n}</span> {label}</a>);
+  return(
+    <div style={{maxWidth:1200,margin:"0 auto",padding:"10px 12px 24px"}}>
+      <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
+        <h1 style={{fontSize:18,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TSPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TSPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:14,outline:"none",background:"#fff"}}/>
       </div>
-
-      {/* GOLD TICKER */}
-      {PREVIEW&&<div style={{background:C.gold,padding:"8px 0",overflow:"hidden"}}>
-        <div style={{display:"flex",animation:"ticker 22s linear infinite",whiteSpace:"nowrap"}}>
-          {["🔔 TSPSC Group-II — 783 Posts — Last Date 15 Feb 2025","⚡ SSC CGL 2025 — 17,727 Posts — Apply Now","📢 RRB NTPC — 11,558 Posts — Only 5 Days Left!","🏦 IBPS PO — 4,455 Posts — 13 Days Left","🎓 Telangana DSC — 11,000 Teacher Posts","🎫 SSC CHSL Admit Card — Download Now","📊 TSPSC Group-IV Result — OUT NOW","🔔 TSPSC Group-II — 783 Posts — Last Date 15 Feb 2025","⚡ SSC CGL 2025 — 17,727 Posts"].map((t,i)=>(
-            <span key={i} style={{fontSize:12,fontWeight:800,color:"#fff",paddingRight:60}}>{t}</span>
-          ))}
-        </div>
-      </div>}
-
-      {/* QUICK ACCESS TILES */}
-      <div style={{maxWidth:1000,margin:"0 auto",padding:"20px 16px 0"}}>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:10,marginBottom:24}}>
-          {[["📋","All Jobs","Browse all notifications",C.navyMid,"jobs"],["🎫","Admit Cards","Download hall tickets",C.blue,"admit"],["📊","Results","Check exam results",C.green,"results"],["📚","How to Prepare","Full exam guides",C.purple,"prepare"],["🔑","Answer Keys","Official keys",C.orange,"answer-keys"],["📰","Current Affairs","Daily news",C.teal,"current-affairs"],["📖","The Hindu","Editorial analysis",C.purple,"editorial"],["📝","Mock Tests","Free practice tests","#0369a1","mock-tests"],["📅","Exam Calendar","All exam dates",C.navyMid,"exam-calendar"],["🗣️","English Practice","Beginner to fluent",C.teal,"english"],["🎓","Scholarships","BC/SC/ST/EBC",C.green,"scholarships"],["💼","Job Mela","Walk-in drives",C.orange,"job-mela"],["🤖","AI Guru","Ask anything 24/7",C.gold,"ai-chat"]].filter(([,,,,pid])=>pid!=="jobs"&&canSee(pid)).map(([ic,t,s,col,pid])=>(
-            <div key={t} onClick={()=>setPage(pid)} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"14px 12px",cursor:"pointer",textAlign:"center",transition:"transform 0.1s,box-shadow 0.1s",borderTop:`3px solid ${col}`}}
-              onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-3px)";e.currentTarget.style.boxShadow="0 6px 20px rgba(0,0,0,0.1)";}}
-              onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow="";}}>
-              <div style={{fontSize:28,marginBottom:6}}>{ic}</div>
-              <div style={{fontSize:12,fontWeight:800,color:C.navy,marginBottom:2}}>{t}</div>
-              <div style={{fontSize:10,color:C.subtle,lineHeight:1.4}}>{s}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* JOBS GRID */}
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-          <span style={{fontWeight:800,fontSize:16,color:C.navy}}>{t("latest")}</span>
-          
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(440px,1fr))",gap:12,marginBottom:24}}>
-          {filtered.map(job=><JobCard key={job.id} job={job} onClick={j=>{setSelectedJob(j);setPage("job-detail");}} compact={false}/>)}
-        </div>
+      <div style={{background:C.navy,borderRadius:8,padding:"8px 12px",display:"flex",flexWrap:"wrap",gap:"4px 16px",fontSize:13,color:"#cbd5e1",marginBottom:10}}>
+        <span style={{fontWeight:800,color:"#fff"}}>{h.today}:</span>
+        {count(jobs.filter(isNew).length,h.newJobs,"/jobs","jobs")}
+        {count(results.filter(isNew).length,h.newRes,"/results","results")}
+        {count(admits.filter(isNew).length,h.newAdm,"/admit-cards","admit")}
+        {count(soon.length,h.closing,"/jobs","jobs")}
       </div>
-
-      {/* HOW IT WORKS */}
-      {PREVIEW&&<div style={{background:C.navy,padding:"36px 20px"}}>
-        <div style={{maxWidth:900,margin:"0 auto",textAlign:"center"}}>
-          <div style={{fontSize:11,color:C.gold,fontWeight:800,letterSpacing:"0.12em",marginBottom:8}}>WHY JOBGURUWORLD IS INDIA'S BEST</div>
-          <h2 style={{color:"#fff",fontSize:22,fontWeight:900,margin:"0 0 24px"}}>26 Features. 22 Languages. One Website. All Free.</h2>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:14}}>
-            {[["🤖","AI Collects","500+ sources scanned daily at 5 AM"],["🌐","22 Languages","Telugu, Hindi, Tamil, Kannada + 18 more"],["📋","Complete Guide","Syllabus + roadmap + cut-offs + career path"],["🗣️","English Practice","Beginner to fluent — free AI coaching"],["🤖","AI Mentor","Ask anything in Telugu 24/7"],["📰","Editorial Analysis","The Hindu simplified in Telugu daily"]].map(([ic,t,s])=>(
-              <div key={t} style={{background:"rgba(255,255,255,0.06)",borderRadius:10,padding:16,border:"1px solid rgba(255,255,255,0.08)"}}>
-                <div style={{fontSize:30,marginBottom:8}}>{ic}</div>
-                <div style={{color:"#fff",fontWeight:800,fontSize:13,marginBottom:5}}>{t}</div>
-                <div style={{color:"#64748b",fontSize:11,lineHeight:1.6}}>{s}</div>
-              </div>
-            ))}
-          </div>
-        </div>
+      {hot.length>0&&!q&&<div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
+        {hot.map((j,i)=>(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8],color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3}}>{shortText(titleIn(j,lang),60)}</a>))}
       </div>}
-
-      {/* CTA */}
-      {PREVIEW&&<div style={{background:`linear-gradient(135deg,${C.navy},#0d2040)`,padding:"28px 20px",textAlign:"center",borderTop:`3px solid ${C.gold}`}}>
-        <h2 style={{color:"#fff",fontSize:18,fontWeight:900,margin:"0 0 4px"}}>Never miss a government job again</h2>
-        <p style={{color:"#64748b",fontSize:13,margin:"0 0 16px"}}>Join 50,000+ students getting free daily alerts</p>
-        <div style={{display:"flex",gap:10,justifyContent:"center",flexWrap:"wrap"}}>
-          <button style={{background:"#25D366",color:"#fff",border:"none",borderRadius:8,padding:"9px 18px",fontSize:13,fontWeight:800,cursor:"pointer"}}>📱 Join WhatsApp</button>
-          <button style={{background:"#2CA5E0",color:"#fff",border:"none",borderRadius:8,padding:"9px 18px",fontSize:13,fontWeight:800,cursor:"pointer"}}>✈️ Join Telegram</button>
-          <button onClick={()=>setPage("premium")} style={{background:C.gold,color:"#fff",border:"none",borderRadius:8,padding:"9px 18px",fontSize:13,fontWeight:800,cursor:"pointer"}}>⭐ Get Premium ₹149/mo</button>
+      {q?(
+        <Box title={`${h.found} (${found.length})`} color={C.navyMid}>
+          {found.length?found.slice(0,60).map(j=>j.category==="job"?<JobRow key={j.id} job={j} open={open}/>:<NewsRow key={j.id} item={j} open={open}/>):<li style={{listStyle:"none",padding:12,fontSize:14,color:C.muted}}>{h.none}</li>}
+        </Box>
+      ):(<>
+        <div className="jghome" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:12,marginBottom:12}}>
+          <Box title={h.jobs} color="#b3122e" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{jobs.slice(0,15).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>
+          <Box title={h.results} color="#15803d" href="/results" onAll={()=>setPage("results")} allLabel={h.all}>{results.slice(0,15).map(j=><NewsRow key={j.id} item={j} open={open} note={resNote(j)}/>)}</Box>
+          <Box title={h.admit} color="#1d4ed8" href="/admit-cards" onAll={()=>setPage("admit")} allLabel={h.all}>{admits.slice(0,15).map(j=><NewsRow key={j.id} item={j} open={open} note={admNote(j)}/>)}</Box>
         </div>
-      </div>}
+        <div className="jghome" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:12,marginBottom:12}}>
+          <Box title={h.soon} color="#c2410c" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{soon.slice(0,10).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>
+          {keys.length>0&&<Box title={h.keys} color="#7c3aed" href="/answer-keys" allLabel={h.all}>{keys.slice(0,10).map(j=><NewsRow key={j.id} item={j} open={open}/>)}</Box>}
+          {admissions.length>0&&<Box title={h.admissions} color="#0f766e" href="/admissions" onAll={()=>setPage("admissions")} allLabel={h.all}>{admissions.slice(0,10).map(j=><NewsRow key={j.id} item={j} open={open} note={j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:null}/>)}</Box>}
+        </div>
+        <section style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 14px",marginBottom:12}}>
+          {[[h.byState,TOPICS.state],[h.byEdu,TOPICS.edu],[h.bySector,TOPICS.sector]].map(([label,list])=>(
+            <p key={label} style={{margin:"6px 0",fontSize:14,lineHeight:1.9}}><strong style={{color:C.navy}}>{label}: </strong>
+              {list.map((x,i)=><span key={x[0]}>{i>0&&" · "}<a href={"/"+x[0]} style={{color:C.blue,fontWeight:700}}>{topicName(x,lang)}</a></span>)}</p>
+          ))}
+          <p style={{margin:"6px 0",fontSize:14}}><strong style={{color:C.navy}}>{h.keys}: </strong><a href="/answer-keys" style={{color:C.blue,fontWeight:700}}>{h.keys}</a> · <a href="/how-to-prepare" onClick={inApp(()=>setPage("prepare"))} style={{color:C.blue,fontWeight:700}}>{h.prepare}</a> · <a href="/latest" style={{color:C.blue,fontWeight:700}}>{L3({en:"Everything open now",hi:"अभी खुली सभी पोस्ट",te:"ఇప్పుడు తెరిచి ఉన్నవన్నీ"},lang)}</a></p>
+        </section>
+        <div style={{textAlign:"center",fontSize:14,color:C.muted,display:"flex",gap:10,justifyContent:"center",alignItems:"center",flexWrap:"wrap"}}>{h.tg} <TelegramLink/></div>
+      </>)}
     </div>
   );
 }
@@ -1310,9 +1359,9 @@ function AllJobsPage({setPage,setSelectedJob}){
         ))}
       </div>
       <div style={{fontSize:12,color:C.muted,marginBottom:14}}>{t("showing",filtered.length)}</div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(420px,1fr))",gap:12}}>
-        {filtered.map(job=><JobCard key={job.id} job={job} onClick={j=>{setSelectedJob(j);setPage("job-detail");}} compact={false}/>)}
-      </div>
+      <ul style={{margin:0,padding:0,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden"}}>
+        {filtered.map(job=><JobRow key={job.id} job={job} open={j=>{setSelectedJob(j);setPage("job-detail");}}/>)}
+      </ul>
     </div>
   );
 }
@@ -1332,21 +1381,16 @@ function useLiveAdmitCards(){
 function AdmitCardsPage({setPage,setSelectedJob}){
   const items = useLiveAdmitCards();
   const {lang}=useLang();
-  const heading = {en:"🎫 Admit Cards", hi:"🎫 एडमिट कार्ड", te:"🎫 హాల్ టికెట్లు"}[lang] || "🎫 Admit Cards";
+  const heading = {en:"Admit Cards", hi:"एडमिट कार्ड", te:"హాల్ టికెట్లు"}[lang] || "Admit Cards";
   const until = {en:"Download till", hi:"डाउनलोड अंतिम तिथि", te:"డౌన్‌లోడ్ గడువు"}[lang] || "Download till";
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
       <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>{heading}</h1>
       {items===null && <p style={{fontSize:14,color:C.muted}}>{LOADING[lang]||LOADING.en}</p>}
       {items&&items.length===0 && <p style={{fontSize:14,color:C.muted}}>{{en:"New hall tickets will appear here.",hi:"नए एडमिट कार्ड यहाँ दिखेंगे।",te:"కొత్త హాల్ టికెట్లు ఇక్కడ కనిపిస్తాయి."}[lang]||"New hall tickets will appear here."}</p>}
-      <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        {(items||[]).map(j=>(
-          <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
-            <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
-            {j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {until}: {j.lastDate}</div>}
-          </div>
-        ))}
-      </div>
+      <ul style={{margin:0,padding:0,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden"}}>
+        {(items||[]).map(j=><NewsRow key={j.id} item={j} open={x=>{setSelectedJob(x);setPage("job-detail");}} note={j.examDate?`${L3({en:"Exam",hi:"परीक्षा",te:"పరీక్ష"},lang)}: ${fmtDate(j.examDate)}`:j.lastDate?`${until}: ${j.lastDate}`:null}/>)}
+      </ul>
     </div>
   );
 }
@@ -1375,30 +1419,24 @@ function LiveListPage({setPage,setSelectedJob,category,dropExpired,heading,empty
       {intro && <p style={{fontSize:14,color:C.muted,marginBottom:16}}>{pick(intro)}</p>}
       {items===null && <p style={{fontSize:14,color:C.muted}}>{LOADING[lang]||LOADING.en}</p>}
       {items&&items.length===0 && <p style={{fontSize:14,color:C.muted}}>{pick(empty)}</p>}
-      <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        {(items||[]).map(j=>(
-          <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
-            <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
-            {category==="result"
-              ?<div style={{fontSize:12,color:"#166534",fontWeight:700}}>✅ {pick({en:"Released",hi:"जारी",te:"విడుదలైంది"})}{j.resultDate?`: ${fmtDate(j.resultDate)}`:""}</div>
-              :dateLabel&&j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {pick(dateLabel)}: {j.lastDate}</div>}
-          </div>
-        ))}
-      </div>
+      <ul style={{margin:0,padding:0,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden"}}>
+        {(items||[]).map(j=><NewsRow key={j.id} item={j} open={x=>{setSelectedJob(x);setPage("job-detail");}}
+          note={category==="result"?`${pick({en:"Released",hi:"जारी",te:"విడుదలైంది"})}${j.resultDate?`: ${fmtDate(j.resultDate)}`:""}`:dateLabel&&j.lastDate?`${pick(dateLabel)}: ${j.lastDate}`:null}/>)}
+      </ul>
     </div>
   );
 }
 
 function ResultsPage({setPage,setSelectedJob}){
   return <LiveListPage setPage={setPage} setSelectedJob={setSelectedJob} category="result" dropExpired={false}
-    heading={{en:"📊 Results",hi:"📊 परिणाम",te:"📊 ఫలితాలు"}}
+    heading={{en:"Results",hi:"परिणाम",te:"ఫలితాలు"}}
     empty={{en:"New results will appear here.",hi:"नए परिणाम यहाँ दिखेंगे।",te:"కొత్త ఫలితాలు ఇక్కడ కనిపిస్తాయి."}}
     dateLabel={{en:"Date",hi:"तारीख",te:"తేదీ"}}/>;
 }
 
 function PreparePage({setPage,setSelectedJob}){
   return <LiveListPage setPage={setPage} setSelectedJob={setSelectedJob} category="guide" dropExpired={false}
-    heading={{en:"📚 How to Prepare",hi:"📚 कैसे तैयारी करें",te:"📚 ఎలా ప్రిపేర్ అవ్వాలి?"}}
+    heading={{en:"How to Prepare",hi:"कैसे तैयारी करें",te:"ఎలా ప్రిపేర్ అవ్వాలి?"}}
     intro={{en:"Complete preparation guides: syllabus, exam pattern, study plan and tips to get the job.",hi:"पूरी तैयारी गाइड: सिलेबस, परीक्षा पैटर्न, स्टडी प्लान और नौकरी पाने के टिप्स।",te:"పూర్తి ప్రిపరేషన్ గైడ్‌లు: సిలబస్, పరీక్ష విధానం, స్టడీ ప్లాన్, ఉద్యోగం సాధించే సూచనలు."}}
     empty={{en:"Preparation guides will appear here.",hi:"तैयारी गाइड यहाँ दिखेंगी।",te:"ప్రిపరేషన్ గైడ్‌లు ఇక్కడ కనిపిస్తాయి."}}/>;
 }
@@ -1616,7 +1654,7 @@ function ExamCalendarPage(){
 
 function ScholarshipsPage({setPage,setSelectedJob}){
   return <LiveListPage setPage={setPage} setSelectedJob={setSelectedJob} category="scholarship" dropExpired={true}
-    heading={{en:"🎓 Scholarships",hi:"🎓 छात्रवृत्ति",te:"🎓 స్కాలర్‌షిప్‌లు"}}
+    heading={{en:"Scholarships",hi:"छात्रवृत्ति",te:"స్కాలర్‌షిప్‌లు"}}
     empty={{en:"New scholarships will appear here.",hi:"नई छात्रवृत्तियाँ यहाँ दिखेंगी।",te:"కొత్త స్కాలర్‌షిప్‌లు ఇక్కడ కనిపిస్తాయి."}}
     dateLabel={{en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"}}/>;
 }
@@ -1635,20 +1673,15 @@ function useLiveAdmissions(){
 function AdmissionsPage({setPage,setSelectedJob}){
   const items = useLiveAdmissions();
   const {lang}=useLang();
-  const heading = {en:"🏫 Admissions", hi:"🏫 प्रवेश", te:"🏫 ప్రవేశాలు"}[lang] || "🏫 Admissions";
+  const heading = {en:"Admissions", hi:"प्रवेश", te:"ప్రవేశాలు"}[lang] || "Admissions";
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
       <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>{heading}</h1>
       {items===null && <p style={{fontSize:14,color:C.muted}}>{LOADING[lang]||LOADING.en}</p>}
       {items&&items.length===0 && <p style={{fontSize:14,color:C.muted}}>{{en:"New admissions will appear here.",hi:"नए प्रवेश यहाँ दिखेंगे।",te:"కొత్త ప్రవేశాలు ఇక్కడ కనిపిస్తాయి."}[lang]||"New admissions will appear here."}</p>}
-      <div style={{display:"flex",flexDirection:"column",gap:12}}>
-        {(items||[]).map(j=>(
-          <div key={j.id} onClick={()=>{setSelectedJob(j);setPage("job-detail");}} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:16,cursor:"pointer"}}>
-            <div style={{fontSize:16,fontWeight:800,color:C.navy,marginBottom:6}}>{lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title}</div>
-            {j.lastDate&&<div style={{fontSize:12,color:C.muted}}>📅 {{en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"}[lang]||"Last date"}: {j.lastDate}</div>}
-          </div>
-        ))}
-      </div>
+      <ul style={{margin:0,padding:0,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden"}}>
+        {(items||[]).map(j=><NewsRow key={j.id} item={j} open={x=>{setSelectedJob(x);setPage("job-detail");}} note={j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:null}/>)}
+      </ul>
     </div>
   );
 }
@@ -1774,10 +1807,13 @@ export default function App(){
 
 // Each main tab has its own address, so it can be shared, bookmarked and found by Google
 const TAB_PATHS={jobs:"/jobs",admissions:"/admissions",admit:"/admit-cards",results:"/results",prepare:"/how-to-prepare"};
+// The menu: real links. Answer Keys is a server page (/answer-keys), the rest open inside the app.
+const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["prepare","/how-to-prepare"]];
 const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};
 
 function Site(){
   const t=useT();
+  const {lang}=useLang();
   const [page,setPage]=useState(pageFromPath);
   useEffect(()=>{const back=()=>setPage(pageFromPath());window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
   const [selectedJob,setSelectedJob]=useState(JOBS[0]);
@@ -1806,7 +1842,7 @@ function Site(){
       const art=page==="job-detail"&&selectedJob?.id;
       let c=document.querySelector('link[rel="canonical"]');
       if(!c){c=document.createElement("link");c.rel="canonical";document.head.appendChild(c);}
-      c.href="https://www.jobguruworld.com"+(art?"/"+(selectedJob.articleUrl?"te/":"")+"job/"+selectedJob.id:(TAB_PATHS[page]||"/"));
+      c.href="https://www.jobguruworld.com"+(art?jobPath(selectedJob,selectedJob.articleUrl?"te":"en"):(TAB_PATHS[page]||"/"));
       if(!window.__jgTitle) window.__jgTitle=document.title;
       document.title=art?`${selectedJob.title} | JobGuruWorld`:TAB_PATHS[page]?`${t(page)} | JobGuruWorld`:window.__jgTitle;
     }catch(e){}
@@ -1831,7 +1867,7 @@ function Site(){
     "premium":<PremiumPage/>,
     "about":<AboutPage/>,
     "contact":<ContactPage/>,
-    "job-detail":<JobDetailPage job={selectedJob} onBack={()=>setPage(selectedJob?.category==="guide"?"prepare":"jobs")}/>,
+    "job-detail":<JobDetailPage job={selectedJob} onOpen={setSelectedJob} onBack={()=>setPage(selectedJob?.category==="guide"?"prepare":"jobs")}/>,
   };
 
   return(
@@ -1850,20 +1886,20 @@ function Site(){
       <nav style={{background:C.navy,borderBottom:`3px solid ${C.gold}`,position:"sticky",top:0,zIndex:100}}>
         <div className="jgnavbar" style={{maxWidth:1280,margin:"0 auto",padding:"0 12px",display:"flex",alignItems:"center",height:52,gap:6}}>
           {/* LOGO */}
-          <div className="jglogo" onClick={()=>setPage("home")} style={{display:"flex",alignItems:"center",gap:7,cursor:"pointer",marginRight:8,flexShrink:0}}>
-            <div style={{width:32,height:32,background:C.gold,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}}>🎓</div>
+          <a href="/" className="jglogo" onClick={inApp(()=>setPage("home"))} style={{display:"flex",alignItems:"center",gap:7,cursor:"pointer",marginRight:8,flexShrink:0}}>
+            <div style={{width:32,height:32,background:C.gold,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:900,color:C.navy}}>JG</div>
             <div>
               <div style={{color:"#fff",fontWeight:900,fontSize:17,letterSpacing:"-0.04em",lineHeight:1}}>Job<span style={{color:C.gold}}>Guru</span></div>
               <div style={{color:"#93c5fd",fontSize:8,letterSpacing:"0.08em"}}>WORLD.COM</div>
             </div>
-          </div>
+          </a>
 
           {/* DESKTOP NAV */}
           <div className="jgtabs" style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
-            {NAV_ITEMS.filter(n=>n.id!=="premium"&&canSee(n.id)).map(n=>(
-              <button key={n.id} onClick={()=>setPage(n.id)} style={{background:page===n.id?"rgba(245,158,11,0.15)":"none",border:"none",cursor:"pointer",padding:"5px 8px",borderRadius:5,whiteSpace:"nowrap",color:page===n.id?C.gold:"#93c5fd",fontWeight:page===n.id?800:400,fontSize:11,display:"flex",alignItems:"center",gap:3,flexShrink:0}}>
-                <span style={{fontSize:12}}>{n.icon}</span>{t(n.id)}
-              </button>
+            {MAIN_NAV.map(([id,href])=>(
+              <a key={id} href={href} onClick={TAB_PATHS[id]||id==="home"?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:13,flexShrink:0}}>
+                {t(id)}
+              </a>
             ))}
           </div>
 
@@ -1874,9 +1910,11 @@ function Site(){
 
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
-          {[["about",t("about")],["contact",t("contact")],["jobs","By State"],["jobs","By Category"],["jobs","10th Pass Jobs"],["jobs","12th Pass Jobs"],["jobs","Degree Jobs"],["jobs","Telangana Jobs"],["jobs","AP Jobs"]].filter(([pid,lbl])=>PREVIEW||pid!=="jobs").map(([pid,lbl],i)=>(
-            <button key={i} onClick={()=>pid==="about"||pid==="contact"?(window.location.href="/"+pid):setPage(pid)} style={{background:"none",border:"none",color:"#64748b",fontSize:10,cursor:"pointer",whiteSpace:"nowrap",padding:"2px 6px",borderRadius:3}}>{lbl}</button>
+          {[...TOPICS.state.slice(0,2),TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
+            <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
+          <a href="/about" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("about")}</a>
+          <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("contact")}</a>
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
         </div>
       </nav>
@@ -1892,14 +1930,14 @@ function Site(){
           <div style={{display:"flex",gap:20,flexWrap:"wrap",marginBottom:18}}>
             <div style={{flex:2,minWidth:180}}>
               <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
-                <div style={{width:28,height:28,background:C.gold,borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16}}>🎓</div>
+                <div style={{width:28,height:28,background:C.gold,borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:900,color:C.navy}}>JG</div>
                 <span style={{color:"#fff",fontWeight:900,fontSize:16}}>Job<span style={{color:C.gold}}>Guru</span>World.com</span>
               </div>
             </div>
             {[[t("quickLinks"),[t("home"),t("allJobs"),t("admit"),t("results"),t("answer-keys"),t("current-affairs")],["home","jobs","admit","results","answer-keys","current-affairs"]],[t("learn"),[t("editorial"),t("mock-tests"),t("exam-calendar"),t("english"),t("scholarships"),t("job-mela")],["editorial","mock-tests","exam-calendar","english","scholarships","job-mela"]],[t("aboutCol"),[t("about"),t("contact"),t("premium"),t("ai-chat")],["about","contact","premium","ai-chat"]]].filter(([,,ids])=>ids.some(canSee)).map(([title,links,ids])=>(
               <div key={title} style={{minWidth:110}}>
                 <div style={{color:C.gold,fontWeight:800,fontSize:10,marginBottom:8,letterSpacing:"0.06em"}}>{title.toUpperCase()}</div>
-                {links.map((l,i)=>canSee(ids[i])&&<div key={l} onClick={()=>ids[i]==="about"||ids[i]==="contact"?(window.location.href="/"+ids[i]):setPage(ids[i])} style={{color:"#64748b",fontSize:11,padding:"2px 0",cursor:"pointer"}}>{l}</div>)}
+                {links.map((l,i)=>(canSee(ids[i])||ids[i]==="answer-keys")&&<a key={l} href={ids[i]==="home"?"/":TAB_PATHS[ids[i]]||"/"+ids[i]} onClick={TAB_PATHS[ids[i]]||ids[i]==="home"?inApp(()=>setPage(ids[i])):undefined} style={{display:"block",color:"#cbd5e1",fontSize:13,padding:"3px 0"}}>{l}</a>)}
               </div>
             ))}
             {PREVIEW&&<div style={{minWidth:140}}>
