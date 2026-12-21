@@ -296,7 +296,7 @@ const POSTS={en:"posts",hi:"पद",te:"పోస్టులు"};
 function JobRow({job,open}){
   const {lang}=useLang();
   const t=useT();
-  const meta=[job.org,job.state,job.posts?`${job.posts.toLocaleString("en-IN")} ${L3(POSTS,lang)}`:null,payShort(job.salary,lang)].filter(Boolean);
+  const meta=[job.org,job.state,job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null,payShort(job.salary,lang)].filter(Boolean);
   const late=job.daysLeft!=null&&job.daysLeft<=3;
   return(
     <li className="jgrow" style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",display:"flex",gap:10,alignItems:"flex-start"}}>
@@ -1874,7 +1874,7 @@ function Site(){
     <div style={{fontFamily:"'Segoe UI',system-ui,sans-serif",background:C.bg,minHeight:"100vh",color:C.text}}>
       <style>{`
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-        @media (max-width:720px){.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:wrap!important;justify-content:center;gap:2px!important}.jgtabs button{font-size:12px!important;padding:6px 8px!important}.jglogo{flex:1}}
+        @media (max-width:720px){.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:wrap!important;justify-content:center;gap:2px!important}.jgtabs a{font-size:13px!important;padding:6px 8px!important}.jglogo{flex:1}}
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
         *{box-sizing:border-box}
         ::-webkit-scrollbar{width:5px;height:5px}
