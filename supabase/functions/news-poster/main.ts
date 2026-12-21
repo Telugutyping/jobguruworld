@@ -723,7 +723,23 @@ async function post(it: any, live: boolean) {
   if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
   sameYears(row);
   const { data, error } = await db.from("updates").insert(row).select("id").single(); if (error) throw new Error("post: " + error.message);
+  if (live && (await setting("np_telegram")) === "on") await shareTelegram(data.id, row.title_en, row.title_te, row.last_date);
   return { status: live ? "posted" : "preview", posted_id: data.id, posted_on: today(), notes: null };
+}
+
+// Shares a new post to the owner's Telegram channel (free Bot API). Needs the function secrets TELEGRAM_BOT_TOKEN and
+// TELEGRAM_CHANNEL (@name), and the setting np_telegram = "on". It never stops a post: a failed share is only logged.
+export const telegramText = (id: number, en: string, te: string, last: string) =>
+  [te, en, last ? "Last date / చివరి తేదీ: " + last : "", "https://www.jobguruworld.com/job/" + id].filter(Boolean).join("\n\n");
+async function shareTelegram(id: number, en: string, te: string, last: string) {
+  const token = env("TELEGRAM_BOT_TOKEN"), chat = env("TELEGRAM_CHANNEL");
+  if (!token || !chat) return "telegram: secrets not saved";
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({ chat_id: chat, text: telegramText(id, en, te, last), disable_web_page_preview: false }) });
+    const j = await r.json().catch(() => ({}));
+    return j.ok ? "telegram: shared " + id : "telegram: " + String(j.description || r.status).slice(0, 120);
+  } catch (e) { return "telegram: " + errText(e); }
 }
 
 // The year must be the same in all three titles, and each title only in its own letters
@@ -818,6 +834,8 @@ async function rebuild(id: number) {
 }
 async function run(body: any) {
   if (body.audittest) return [await auditOne(body.audittest)];
+  // one test share of an existing post, asked for by the owner
+  if (body.telegramtest) { const { data: u } = await db.from("updates").select("id,title_en,title_te,last_date").eq("id", Number(body.telegramtest)).single(); return [u ? await shareTelegram(u.id, u.title_en, u.title_te, u.last_date) : "no such post"]; }
   if (body.rebuild) return await rebuild(Number(body.rebuild));
   if (body.relink) {
     const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.relink)).single(); if (!it?.posted_id || !it.detail?.facts) return ["nothing to change"]; trust(it.detail.hosts);
