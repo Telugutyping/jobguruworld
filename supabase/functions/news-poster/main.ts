@@ -24,7 +24,7 @@ export const URGENT = /\b(ssc|10th|class x|inter(mediate)?|ts ?pc|tg ?pc|tspsc|t
 // Owner approved plan, 22 Dec 2026: all-India 5, state jobs from every state 5 (the state with fewest posts this week first), walk-in interviews 2.
 const JOB_MIX: Record<string, number> = { central: 5, state: 5, walkin: 2 };
 export const WALKIN = /\bwalk[- ]?in\b/i;
-export const groupOf = (d: any) => WALKIN.test(`${d.title_en || ""} ${d.title || ""}`) ? "walkin" : d.region === "central" ? "central" : "state";
+export const groupOf = (d: any) => d.region === "private" || WALKIN.test(`${d.title_en || ""} ${d.title || ""}`) ? "walkin" : d.region === "central" ? "central" : "state";
 export const stateKey = (x: any) => x.region === "central" ? "" : stateName(`${x.title_en || x.title || ""} ${x.organisation || ""}`, x.region) || x.region || "";
 // the big national recruiters go first inside the all-India share
 export const BROAD = /\b(10th|matric|ssc cgl|chsl|mts|gd|constable|clerk|apprentice|iti|inter(mediate)?|12th|ntpc|group[- ]?(c|d|4|iv)|assistant|po\b|probationary|teacher|tet|dsc|vro|vra|anganwadi|asha|home guard)\b/i;
@@ -34,7 +34,9 @@ const MAX_TRIES_PER_DAY = 75; // room for 20 posts a day
 
 const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
 // [address, kind, region when known, read again after this many hours]
+export const AMAZON = "https://www.amazon.jobs/en/search.json?country=IND&sort=recent&result_limit=20";
 export const PAGES: [string, string, string, number][] = [
+  [AMAZON, "job", "private", 12], // private jobs from the company's own official job list only
   [EEN + "/notifications/latestnotifications/government-jobs/1-8-27", "job", "", 12],
   [EEN + "/notifications/latestnotifications/government-jobs/2-8-27", "job", "", 12],
   [FJA + "/latest-notifications/", "job", "", 12],
@@ -51,7 +53,7 @@ export const PAGES: [string, string, string, number][] = [
   [EEN + "/scholarships/1-8-31", "scholarship", "telangana", 20],
 ];
 
-const OFFICIAL = [".gov.in", ".nic.in", ".ac.in", ".edu.in", ".res.in", ".bank.in", "rbi.org.in", "icar.org.in", "nirdpr.org.in", "cdfd.org.in", "usief.org.in", "sscner.org.in", "sscsr.gov.in", "sscer.org", "sscmpr.org", "sscwr.net", "tgprb.in", "ibps.in", ".cdac.in", "ecil.co.in", "bel-india.in", "hal-india.co.in", "bdl-india.in", "nmdc.co.in", "midhani-india.in", "ntpc.co.in", "aai.aero", "bank.sbi", "sbi.co.in", "scclmines.com", "tggenco.com", "iocl.com", "ongcindia.com", "bhel.com", "sail.co.in", "gailonline.com", "powergrid.in", "coalindia.in", "nlcindia.in", "licindia.in", "nabard.org", "sidbi.in", "bankofbaroda.in", "pnbindia.in", "bankofmaharashtra.in", "unionbankofindia.co.in", "indianbank.in", "canarabank.com", "ucobank.com", "centralbankofindia.co.in", "nhpcindia.com", "ircon.org", "indiaseeds.com", "myapplication.in", "ibpsreg.ibps.in", "ibpsonline.ibps.in", "icai.org", "icsi.edu", "rrcer.org"];
+const OFFICIAL = [".gov.in", ".nic.in", ".ac.in", ".edu.in", ".res.in", ".bank.in", "rbi.org.in", "icar.org.in", "nirdpr.org.in", "cdfd.org.in", "usief.org.in", "sscner.org.in", "sscsr.gov.in", "sscer.org", "sscmpr.org", "sscwr.net", "tgprb.in", "ibps.in", ".cdac.in", "ecil.co.in", "bel-india.in", "hal-india.co.in", "bdl-india.in", "nmdc.co.in", "midhani-india.in", "ntpc.co.in", "aai.aero", "bank.sbi", "sbi.co.in", "scclmines.com", "tggenco.com", "iocl.com", "ongcindia.com", "bhel.com", "sail.co.in", "gailonline.com", "powergrid.in", "coalindia.in", "nlcindia.in", "licindia.in", "nabard.org", "sidbi.in", "bankofbaroda.in", "pnbindia.in", "bankofmaharashtra.in", "unionbankofindia.co.in", "indianbank.in", "canarabank.com", "ucobank.com", "centralbankofindia.co.in", "nhpcindia.com", "ircon.org", "indiaseeds.com", "myapplication.in", "ibpsreg.ibps.in", "ibpsonline.ibps.in", "icai.org", "icsi.edu", "rrcer.org", "amazon.jobs"]; // amazon.jobs: Amazon's own official job site, for private jobs (owner, 22 Dec 2026)
 // official sites with a private-looking name (rrcer.org): the trusted news page itself calls them the official website
 const TRUSTED = new Set<string>();
 export const trust = (hosts: any) => { TRUSTED.clear(); for (const h of Array.isArray(hosts) ? hosts : []) TRUSTED.add(String(h)); };
@@ -155,7 +157,24 @@ export function listItems(page: string, kind: string, region: string, html: stri
 }
 export const storyKey = (u: string) => hostOf(u).includes("eenadu") ? "eenadu:" + (u.match(/(\d{6,})(?:[/?#]|$)/)?.[1] || u) : u.replace(/[?#].*$/, "");
 
+// Amazon's official job list (JSON): each job goes straight to "ready", linked to Amazon's own job page; no ads, no fees
+export function amazonItems(json: string) {
+  let d: any; try { d = JSON.parse(json); } catch { return []; }
+  return (Array.isArray(d?.jobs) ? d.jobs : []).filter((j: any) => j?.title && /^\/[a-z]{2}\/jobs\/\d+/.test(String(j.job_path || ""))).slice(0, 20).map((j: any) => {
+    const place = String(j.city || j.normalized_location || j.location || "").replace(/^IN,\s*/, "").trim();
+    const title = `${String(j.title).trim()} at Amazon${place ? ", " + place : ""}`.slice(0, 250);
+    return { url: "https://www.amazon.jobs" + String(j.job_path).split("?")[0], title, organisation: String(j.company_name || "Amazon").slice(0, 150), kind: "job", region: "private", vacancies: null, last_date: null };
+  });
+}
 async function listPage([page, kind, region]: [string, string, string, number]) {
+  if (page === AMAZON) {
+    const items = amazonItems((await get(page)).text);
+    if (!items.length) return "list: nothing found on " + page;
+    const rows = items.map((x: any) => ({ ...x, title_en: x.title, site: "amazon.jobs", page_url: page, story: storyKey(x.url), status: "ready", score: 50 }));
+    const { data, error } = await db.from("news_finder_items").upsert(rows, { onConflict: "story", ignoreDuplicates: true }).select("id");
+    if (error) throw new Error(error.message);
+    return `list: ${items.length} on ${page}, ${data?.length || 0} new`;
+  }
   const items = listItems(page, kind, region, (await get(page)).text);
   if (!items.length) return "list: nothing found on " + page;
   const rows = items.map((x) => ({ ...x, site: hostOf(page).replace(/^www\./, ""), page_url: page, story: storyKey(x.url), status: "new" }));
@@ -318,7 +337,7 @@ async function facts(it: any) {
   const bad = SCAM.test(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice"
     : f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
-    : ["job", "admission", "scholarship"].includes(it.kind) && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
+    : ["job", "admission", "scholarship"].includes(it.kind) && it.region !== "private" && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
     : it.kind === "admit" && isoOk(f.exam_date) && daysFrom(f.exam_date) < 0 ? "exam is over"
     : it.kind === "admit" && !isoOk(f.exam_date) ? "no exam date"
     : it.kind === "result" && isoOk(f.result_date) && daysFrom(f.result_date) < -10 ? "old result"
@@ -738,7 +757,7 @@ async function post(it: any, live: boolean) {
   const tpl = t?.details_json?.article_html || ""; if (!tpl.includes("</head>")) throw new Error("design template is missing");
   const LABEL: Record<string, string> = { job: it.region === "telangana" ? "Telangana Govt" : it.region === "andhra" ? "AP Govt" : it.region === "other-state" ? "State Govt" : "Central Govt", admit: "Admit Cards", result: "Results", admission: "Admissions", scholarship: "Scholarships" };
   const single = it.kind === "job" && (f.posts || []).length === 1 && f.town && f.state && isoOk(f.notice_date) && isoOk(f.last_date) && it.official_url;
-  const row = { category: live ? it.kind : "preview", sub_category: String(f.section || "").replace(/\s*\(.*$/, "") || LABEL[it.kind], title_en: strip(a.en.title).slice(0, 300), title_te: strip(a.te.title).slice(0, 300), organization: f.org_short || f.org_full || it.organisation || "",
+  const row = { category: live ? it.kind : "preview", sub_category: it.region === "private" ? "Private" : String(f.section || "").replace(/\s*\(.*$/, "") || LABEL[it.kind], title_en: strip(a.en.title).slice(0, 300), title_te: strip(a.te.title).slice(0, 300), organization: f.org_short || f.org_full || it.organisation || "",
     vacancies: String(f.vacancies || ""), qualification: f.qualification || "", salary: f.pay || "", last_date: niceDate(isoOk(f.last_date)), apply_url: safe(f.apply_url) || safe(f.download_url) || safe(f.website) || "", is_urgent: false, is_hot: false,
     details_json: { kind: it.kind, age: [f.age, f.age_as_on && "as on " + f.age_as_on].filter(Boolean).join(" "), fee: f.fee || "", title_hi: strip(a.hi.title).slice(0, 300), exam_date: isoOk(f.exam_date) || null, result_date: isoOk(f.result_date) || null, notice_no: f.notice_no || "", notice_date: isoOk(f.notice_date),
       ...(stateName(f.state, it.region) ? { state: stateName(f.state, it.region) } : {}),
@@ -851,7 +870,8 @@ export async function nextItem(kinds: string[]) {
     if (g === "state") q = q.in("region", ["telangana", "andhra", "other-state"]); if (g === "central") q = q.eq("region", "central");
     const { data: list } = await q.order("score", { ascending: false }).limit(200);
     let data = k === "job" ? biggest(list || [], g === "state" ? seen : {}) : popular(list || []);
-    if (g === "walkin") data = data.filter((x: any) => WALKIN.test(`${x.title_en || ""} ${x.title || ""}`));
+    if (g === "walkin") data = data.filter((x: any) => x.region === "private" || WALKIN.test(`${x.title_en || ""} ${x.title || ""}`));
+    else if (g === "") data = data.filter((x: any) => x.region !== "private"); // private jobs only in their own 2 a day
     else if (g === "central" || g === "state") data = data.filter((x: any) => !WALKIN.test(`${x.title_en || ""} ${x.title || ""}`));
     if (urgentOnly) data = data.filter((x: any) => URGENT.test(x.title_en || x.title || ""));
     if (!data?.length) continue;
