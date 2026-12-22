@@ -240,7 +240,12 @@ export function landingPage(key, list) {
     : g.group === 'State' && key !== 'central-govt-jobs'
       ? `<p><strong>No open jobs in ${esc(g.label)} right now.</strong> New posts appear here as soon as they are released. <a href="/central-govt-jobs">Central Government jobs</a> are open to candidates from every state, and <a href="/latest">everything open now</a> is on one page.</p>`
       : '<p><strong>Nothing is open on this topic right now.</strong> New posts appear here as soon as they are released. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}`;
-  return shell(`${g.h1} | JobGuruWorld`, g.intro, SITE + '/' + key, body, parts.length ? '' : '<meta name="robots" content="noindex">');
+  // the words students type: "Telangana govt jobs 2026", "10th pass jobs 2026"; the page heading stays as it is
+  const Y = new Date().getFullYear(), n = parts.reduce((t, [, a]) => t + a.length, 0);
+  const title = g.group === 'State' && key !== 'central-govt-jobs' ? `${g.label} Govt Jobs ${Y}: Latest Jobs, Results, Hall Tickets` : `${g.h1} ${Y}: Latest Notifications`;
+  const desc = `${n ? n + (n === 1 ? ' open post. ' : ' open posts. ') : ''}${g.intro}`;
+  const crumbs = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: GROUPS[g.group] || 'Topics', item: SITE + (g.group === 'State' ? '/jobs-by-state' : '/latest') }, { '@type': 'ListItem', position: 3, name: g.h1, item: SITE + '/' + key }] }).replace(/</g, '\\u003c')}</script>`;
+  return shell(`${title} | JobGuruWorld`, desc, SITE + '/' + key, crumbs + body, parts.length ? '' : '<meta name="robots" content="noindex">');
 }
 
 // /jobs-by-state: one page that links to Central Government and every state and union territory, all alike
@@ -252,6 +257,15 @@ export function statesPage() {
 }
 
 // "Related jobs" under each job page: open jobs of the same state, or else the same sector
+// a link from each job to its state's page ("More Telangana jobs"), so Google and readers find the state list
+const MORE = { en: n => `More ${n} jobs`, hi: n => `${n} की और नौकरियाँ`, te: n => `మరిన్ని ${n} ఉద్యోగాలు` };
+export function stateLink(r, l) {
+  const rg = regionOf(r), hit = Object.entries(LANDING).find(([k, x]) => x.group === 'State' && k !== 'central-govt-jobs' && x.label === rg);
+  const [k, x] = hit || (r.sub_category === 'Central Govt' || rg === 'All India' ? ['central-govt-jobs', LANDING['central-govt-jobs']] : []);
+  if (!k) return '';
+  const name = l === 'te' ? x.te : l === 'hi' ? (x.hi || x.label) : x.label;
+  return `<p class="jgend"><a href="/${k}">${esc((MORE[l] || MORE.en)(name))} →</a></p>`;
+}
 export function related(r, list) {
   const rg = regionOf(r), same = x => x.id !== r.id && x.category === 'job' && shown(x) && !isClosed(x);
   let a = rg && rg !== 'All India' ? list.filter(x => same(x) && regionOf(x) === rg) : [];
@@ -296,7 +310,7 @@ export default async function handler(req, res) {
     if (!art) return html(404, shell('Page not found | JobGuruWorld', '', '', '<h1>This page is not available</h1><p>The notice may have been removed. <a href="/latest">See what is open now</a>.</p>', '<meta name="robots" content="noindex">'));
     let more = [];
     if (KIND[r.category] && r.category !== 'guide') { try { more = related(r, await rows(LIST)); } catch (e) { more = []; } }
-    const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => relatedBlock(r, more, lang) + m);
+    const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => relatedBlock(r, more, lang) + stateLink(r, lang) + m);
     return html(200, page, KIND[r.category] ? 300 : 1);
   } catch (e) {
     console.error(e);

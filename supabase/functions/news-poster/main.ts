@@ -766,6 +766,7 @@ async function post(it: any, live: boolean) {
   if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
   sameYears(row);
   const { data, error } = await db.from("updates").insert(row).select("id").single(); if (error) throw new Error("post: " + error.message);
+  if (live) await indexNow(data.id, row.title_en);
   if (it.notes === "priority") await db.from("priority_topics").update({ status: live ? "posted" : "preview", posted_id: data.id }).eq("item_id", it.id);
   return { status: live ? "posted" : "preview", posted_id: data.id, posted_on: today(), notes: null };
 }
@@ -830,6 +831,15 @@ export function popular(list: any[]) {
   const t = (x: any) => `${x.title_en || x.title || ""} ${x.organisation || ""}`;
   const w = (x: any) => (NATIONAL.test(t(x)) ? 5 : 1) * (URGENT.test(t(x)) ? 3 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.2 : 1) * (1 + Math.log2(Math.max(1, x.vacancies || 1)) / 10);
   return list.map((x, i) => [x, i] as [any, number]).sort((a, b) => w(b[0]) - w(a[0]) || a[1] - b[1]).map((p) => p[0]);
+}
+// tells Bing, Yandex and other search engines about a new page at once (IndexNow, free); the key file is on the site
+const INDEXNOW_KEY = "723a090c31bd760fc2ef8530d469cf2d";
+const slugOf = (t: string) => String(t || "").toLowerCase().normalize("NFKD").replace(/[^\x00-\x7f]/g, "").replace(/&/g, " and ")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").split("-").filter(Boolean).slice(0, 9).join("-").slice(0, 70).replace(/-+$/, "");
+async function indexNow(id: number, title: string) {
+  const tail = slugOf(title) ? "-" + slugOf(title) : "", site = "https://www.jobguruworld.com";
+  const urlList = ["", "/te", "/hi"].map((l) => `${site}${l}/job/${id}${tail}`);
+  try { await fetch("https://api.indexnow.org/indexnow", { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify({ host: "www.jobguruworld.com", key: INDEXNOW_KEY, keyLocation: `${site}/${INDEXNOW_KEY}.txt`, urlList }), signal: AbortSignal.timeout(5000) }); } catch { /* never stops a post */ }
 }
 // owner, 22 Dec 2026: the daily check of the top 10 job sites picks the topic that will bring the most readers and
 // puts it in the table priority_topics; it is written first, from its official page, in the usual article format
