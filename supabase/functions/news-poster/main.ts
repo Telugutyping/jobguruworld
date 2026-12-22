@@ -747,6 +747,7 @@ async function post(it: any, live: boolean) {
   if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
   sameYears(row);
   const { data, error } = await db.from("updates").insert(row).select("id").single(); if (error) throw new Error("post: " + error.message);
+  if (it.notes === "priority") await db.from("priority_topics").update({ status: live ? "posted" : "preview", posted_id: data.id }).eq("item_id", it.id);
   return { status: live ? "posted" : "preview", posted_id: data.id, posted_on: today(), notes: null };
 }
 
@@ -811,6 +812,22 @@ export function popular(list: any[]) {
   const w = (x: any) => (NATIONAL.test(t(x)) ? 5 : 1) * (URGENT.test(t(x)) ? 3 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.2 : 1) * (1 + Math.log2(Math.max(1, x.vacancies || 1)) / 10);
   return list.map((x, i) => [x, i] as [any, number]).sort((a, b) => w(b[0]) - w(a[0]) || a[1] - b[1]).map((p) => p[0]);
 }
+// owner, 22 Dec 2026: the daily check of the top 10 job sites picks the topic that will bring the most readers and
+// puts it in the table priority_topics; it is written first, from its official page, in the usual article format
+const KINDS = ["job", "result", "admit", "admission", "scholarship", "key"];
+async function queuePriority() {
+  const { data: rows } = await db.from("priority_topics").select("*").eq("status", "pending").order("id").limit(3);
+  for (const r of rows || []) {
+    const url = String(r.official_url || "").trim();
+    if (!/^https:\/\//.test(url)) { await db.from("priority_topics").update({ status: "skipped", note: "no official https address" }).eq("id", r.id); continue; }
+    const kind = KINDS.includes(r.kind) ? r.kind : "job", region = ["central", "telangana", "andhra", "other-state"].includes(r.region) ? r.region : "central";
+    const row = { site: hostOf(url).replace(/^www\./, ""), page_url: "priority_topics", url, official_url: url, story: storyKey(url) + "#priority" + r.id, kind, region,
+      organisation: String(r.organisation || "").slice(0, 150), title: String(r.title || "").slice(0, 250), title_en: String(r.title || "").slice(0, 250), status: "ready", score: 1000, notes: "priority" };
+    const { data, error } = await db.from("news_finder_items").insert(row).select("id").single();
+    await db.from("priority_topics").update(error ? { status: "skipped", note: error.message.slice(0, 200) } : { status: "queued", item_id: data.id }).eq("id", r.id);
+  }
+  return rows?.length ? `priority: ${rows.length} queued` : "";
+}
 export async function nextItem(kinds: string[]) {
   const { data: busy } = await db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).order("id").limit(1);
   if (busy?.length) return busy[0];
@@ -823,6 +840,7 @@ export async function nextItem(kinds: string[]) {
   if ((count || 0) >= MAX_TRIES_PER_DAY) return null;
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, full = (done || []).length >= pace(h);
   const down = Object.entries(JSON.parse((await setting("np_down")) || "{}")).filter((x: any) => x[1] > Date.now()).map((x) => x[0]);
+  if (!full) { const { data: pr } = await db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority").order("id").limit(1); if (pr?.length) return pr[0]; }
   for (const k of kinds) {
     const mine = (done || []).filter((d: any) => d.kind === k), groups = k === "job" ? jobGroups(mine) : [""];
     const urgentOnly = full || (k !== "job" && mine.length >= PER_DAY[k]);
@@ -876,6 +894,7 @@ async function run(body: any) {
   const due = PAGES.filter((p) => (night || body.force || true || ["admit", "result"].includes(p[1])) && Date.now() - (seen[p[0]] || 0) > p[3] * 3600_000);
   for (const p of due.slice(0, 3)) { seen[p[0]] = Date.now(); try { log.push(await listPage(p)); } catch (e) { log.push("list failed: " + p[0] + " " + errText(e)); } }
   if (due.length) await save("np_pages", JSON.stringify(seen));
+  try { const pq = await queuePriority(); if (pq) log.push(pq); } catch (e) { log.push("priority failed: " + errText(e)); }
   if (Date.now() - t0 < 40_000) { const t = await triage(); if (t) log.push(t); }
   if (due.length > 3) return log; // read all lists before choosing
   while (Date.now() - t0 < 60_000) {
