@@ -107,6 +107,15 @@ ${BAR_CSS}
 // state, last date); nothing is guessed: the city is left out and the posting date is the notice date or the day it was posted.
 const REGION = { 'Telangana Govt': 'Telangana', 'AP Govt': 'Andhra Pradesh' };
 const regionOf = r => r.details_json?.state || r.state || REGION[r.sub_category] || (/\b(Telangana|Hyderabad|Warangal|Nizamabad|Vikarabad|Narayanpet)\b/.test(`${r.title_en} ${r.organization}`) ? 'Telangana' : /\b(Andhra|Vijayawada|APSRTC|APPSC|ANGRAU)\b/.test(`${r.title_en} ${r.organization}`) ? 'Andhra Pradesh' : '');
+// Google asks for the job title alone in "title": no organisation, year, number of posts or words like "Recruitment"
+export function jobTitle(t, org) {
+  const clean = x => String(x || '').trim().replace(new RegExp('^' + String(org || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i'), ' ')
+    .replace(/\([^)]*\)/g, ' ').replace(/\b(19|20)\d\d(-\d\d)?\b/g, ' ').replace(/\b(recruitment|notification|apply online|apply|online|vacanc(y|ies)|posts?|jobs?|out|released|for|walk[- ]?in[- ]?interview|walk[- ]?in)\b/gi, ' ')
+    .replace(/\b\d[\d,]*\b/g, ' ').replace(/^[\s,:;\-–—&]+|[\s,:;\-–—&]+$/g, '').replace(/\s*,\s*,/g, ',').replace(/\s{2,}/g, ' ').trim();
+  const [a, ...b] = String(t || '').split(':');
+  for (const c of [b.join(':'), a].filter(c => !/(rs\.?|₹|per month|salary|pay)/i.test(c))) { const x = clean(c).replace(/\s+(and|&)\s*$/i, '').trim(); if ((x.match(/[A-Za-z]/g) || []).length >= 3) return x; }
+  return String(t || '');
+}
 export function jobPosting(r, part, closed) {
   const d = r.details_json || {}, end = iso(r.last_date);
   const s = (d.job_schema && d.job_schema.title && d.job_schema.locality && d.job_schema.region) ? d.job_schema
@@ -114,10 +123,10 @@ export function jobPosting(r, part, closed) {
   const posted = iso(d.notice_date) || String(r.created_at || '').slice(0, 10);
   if (r.category !== 'job' || closed || !s.title || !end || !/^\d{4}-\d\d-\d\d$/.test(posted) || !r.organization) return null;
   const o = {
-    '@context': 'https://schema.org', '@type': 'JobPosting', title: s.title,
+    '@context': 'https://schema.org', '@type': 'JobPosting', title: d.job_schema?.title ? s.title : jobTitle(s.title, r.organization),
     description: part.replace(/<header[\s\S]*?<\/header>/, '').replace(/<(?!\/?(p|ul|ol|li|br|h2)\b)[^>]+>/gi, ' ').replace(/<(\w+)[^>]*>/g, '<$1>').replace(/\s+/g, ' ').trim(),
     datePosted: posted, validThrough: `${end}T${/^\d\d:\d\d$/.test(s.last_time || '') ? s.last_time : '23:59'}:00+05:30`,
-    hiringOrganization: { '@type': 'Organization', name: s.organization || r.organization, ...(s.website ? { sameAs: s.website } : {}) },
+    hiringOrganization: { '@type': 'Organization', name: (part.match(/class="org[^"]*"[^>]*>[\s\S]*?<strong>([^<]{3,150})<\/strong>/) || [])[1]?.trim() || s.organization || r.organization, ...((s.website || /^https:\/\//.test(d.official_page || '')) ? { sameAs: s.website || d.official_page } : {}) },
     jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', ...(s.locality ? { addressLocality: s.locality } : {}), ...(s.region ? { addressRegion: s.region } : {}), ...(s.postal_code ? { postalCode: s.postal_code } : {}), addressCountry: 'IN' } },
     directApply: false,
   };
