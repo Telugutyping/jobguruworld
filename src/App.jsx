@@ -293,22 +293,24 @@ const LASTDATE={en:"Last date",hi:"अंतिम तिथि",te:"చివ�
 const POSTS={en:"posts",hi:"पद",te:"పోస్టులు"};
 
 // One compact row for a job: title link, then organisation · place · posts · pay, and the days left
+// "Last date: 29 Dec 2026 · 7 days left", in the reader's language (job rows and the WhatsApp copy)
+const LEFT={en:n=>n===0?"last day today":n===1?"1 day left":`${n} days left`,hi:n=>n===0?"आज आखिरी दिन":`${n} दिन बाकी`,te:n=>n===0?"ఈరోజే చివరి రోజు":n===1?"1 రోజు మిగిలింది":`${n} రోజులు మిగిలాయి`};
+const lastDateLine=(job,lang)=>job.lastDate?`${L3(LASTDATE,lang)}: ${job.lastDate}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
 function JobRow({job,open}){
   const {lang}=useLang();
   const t=useT();
   const meta=[job.org,job.state,job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null,payShort(job.salary,lang)].filter(Boolean);
-  const late=job.daysLeft!=null&&job.daysLeft<=3;
   return(
     <li className="jgrow" style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",display:"flex",gap:10,alignItems:"flex-start"}}>
       <div style={{flex:1,minWidth:0}}>
         <a href={jobPath(job,lang==="en"||!(lang==="te"?job.teluguTitle:job.hindiTitle)?"en":lang)} onClick={inApp(()=>open(job))} style={{fontSize:15,fontWeight:800,color:C.navy,lineHeight:1.35,display:"block"}}>
           {job.hot&&<span style={{background:"#c2410c",color:"#fff",fontSize:10,fontWeight:800,padding:"1px 6px",borderRadius:4,marginRight:6,verticalAlign:"2px"}}>HOT</span>}{titleIn(job,lang)}
         </a>
-        <div style={{fontSize:12,color:C.muted,marginTop:3,lineHeight:1.45}}>{meta.join(" · ")}</div>
+        {job.lastDate&&<div style={{fontSize:13,color:"#b3122e",fontWeight:800,marginTop:3,lineHeight:1.4}}>{lastDateLine(job,lang)}</div>}
+        <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.45}}>{meta.join(" · ")}</div>
       </div>
       <div style={{flexShrink:0,textAlign:"right"}}>
         <div style={{background:job.daysLeft==null?"#f1f5f9":urgBg(job.daysLeft),color:job.daysLeft==null?"#475569":urgColor(job.daysLeft),fontSize:11,fontWeight:800,padding:"3px 8px",borderRadius:5,whiteSpace:"nowrap"}}>{daysText(job,t,lang)}</div>
-        {job.lastDate&&job.daysLeft!=null&&<div style={{fontSize:11,color:late?C.red:C.subtle,marginTop:3,whiteSpace:"nowrap"}}>{job.lastDate}</div>}
       </div>
     </li>
   );
