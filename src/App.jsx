@@ -1259,6 +1259,18 @@ const TOPICS={
   edu:[["10th-pass-jobs","10th Pass","10వ తరగతి","10वीं पास"],["12th-pass-jobs","12th / Inter","ఇంటర్","12वीं पास"],["iti-jobs","ITI","ఐటీఐ","ITI"],["diploma-jobs","Diploma","డిప్లొమా","डिप्लोमा"],["degree-jobs","Any Degree","డిగ్రీ","डिग्री"],["btech-jobs","B.Tech / B.E.","బీటెక్","B.Tech"],["bed-jobs","B.Ed","బీఈడీ","B.Ed"]],
   sector:[["railway-jobs","Railway","రైల్వే","रेलवे"],["bank-jobs","Bank","బ్యాంకు","बैंक"],["police-jobs","Police","పోలీస్","पुलिस"],["defence-jobs","Defence","రక్షణ","रक्षा"],["teaching-jobs","Teaching","టీచింగ్","शिक्षक"],["psc-jobs","PSC / UPSC","పీఎస్సీ","PSC / UPSC"]],
 };
+// Which state a post belongs to, for the front-page state strip (same rules as the state pages in api/site.js)
+const STATE_WORDS={"arunachal-pradesh-govt-jobs": "Itanagar", "assam-govt-jobs": "Guwahati", "bihar-govt-jobs": "BPSC|BSSC|Patna", "chhattisgarh-govt-jobs": "CGPSC|Raipur", "goa-govt-jobs": "Panaji", "gujarat-govt-jobs": "GPSC|GSSSB|Ahmedabad|Gandhinagar", "haryana-govt-jobs": "HPSC|HSSC|Gurugram", "himachal-pradesh-govt-jobs": "HPPSC|Shimla", "jharkhand-govt-jobs": "JPSC|JSSC|Ranchi", "karnataka-govt-jobs": "Bengaluru|Bangalore|Mysuru", "kerala-govt-jobs": "Thiruvananthapuram|Kochi|Kozhikode", "madhya-pradesh-govt-jobs": "MPPSC|MPESB|Bhopal|Indore", "maharashtra-govt-jobs": "MPSC|Mumbai|Pune|Nagpur", "manipur-govt-jobs": "Imphal", "meghalaya-govt-jobs": "Shillong", "mizoram-govt-jobs": "Aizawl", "nagaland-govt-jobs": "Kohima", "odisha-govt-jobs": "Orissa|OPSC|OSSC|Bhubaneswar", "punjab-govt-jobs": "PSSSB|Ludhiana|Amritsar", "rajasthan-govt-jobs": "RPSC|RSMSSB|RSSB|Jaipur", "sikkim-govt-jobs": "Gangtok", "tamil-nadu-govt-jobs": "Tamilnadu|TNPSC|Chennai|Madurai|Coimbatore", "tripura-govt-jobs": "Agartala", "uttar-pradesh-govt-jobs": "UPPSC|UPSSSC|UPPRPB|Lucknow|Prayagraj", "uttarakhand-govt-jobs": "UKPSC|UKSSSC|Dehradun", "west-bengal-govt-jobs": "WBPSC|WBSSC|Kolkata", "andaman-nicobar-govt-jobs": "Andaman|Nicobar|A&N|Port Blair", "dadra-nagar-haveli-daman-diu-govt-jobs": "Dadra|Daman|Diu|DNH", "delhi-govt-jobs": "DSSSB", "jammu-kashmir-govt-jobs": "Jammu|Kashmir|J&K|JKSSB|Srinagar", "ladakh-govt-jobs": "Leh|Kargil", "lakshadweep-govt-jobs": "Kavaratti", "puducherry-govt-jobs": "Pondicherry"};
+const NOT_STATE=/\b(Bank of Maharashtra|Punjab (?:&|and) Sind Bank|Punjab National Bank|Assam Rifles|State Bank of India)\b/gi;
+const inState=(key,name,j)=>{
+  const cat=j.cat||"", txt=`${j.title||""} ${j.orgCode||""} ${j.org||""}`.replace(NOT_STATE," ");
+  if(key==="central-govt-jobs") return cat==="Central Govt"||(/^(Railway|Banking|Defence)$/.test(cat)&&(!j.state||j.state==="All India"));
+  if(j.state===name) return true;
+  if(key==="telangana-govt-jobs"&&/^Telangana/.test(cat)) return true;
+  if(key==="andhra-pradesh-govt-jobs"&&(cat==="AP Govt"||/\b(Visakhapatnam|Vizag|Tirupati|Guntur|Nellore|Kakinada|Kurnool|Anantapur|Rajahmundry)\b/i.test(txt))) return true;
+  const w=STATE_WORDS[key];
+  return new RegExp(`(?:^|[^A-Za-z&])(?:${name.replace(/ and /," (?:and|&) ")}${w?"|"+w:""})(?![A-Za-z])`,"i").test(txt);
+};
 const topicName=(x,lang)=>lang==="te"?x[2]:lang==="hi"?x[3]:x[1];
 
 function Box({title,href,onAll,color,children,allLabel}){
@@ -1275,6 +1287,11 @@ function HomePage({setPage,setSelectedJob}){
   const {lang}=useLang();
   const h=H[lang]||H.en;
   const [search,setSearch]=useState("");
+  // State strip: "Jobs by state" opens a row of every state on this page; a tap shows that state's posts right here
+  const [stOpen,setStOpen]=useState(()=>{let v=false;try{v=!!window.__jgwStates||new URLSearchParams(window.location.search).has("states");window.__jgwStates=false;}catch(e){}return v;});
+  const [st,setSt]=useState(null);
+  useEffect(()=>{const f=()=>{setStOpen(true);setSt(null);};window.addEventListener("jgw-states",f);return()=>window.removeEventListener("jgw-states",f);},[]);
+  const pickState=x=>{setStOpen(true);setSt(x);setSearch("");try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}};
   const jobs=useLiveJobs();
   const rawRes=useLiveCategory("result",false);
   const admits=useLiveAdmitCards()||[];
@@ -1306,10 +1323,22 @@ function HomePage({setPage,setSelectedJob}){
         {count(admits.filter(isNew).length,h.newAdm,"/admit-cards","admit")}
         {count(soon.length,h.closing,"/jobs","jobs")}
       </div>
+      <div style={{marginBottom:10}}>
+        <button onClick={()=>{setStOpen(o=>!o);if(stOpen)setSt(null);}} aria-expanded={stOpen} style={{background:stOpen?C.navy:"#fff",color:stOpen?"#fff":C.navy,border:`2px solid ${C.navy}`,borderRadius:8,padding:"6px 12px",fontSize:14,fontWeight:800,cursor:"pointer"}}>{h.byState} {stOpen?"▴":"▾"}</button>
+        {stOpen&&<div className="jghot" style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:8}}>
+          {TOPICS.state.map(x=>(<a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>pickState(x))} aria-current={st&&st[0]===x[0]?"true":undefined} style={{border:`1px solid ${st&&st[0]===x[0]?C.navy:C.border}`,background:st&&st[0]===x[0]?C.navy:"#f8fafc",color:st&&st[0]===x[0]?"#fff":C.blue,fontWeight:700,fontSize:13,padding:"5px 10px",borderRadius:16,whiteSpace:"nowrap",flexShrink:0}}>{topicName(x,lang)}</a>))}
+        </div>}
+      </div>
       {hot.length>0&&!q&&<div className="jghot" style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
         {hot.map((j,i)=>(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8],color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0}}>{shortText(titleIn(j,lang),55)}</a>))}
       </div>}
-      {q?(
+      {!q&&st?(()=>{const sj=jobs.filter(j=>inState(st[0],st[1],j)),sr=[...results,...admits].filter(j=>inState(st[0],st[1],j));return(
+        <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid}>
+          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:13,cursor:"pointer"}}>✕ {L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang)}</button></li>
+          {sj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
+          {sr.map(j=><NewsRow key={"n"+j.id} item={j} open={open}/>)}
+          {!sj.length&&!sr.length&&<li style={{listStyle:"none",padding:12,fontSize:14,color:C.muted}}>{L3({en:`No open jobs in ${st[1]} right now. Central Government jobs are open to candidates from every state.`,hi:`अभी ${st[3]} में कोई खुली नौकरी नहीं है। केंद्र सरकार की नौकरियाँ हर राज्य के उम्मीदवारों के लिए खुली हैं।`,te:`ప్రస్తుతం ${st[2]}లో తెరిచి ఉన్న ఉద్యోగాలు లేవు. కేంద్ర ప్రభుత్వ ఉద్యోగాలు అన్ని రాష్ట్రాల వారికీ ఉంటాయి.`},lang)}{st[0]!=="central-govt-jobs"&&<> <a href="/central-govt-jobs" onClick={inApp(()=>pickState(TOPICS.state[0]))} style={{color:C.blue,fontWeight:700}}>{topicName(TOPICS.state[0],lang)}</a></>}</li>}
+        </Box>);})():q?(
         <Box title={`${h.found} (${found.length})`} color={C.navyMid}>
           {found.length?found.slice(0,60).map(j=>j.category==="job"?<JobRow key={j.id} job={j} open={open}/>:<NewsRow key={j.id} item={j} open={open}/>):<li style={{listStyle:"none",padding:12,fontSize:14,color:C.muted}}>{h.none}</li>}
         </Box>
@@ -1327,7 +1356,7 @@ function HomePage({setPage,setSelectedJob}){
         <section style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 14px",marginBottom:12}}>
           <p style={{margin:"6px 0 4px",fontSize:14}}><strong style={{color:C.navy}}>{h.byState}: </strong></p>
           <div className="jgstates" style={{display:"flex",flexWrap:"wrap",gap:5,marginBottom:6}}>
-            {TOPICS.state.map(x=><a key={x[0]} href={"/"+x[0]} style={{border:`1px solid ${C.border}`,background:"#f8fafc",color:C.blue,fontWeight:700,fontSize:12.5,padding:"3px 8px",borderRadius:14,whiteSpace:"nowrap",lineHeight:1.5}}>{topicName(x,lang)}</a>)}
+            {TOPICS.state.map(x=><a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>pickState(x))} style={{border:`1px solid ${C.border}`,background:"#f8fafc",color:C.blue,fontWeight:700,fontSize:12.5,padding:"3px 8px",borderRadius:14,whiteSpace:"nowrap",lineHeight:1.5}}>{topicName(x,lang)}</a>)}
           </div>
           {[[h.byEdu,TOPICS.edu],[h.bySector,TOPICS.sector]].map(([label,list])=>(
             <p key={label} style={{margin:"6px 0",fontSize:14,lineHeight:1.9}}><strong style={{color:C.navy}}>{label}: </strong>
@@ -1915,7 +1944,7 @@ function Site(){
 
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
-          <a href="/jobs-by-state" style={{color:"#fff",fontWeight:700,fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{L3({en:"Jobs by State",hi:"राज्य के अनुसार नौकरियाँ",te:"రాష్ట్రాల వారీగా ఉద్యోగాలు"},lang)}</a>
+          <a href="/?states=1" onClick={inApp(()=>{window.__jgwStates=true;setPage("home");window.dispatchEvent(new Event("jgw-states"));try{window.scrollTo(0,0);}catch(e){}})} style={{color:"#fff",fontWeight:700,fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{L3({en:"Jobs by State",hi:"राज्य के अनुसार नौकरियाँ",te:"రాష్ట్రాల వారీగా ఉద్యోగాలు"},lang)}</a>
           {[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
             <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
