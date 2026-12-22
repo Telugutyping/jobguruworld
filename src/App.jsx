@@ -1268,7 +1268,7 @@ const mapJob = db => ({
           orgCode: db.organization || "",
           state: stateOf(db),
           cat: db.sub_category || "Central Govt",
-          type: "Govt",
+          type: /^private/i.test(db.sub_category||"")?"Private":"Govt",
           edu: db.qualification || "",
           posts: (n=>n>0?n:null)(parseInt(String(db.vacancies || "").replace(/,/g, ""))),
           qual: db.qualification || "",
@@ -1407,7 +1407,12 @@ function HomePage({setPage,setSelectedJob}){
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:13,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
           {walkins.map(j=><JobRow key={j.id} job={j} open={open}/>)}
           {!walkins.length&&<li style={{listStyle:"none",padding:12,fontSize:14,color:C.muted}}>{L3({en:"No open walk-in interviews right now. New ones show here as soon as they are posted.",hi:"अभी कोई खुला वॉक-इन इंटरव्यू नहीं है। नए आते ही यहाँ दिखेंगे।",te:"ప్రస్తుతం తెరిచి ఉన్న వాక్-ఇన్ ఇంటర్వ్యూలు లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
-        </Box>):!q&&st?(()=>{const sj=jobs.filter(j=>inState(st[0],st[1],j)),sr=[...results,...admits].filter(j=>inState(st[0],st[1],j));return(
+        </Box>):!q&&st==="private"?(()=>{const pj=jobs.filter(j=>j.type==="Private");return(
+        <Box title={`${L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)} (${pj.length})`} color="#0f766e">
+          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:13,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
+          {pj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
+          {!pj.length&&<li style={{listStyle:"none",padding:12,fontSize:14,color:C.muted}}>{L3({en:"Private company jobs and interviews will show here. We post only from a company's own official careers page, never ads that ask you for money.",hi:"प्राइवेट कंपनियों की नौकरियाँ और इंटरव्यू यहाँ दिखेंगे। हम केवल कंपनी की अपनी आधिकारिक करियर साइट से पोस्ट करते हैं, पैसे माँगने वाले विज्ञापन कभी नहीं।",te:"ప్రైవేట్ కంపెనీ ఉద్యోగాలు, ఇంటర్వ్యూలు ఇక్కడ కనిపిస్తాయి. కంపెనీ సొంత అధికారిక కెరీర్ పేజీ నుండి మాత్రమే పోస్ట్ చేస్తాం, డబ్బులు అడిగే ప్రకటనలు ఎప్పుడూ కాదు."},lang)}</li>}
+        </Box>);})():!q&&st?(()=>{const sj=jobs.filter(j=>inState(st[0],st[1],j)),sr=[...results,...admits].filter(j=>inState(st[0],st[1],j));return(
         <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid}>
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:13,cursor:"pointer"}}>✕ {L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang)}</button></li>
           {sj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
@@ -2031,12 +2036,13 @@ function Site(){
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
           <button onClick={()=>{setStMenu(o=>!o);setLgMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
-          <button onClick={()=>chooseState("walkin")} style={{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>
           {[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
             <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
           <a href="/about" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("about")}</a>
           <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("contact")}</a>
+          <button onClick={()=>chooseState("walkin")} style={{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>
+          <button onClick={()=>chooseState("private")} style={{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</button>
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
         </div>
         {lgMenu&&<div aria-label="Languages" className="notranslate" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
