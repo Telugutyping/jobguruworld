@@ -65,7 +65,9 @@ export function jobPage(r, html, l) {
   const langs = r.category === 'guide' && d.article_url ? ['te'] : LANGS.filter(x => html.includes(`id="${x}"`));
   const part = (html.match(new RegExp(`<article[^>]*id="${l}"[\\s\\S]*?</article>`)) || [])[0] || html;
   const intro = (part.match(/<div class="intro[^>]*>([\s\S]*?)<\/div>/) || [])[1] || '';
-  const desc = cut(textOf(intro || part.replace(/^[\s\S]*?<\/h1>/, '')), 155);
+  // what people look for first, under the title in Google: last date and pay (English pages of open jobs)
+  const pay = String(r.salary || '').trim(), facts = r.category === 'job' && l === 'en' && !closed ? (iso(r.last_date) ? `Last date: ${r.last_date}. ` : '') + (/\d/.test(pay) && pay.length <= 45 ? `Salary: ${pay}. ` : '') : '';
+  const desc = cut(facts + textOf(intro || part.replace(/^[\s\S]*?<\/h1>/, '')), 155);
   const alt = langs.length > 1 ? langs.map(x => `<link rel="alternate" hreflang="${x}" href="${SITE}${pathOf(r, x)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${SITE}${pathOf(r, 'en')}">` : '';
   const data = [{
     '@context': 'https://schema.org', '@type': 'Article', headline: cut(title, 110), description: desc, inLanguage: langs.length > 1 ? l : 'te',
