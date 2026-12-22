@@ -20,8 +20,9 @@
       "source": "/:name(about|privacy|disclaimer|terms|contact)",
       "destination": "/api/site?p=page&name=:name"
     },
+    { "source": "/jobs-by-state", "destination": "/api/site?p=states" },
     {
-      "source": "/:key(telangana-govt-jobs|andhra-pradesh-govt-jobs|central-govt-jobs|answer-keys|10th-pass-jobs|12th-pass-jobs|iti-jobs|diploma-jobs|degree-jobs|btech-jobs|bed-jobs|railway-jobs|bank-jobs|police-jobs|defence-jobs|teaching-jobs|psc-jobs)",
+      "source": "/:key(telangana-govt-jobs|andhra-pradesh-govt-jobs|central-govt-jobs|answer-keys|10th-pass-jobs|12th-pass-jobs|iti-jobs|diploma-jobs|degree-jobs|btech-jobs|bed-jobs|railway-jobs|bank-jobs|police-jobs|defence-jobs|teaching-jobs|psc-jobs|arunachal-pradesh-govt-jobs|assam-govt-jobs|bihar-govt-jobs|chhattisgarh-govt-jobs|goa-govt-jobs|gujarat-govt-jobs|haryana-govt-jobs|himachal-pradesh-govt-jobs|jharkhand-govt-jobs|karnataka-govt-jobs|kerala-govt-jobs|madhya-pradesh-govt-jobs|maharashtra-govt-jobs|manipur-govt-jobs|meghalaya-govt-jobs|mizoram-govt-jobs|nagaland-govt-jobs|odisha-govt-jobs|punjab-govt-jobs|rajasthan-govt-jobs|sikkim-govt-jobs|tamil-nadu-govt-jobs|tripura-govt-jobs|uttar-pradesh-govt-jobs|uttarakhand-govt-jobs|west-bengal-govt-jobs|andaman-nicobar-govt-jobs|chandigarh-govt-jobs|dadra-nagar-haveli-daman-diu-govt-jobs|delhi-govt-jobs|jammu-kashmir-govt-jobs|ladakh-govt-jobs|lakshadweep-govt-jobs|puducherry-govt-jobs)",
       "destination": "/api/site?p=topic&key=:key"
     }
   ],

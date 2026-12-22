@@ -54,7 +54,7 @@ const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').re
 // shorten at the last full sentence that fits; if none fits well, at a word, with …
 const cut = (s, n) => { if (s.length <= n) return s; const h = s.slice(0, n), e = Math.max(h.lastIndexOf('. '), h.lastIndexOf('। '), h.endsWith('.') ? n - 1 : -1); return e >= n * 0.4 ? h.slice(0, e + 1) : h.replace(/\s+\S*$/, '') + '…'; };
 
-const MENU = '<a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Admit Cards</a><a href="/answer-keys">Answer Keys</a><a href="/admissions">Admissions</a><a href="/telangana-govt-jobs">Telangana</a><a href="/andhra-pradesh-govt-jobs">Andhra Pradesh</a><a href="/how-to-prepare">How to Prepare</a><a href="/latest">Latest</a>';
+const MENU = '<a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Admit Cards</a><a href="/answer-keys">Answer Keys</a><a href="/admissions">Admissions</a><a href="/jobs-by-state">Jobs by State</a><a href="/how-to-prepare">How to Prepare</a><a href="/latest">Latest</a>';
 const BAR_CSS = `<style>.jgbar{background:#0f172a;color:#fff;font:600 14px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:6px 2px}.jgbar a.home{font-weight:800;font-size:17px;margin-right:auto}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgclosed{max-width:720px;margin:12px auto 0;background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 14px;color:#8e1c1c;font:700 15px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif}.jgclosed a{color:#0b57d0}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
 
 const CLOSED = { en: 'This job is closed. Applications closed on {d}.', hi: 'यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि {d} थी।', te: 'ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ {d}.' };
@@ -144,9 +144,9 @@ const has = (re, ...v) => v.some(x => re.test(String(x || '')));
 const where = r => `${r.title_en} ${r.organization}`;
 const JOBS_ONLY = ['job'], NEWS = ['job', 'admit', 'result'];
 export const LANDING = {
-  'telangana-govt-jobs': { group: 'State', label: 'Telangana', te: 'తెలంగాణ', h1: 'Telangana Government Jobs, Results and Hall Tickets', kinds: ['job', 'admit', 'result', 'admission'], test: r => regionOf(r) === 'Telangana' || /^Telangana/.test(r.sub_category || ''), intro: 'Open government jobs in Telangana, with Telangana results, hall tickets and admissions. Each post is written from the official notification.' },
-  'andhra-pradesh-govt-jobs': { group: 'State', label: 'Andhra Pradesh', te: 'ఆంధ్రప్రదేశ్', h1: 'Andhra Pradesh Government Jobs, Results and Hall Tickets', kinds: ['job', 'admit', 'result', 'admission'], test: r => regionOf(r) === 'Andhra Pradesh' || r.sub_category === 'AP Govt', intro: 'Open government jobs in Andhra Pradesh, with AP results, hall tickets and admissions. Each post is written from the official notification.' },
-  'central-govt-jobs': { group: 'State', label: 'Central Government', te: 'కేంద్ర ప్రభుత్వం', h1: 'Central Government Jobs', kinds: JOBS_ONLY, test: r => r.sub_category === 'Central Govt' || (/^(Railway|Banking|Defence)$/.test(r.sub_category || '') && !regionOf(r)), intro: 'Open jobs in central government offices, institutes and public sector companies, for candidates from all over India.' },
+  'telangana-govt-jobs': { group: 'State', label: 'Telangana', te: 'తెలంగాణ', hi: 'तेलंगाना', h1: 'Telangana Government Jobs, Results and Hall Tickets', kinds: ['job', 'admit', 'result', 'admission'], test: r => regionOf(r) === 'Telangana' || /^Telangana/.test(r.sub_category || ''), intro: 'Open government jobs in Telangana, with Telangana results, hall tickets and admissions. Each post is written from the official notification.' },
+  'andhra-pradesh-govt-jobs': { group: 'State', label: 'Andhra Pradesh', te: 'ఆంధ్రప్రదేశ్', hi: 'आंध्र प्रदेश', h1: 'Andhra Pradesh Government Jobs, Results and Hall Tickets', kinds: ['job', 'admit', 'result', 'admission'], test: r => regionOf(r) === 'Andhra Pradesh' || r.sub_category === 'AP Govt' || has(/\b(Visakhapatnam|Vizag|Tirupati|Guntur|Nellore|Kakinada|Kurnool|Anantapur|Rajahmundry)\b/i, where(r)), intro: 'Open government jobs in Andhra Pradesh, with AP results, hall tickets and admissions. Each post is written from the official notification.' },
+  'central-govt-jobs': { group: 'State', label: 'Central Government', te: 'కేంద్ర ప్రభుత్వం', hi: 'केंद्र सरकार', h1: 'Central Government Jobs', kinds: JOBS_ONLY, test: r => r.sub_category === 'Central Govt' || (/^(Railway|Banking|Defence)$/.test(r.sub_category || '') && !regionOf(r)), intro: 'Open jobs in central government offices, institutes and public sector companies, for candidates from all over India.' },
   'answer-keys': { group: 'Exams', label: 'Answer Keys', te: 'ఆన్సర్ కీలు', h1: 'Answer Keys', kinds: ['key', 'result', 'admit', 'job'], test: r => r.category === 'key' || has(/answer\s*key/i, r.title_en), intro: 'Official answer keys of government exams, with the date to raise objections. Answer keys appear here as soon as the exam boards release them.' },
   '10th-pass-jobs': { group: 'Education', label: '10th Pass', te: '10వ తరగతి', h1: '10th Pass Government Jobs', kinds: JOBS_ONLY, test: r => has(/\b(5th|7th|8th|10th|matric|sslc)\b|class\s*(x|10)\b/i, r.qualification), intro: 'Open government jobs where the notice asks for 10th class (or less) as the qualification. Check each notice for any extra trade or certificate.' },
   '12th-pass-jobs': { group: 'Education', label: '12th / Inter', te: 'ఇంటర్', h1: '12th Pass (Intermediate) Government Jobs', kinds: JOBS_ONLY, test: r => has(/\b(12th|intermediate|inter|hsc|puc)\b|10\s*\+\s*2/i, r.qualification), intro: 'Open government jobs that accept 12th class or Intermediate pass candidates.' },
@@ -162,6 +162,63 @@ export const LANDING = {
   'teaching-jobs': { group: 'Sector', label: 'Teaching', te: 'టీచింగ్', h1: 'Teaching Jobs, Results and Hall Tickets', kinds: NEWS, test: r => r.sub_category === 'Teaching' || has(/\b(teacher|teaching|lecturer|professor|faculty|KGBV|TGT|PGT)\b/i, where(r)), intro: 'Teacher, lecturer and professor recruitment: open jobs, results and hall tickets.' },
   'psc-jobs': { group: 'Sector', label: 'PSC / UPSC', te: 'పీఎస్సీ', h1: 'Public Service Commission Jobs (UPSC, TGPSC, APPSC)', kinds: NEWS, test: r => r.sub_category === 'State PSC' || has(/\b(UPSC|TSPSC|TGPSC|APPSC|PSC)\b/i, where(r)), intro: 'UPSC and State Public Service Commission recruitment: open jobs, results and hall tickets.' },
 };
+// Every state and union territory gets its own page, all treated the same (Telangana and Andhra Pradesh keep their own rules above).
+// App.jsx has the same list (STATE_LIST), keep both alike.
+// [address, English, Telugu, Hindi, extra words that point to the state]
+export const STATES = [
+  ['andhra-pradesh-govt-jobs', 'Andhra Pradesh', 'ఆంధ్రప్రదేశ్', 'आंध्र प्रदेश'],
+  ['arunachal-pradesh-govt-jobs', 'Arunachal Pradesh', 'అరుణాచల్ ప్రదేశ్', 'अरुणाचल प्रदेश', 'Itanagar'],
+  ['assam-govt-jobs', 'Assam', 'అస్సాం', 'असम', 'Guwahati'],
+  ['bihar-govt-jobs', 'Bihar', 'బిహార్', 'बिहार', 'BPSC|BSSC|Patna'],
+  ['chhattisgarh-govt-jobs', 'Chhattisgarh', 'ఛత్తీస్‌గఢ్', 'छत्तीसगढ़', 'CGPSC|Raipur'],
+  ['goa-govt-jobs', 'Goa', 'గోవా', 'गोवा', 'Panaji'],
+  ['gujarat-govt-jobs', 'Gujarat', 'గుజరాత్', 'गुजरात', 'GPSC|GSSSB|Ahmedabad|Gandhinagar'],
+  ['haryana-govt-jobs', 'Haryana', 'హర్యానా', 'हरियाणा', 'HPSC|HSSC|Gurugram'],
+  ['himachal-pradesh-govt-jobs', 'Himachal Pradesh', 'హిమాచల్ ప్రదేశ్', 'हिमाचल प्रदेश', 'HPPSC|Shimla'],
+  ['jharkhand-govt-jobs', 'Jharkhand', 'జార్ఖండ్', 'झारखंड', 'JPSC|JSSC|Ranchi'],
+  ['karnataka-govt-jobs', 'Karnataka', 'కర్ణాటక', 'कर्नाटक', 'Bengaluru|Bangalore|Mysuru'],
+  ['kerala-govt-jobs', 'Kerala', 'కేరళ', 'केरल', 'Thiruvananthapuram|Kochi|Kozhikode'],
+  ['madhya-pradesh-govt-jobs', 'Madhya Pradesh', 'మధ్యప్రదేశ్', 'मध्य प्रदेश', 'MPPSC|MPESB|Bhopal|Indore'],
+  ['maharashtra-govt-jobs', 'Maharashtra', 'మహారాష్ట్ర', 'महाराष्ट्र', 'MPSC|Mumbai|Pune|Nagpur'],
+  ['manipur-govt-jobs', 'Manipur', 'మణిపూర్', 'मणिपुर', 'Imphal'],
+  ['meghalaya-govt-jobs', 'Meghalaya', 'మేఘాలయ', 'मेघालय', 'Shillong'],
+  ['mizoram-govt-jobs', 'Mizoram', 'మిజోరం', 'मिज़ोरम', 'Aizawl'],
+  ['nagaland-govt-jobs', 'Nagaland', 'నాగాలాండ్', 'नागालैंड', 'Kohima'],
+  ['odisha-govt-jobs', 'Odisha', 'ఒడిశా', 'ओडिशा', 'Orissa|OPSC|OSSC|Bhubaneswar'],
+  ['punjab-govt-jobs', 'Punjab', 'పంజాబ్', 'पंजाब', 'PSSSB|Ludhiana|Amritsar'],
+  ['rajasthan-govt-jobs', 'Rajasthan', 'రాజస్థాన్', 'राजस्थान', 'RPSC|RSMSSB|RSSB|Jaipur'],
+  ['sikkim-govt-jobs', 'Sikkim', 'సిక్కిం', 'सिक्किम', 'Gangtok'],
+  ['tamil-nadu-govt-jobs', 'Tamil Nadu', 'తమిళనాడు', 'तमिलनाडु', 'Tamilnadu|TNPSC|Chennai|Madurai|Coimbatore'],
+  ['telangana-govt-jobs', 'Telangana', 'తెలంగాణ', 'तेलंगाना'],
+  ['tripura-govt-jobs', 'Tripura', 'త్రిపుర', 'त्रिपुरा', 'Agartala'],
+  ['uttar-pradesh-govt-jobs', 'Uttar Pradesh', 'ఉత్తరప్రదేశ్', 'उत्तर प्रदेश', 'UPPSC|UPSSSC|UPPRPB|Lucknow|Prayagraj'],
+  ['uttarakhand-govt-jobs', 'Uttarakhand', 'ఉత్తరాఖండ్', 'उत्तराखंड', 'UKPSC|UKSSSC|Dehradun'],
+  ['west-bengal-govt-jobs', 'West Bengal', 'పశ్చిమ బెంగాల్', 'पश्चिम बंगाल', 'WBPSC|WBSSC|Kolkata'],
+  ['andaman-nicobar-govt-jobs', 'Andaman and Nicobar', 'అండమాన్ నికోబార్', 'अंडमान और निकोबार', 'Andaman|Nicobar|A&N|Port Blair'],
+  ['chandigarh-govt-jobs', 'Chandigarh', 'చండీగఢ్', 'चंडीगढ़'],
+  ['dadra-nagar-haveli-daman-diu-govt-jobs', 'Dadra Nagar Haveli and Daman Diu', 'దాద్రా నగర్ హవేలీ, డామన్ డయ్యూ', 'दादरा नगर हवेली और दमन दीव', 'Dadra|Daman|Diu|DNH'],
+  ['delhi-govt-jobs', 'Delhi', 'ఢిల్లీ', 'दिल्ली', 'DSSSB'],
+  ['jammu-kashmir-govt-jobs', 'Jammu and Kashmir', 'జమ్మూ కశ్మీర్', 'जम्मू और कश्मीर', 'Jammu|Kashmir|J&K|JKSSB|Srinagar'],
+  ['ladakh-govt-jobs', 'Ladakh', 'లద్దాఖ్', 'लद्दाख', 'Leh|Kargil'],
+  ['lakshadweep-govt-jobs', 'Lakshadweep', 'లక్షద్వీప్', 'लक्षद्वीप', 'Kavaratti'],
+  ['puducherry-govt-jobs', 'Puducherry', 'పుదుచ్చేరి', 'पुडुचेरी', 'Pondicherry'],
+];
+// All-India banks and forces named after a state are not that state's jobs.
+const NOT_STATE = /\b(Bank of Maharashtra|Punjab (?:&|and) Sind Bank|Punjab National Bank|Assam Rifles|State Bank of India)\b/gi;
+for (const [key, name, te, hi, extra] of STATES) {
+  if (LANDING[key]) continue;
+  const re = new RegExp(`(?:^|[^A-Za-z&])(?:${name.replace(/ and /, ' (?:and|&) ')}${extra ? '|' + extra : ''})(?![A-Za-z])`, 'i');
+  LANDING[key] = { group: 'State', label: name, te, hi, h1: `${name} Government Jobs, Results and Hall Tickets`, kinds: ['job', 'admit', 'result', 'admission'],
+    test: r => regionOf(r) === name || re.test(where(r).replace(NOT_STATE, ' ')),
+    intro: `Open government jobs in ${name}, with ${name} results, hall tickets and admissions. Each post is written from the official notification.` };
+}
+// Order of the state group: Central Government first, then every state and union territory in the list's order.
+{
+  const all = { ...LANDING }, order = ['central-govt-jobs', ...STATES.map(x => x[0])];
+  for (const k of Object.keys(LANDING)) delete LANDING[k];
+  for (const k of order) if (all[k]) LANDING[k] = all[k];
+  for (const [k, x] of Object.entries(all)) if (!LANDING[k]) LANDING[k] = x;
+}
 const GROUPS = { State: 'Jobs by state', Education: 'Jobs by education', Sector: 'Jobs by sector', Exams: 'Exams' };
 export const BROWSE = `<h2>Browse</h2>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
@@ -171,8 +228,18 @@ export function landingPage(key, list) {
   const open = list.filter(r => shown(r) && g.kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && g.test(r));
   const parts = g.kinds.map(k => [k, open.filter(r => r.category === k).slice(0, k === 'result' ? 30 : 200)]).filter(([, a]) => a.length);
   const body = `<h1>${esc(g.h1)}</h1><p>${esc(g.intro)}</p>${parts.length ? parts.map(([k, a]) => `<h2>${PART[k] || 'Posts'}</h2><ul>${a.map(li).join('')}</ul>`).join('')
-    : '<p><strong>Nothing is open on this topic right now.</strong> New posts appear here as soon as they are released. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}`;
+    : g.group === 'State' && key !== 'central-govt-jobs'
+      ? `<p><strong>No open jobs in ${esc(g.label)} right now.</strong> New posts appear here as soon as they are released. <a href="/central-govt-jobs">Central Government jobs</a> are open to candidates from every state, and <a href="/latest">everything open now</a> is on one page.</p>`
+      : '<p><strong>Nothing is open on this topic right now.</strong> New posts appear here as soon as they are released. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}`;
   return shell(`${g.h1} | JobGuruWorld`, g.intro, SITE + '/' + key, body, parts.length ? '' : '<meta name="robots" content="noindex">');
+}
+
+// /jobs-by-state: one page that links to Central Government and every state and union territory, all alike
+export function statesPage() {
+  const links = Object.entries(LANDING).filter(([, x]) => x.group === 'State')
+    .map(([k, x]) => `<li style="padding:8px 0"><a href="/${k}">${esc(x.label)}</a> <span style="display:inline;font-size:14px">${esc(x.te)} · ${esc(x.hi || '')}</span></li>`).join('');
+  const intro = 'Government jobs, results and hall tickets for every state and union territory of India, and Central Government jobs open to all.';
+  return shell('Government Jobs by State | JobGuruWorld', intro, SITE + '/jobs-by-state', `<h1>Government Jobs by State</h1><p>${intro}</p><ul>${links}</ul>`);
 }
 
 // "Related jobs" under each job page: open jobs of the same state, or else the same sector
@@ -189,7 +256,7 @@ export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
   const open = list.filter(r => KIND[r.category] && shown(r) && !isClosed(r)); // drafts (category "preview") are never listed
   const topics = Object.keys(LANDING).filter(k => list.some(r => shown(r) && LANDING[k].kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && LANDING[k].test(r)));
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms'].map(n => u(SITE + '/' + n)).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms'].map(n => u(SITE + '/' + n)).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
 }
 
 export default async function handler(req, res) {
@@ -202,6 +269,7 @@ export default async function handler(req, res) {
       return res.status(200).send(x);
     }
     if (p === 'latest') return html(200, latestPage(await rows(LIST)));
+    if (p === 'states') return html(200, statesPage());
     if (p === 'topic' && LANDING[req.query.key]) return html(200, landingPage(req.query.key, await rows(LIST)));
     if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';

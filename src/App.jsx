@@ -1254,7 +1254,8 @@ const H={
   te:{h1:"ప్రభుత్వ ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్లు",today:"ఈరోజు",newJobs:"కొత్త ఉద్యోగాలు",newRes:"ఫలితాలు",newAdm:"హాల్ టికెట్లు",closing:"ఉద్యోగాలు ఈ వారం ముగుస్తాయి",jobs:"తాజా ఉద్యోగాలు",results:"ఫలితాలు",admit:"హాల్ టికెట్లు",keys:"ఆన్సర్ కీలు",admissions:"ప్రవేశాలు",soon:"త్వరలో ముగిసేవి",prepare:"ఎలా ప్రిపేర్ అవ్వాలి?",all:"అన్నీ చూడండి",found:"వెతికిన ఫలితాలు",none:"ఏమీ దొరకలేదు. మరో పదం ప్రయత్నించండి.",byState:"రాష్ట్రాల వారీగా",byEdu:"విద్యార్హత వారీగా",bySector:"రంగాల వారీగా",released:"విడుదల",examOn:"తేదీ",hot:"ముఖ్యం",tg:"ప్రతి కొత్త పోస్టు కోసం మా Telegram ఛానెల్‌లో చేరండి"},
 };
 const TOPICS={
-  state:[["telangana-govt-jobs","Telangana","తెలంగాణ","तेलंगाना"],["andhra-pradesh-govt-jobs","Andhra Pradesh","ఆంధ్రప్రదేశ్","आंध्र प्रदेश"],["central-govt-jobs","Central Govt","కేంద్ర ప్రభుత్వం","केंद्र सरकार"]],
+  // Central Government first, then every state and union territory in the same order as STATES in api/site.js (keep both alike)
+  state:[["central-govt-jobs","Central Govt","కేంద్ర ప్రభుత్వం","केंद्र सरकार"],["andhra-pradesh-govt-jobs","Andhra Pradesh","ఆంధ్రప్రదేశ్","आंध्र प्रदेश"],["arunachal-pradesh-govt-jobs","Arunachal Pradesh","అరుణాచల్ ప్రదేశ్","अरुणाचल प्रदेश"],["assam-govt-jobs","Assam","అస్సాం","असम"],["bihar-govt-jobs","Bihar","బిహార్","बिहार"],["chhattisgarh-govt-jobs","Chhattisgarh","ఛత్తీస్‌గఢ్","छत्तीसगढ़"],["goa-govt-jobs","Goa","గోవా","गोवा"],["gujarat-govt-jobs","Gujarat","గుజరాత్","गुजरात"],["haryana-govt-jobs","Haryana","హర్యానా","हरियाणा"],["himachal-pradesh-govt-jobs","Himachal Pradesh","హిమాచల్ ప్రదేశ్","हिमाचल प्रदेश"],["jharkhand-govt-jobs","Jharkhand","జార్ఖండ్","झारखंड"],["karnataka-govt-jobs","Karnataka","కర్ణాటక","कर्नाटक"],["kerala-govt-jobs","Kerala","కేరళ","केरल"],["madhya-pradesh-govt-jobs","Madhya Pradesh","మధ్యప్రదేశ్","मध्य प्रदेश"],["maharashtra-govt-jobs","Maharashtra","మహారాష్ట్ర","महाराष्ट्र"],["manipur-govt-jobs","Manipur","మణిపూర్","मणिपुर"],["meghalaya-govt-jobs","Meghalaya","మేఘాలయ","मेघालय"],["mizoram-govt-jobs","Mizoram","మిజోరం","मिज़ोरम"],["nagaland-govt-jobs","Nagaland","నాగాలాండ్","नागालैंड"],["odisha-govt-jobs","Odisha","ఒడిశా","ओडिशा"],["punjab-govt-jobs","Punjab","పంజాబ్","पंजाब"],["rajasthan-govt-jobs","Rajasthan","రాజస్థాన్","राजस्थान"],["sikkim-govt-jobs","Sikkim","సిక్కిం","सिक्किम"],["tamil-nadu-govt-jobs","Tamil Nadu","తమిళనాడు","तमिलनाडु"],["telangana-govt-jobs","Telangana","తెలంగాణ","तेलंगाना"],["tripura-govt-jobs","Tripura","త్రిపుర","त्रिपुरा"],["uttar-pradesh-govt-jobs","Uttar Pradesh","ఉత్తరప్రదేశ్","उत्तर प्रदेश"],["uttarakhand-govt-jobs","Uttarakhand","ఉత్తరాఖండ్","उत्तराखंड"],["west-bengal-govt-jobs","West Bengal","పశ్చిమ బెంగాల్","पश्चिम बंगाल"],["andaman-nicobar-govt-jobs","Andaman and Nicobar","అండమాన్ నికోబార్","अंडमान और निकोबार"],["chandigarh-govt-jobs","Chandigarh","చండీగఢ్","चंडीगढ़"],["dadra-nagar-haveli-daman-diu-govt-jobs","Dadra Nagar Haveli and Daman Diu","దాద్రా నగర్ హవేలీ, డామన్ డయ్యూ","दादरा नगर हवेली और दमन दीव"],["delhi-govt-jobs","Delhi","ఢిల్లీ","दिल्ली"],["jammu-kashmir-govt-jobs","Jammu and Kashmir","జమ్మూ కశ్మీర్","जम्मू और कश्मीर"],["ladakh-govt-jobs","Ladakh","లద్దాఖ్","लद्दाख"],["lakshadweep-govt-jobs","Lakshadweep","లక్షద్వీప్","लक्षद्वीप"],["puducherry-govt-jobs","Puducherry","పుదుచ్చేరి","पुडुचेरी"]],
   edu:[["10th-pass-jobs","10th Pass","10వ తరగతి","10वीं पास"],["12th-pass-jobs","12th / Inter","ఇంటర్","12वीं पास"],["iti-jobs","ITI","ఐటీఐ","ITI"],["diploma-jobs","Diploma","డిప్లొమా","डिप्लोमा"],["degree-jobs","Any Degree","డిగ్రీ","डिग्री"],["btech-jobs","B.Tech / B.E.","బీటెక్","B.Tech"],["bed-jobs","B.Ed","బీఈడీ","B.Ed"]],
   sector:[["railway-jobs","Railway","రైల్వే","रेलवे"],["bank-jobs","Bank","బ్యాంకు","बैंक"],["police-jobs","Police","పోలీస్","पुलिस"],["defence-jobs","Defence","రక్షణ","रक्षा"],["teaching-jobs","Teaching","టీచింగ్","शिक्षक"],["psc-jobs","PSC / UPSC","పీఎస్సీ","PSC / UPSC"]],
 };
@@ -1324,7 +1325,11 @@ function HomePage({setPage,setSelectedJob}){
           {admissions.length>0&&<Box title={h.admissions} color="#0f766e" href="/admissions" onAll={()=>setPage("admissions")} allLabel={h.all}>{admissions.slice(0,10).map(j=><NewsRow key={j.id} item={j} open={open} note={j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:null}/>)}</Box>}
         </div>
         <section style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 14px",marginBottom:12}}>
-          {[[h.byState,TOPICS.state],[h.byEdu,TOPICS.edu],[h.bySector,TOPICS.sector]].map(([label,list])=>(
+          <p style={{margin:"6px 0 4px",fontSize:14}}><strong style={{color:C.navy}}>{h.byState}: </strong></p>
+          <div className="jgstates" style={{display:"flex",flexWrap:"wrap",gap:5,marginBottom:6}}>
+            {TOPICS.state.map(x=><a key={x[0]} href={"/"+x[0]} style={{border:`1px solid ${C.border}`,background:"#f8fafc",color:C.blue,fontWeight:700,fontSize:12.5,padding:"3px 8px",borderRadius:14,whiteSpace:"nowrap",lineHeight:1.5}}>{topicName(x,lang)}</a>)}
+          </div>
+          {[[h.byEdu,TOPICS.edu],[h.bySector,TOPICS.sector]].map(([label,list])=>(
             <p key={label} style={{margin:"6px 0",fontSize:14,lineHeight:1.9}}><strong style={{color:C.navy}}>{label}: </strong>
               {list.map((x,i)=><span key={x[0]}>{i>0&&" · "}<a href={"/"+x[0]} style={{color:C.blue,fontWeight:700}}>{topicName(x,lang)}</a></span>)}</p>
           ))}
@@ -1910,7 +1915,8 @@ function Site(){
 
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
-          {[...TOPICS.state.slice(0,2),TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
+          <a href="/jobs-by-state" style={{color:"#fff",fontWeight:700,fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{L3({en:"Jobs by State",hi:"राज्य के अनुसार नौकरियाँ",te:"రాష్ట్రాల వారీగా ఉద్యోగాలు"},lang)}</a>
+          {[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
             <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
           <a href="/about" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("about")}</a>
