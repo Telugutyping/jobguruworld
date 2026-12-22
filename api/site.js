@@ -260,8 +260,9 @@ export function statesPage() {
 // a link from each job to its state's page ("More Telangana jobs"), so Google and readers find the state list
 const MORE = { en: n => `More ${n} jobs`, hi: n => `${n} की और नौकरियाँ`, te: n => `మరిన్ని ${n} ఉద్యోగాలు` };
 export function stateLink(r, l) {
-  const rg = regionOf(r), hit = Object.entries(LANDING).find(([k, x]) => x.group === 'State' && k !== 'central-govt-jobs' && x.label === rg);
-  const [k, x] = hit || (r.sub_category === 'Central Govt' || rg === 'All India' ? ['central-govt-jobs', LANDING['central-govt-jobs']] : []);
+  const states = Object.entries(LANDING).filter(([k, x]) => x.group === 'State' && k !== 'central-govt-jobs'), rg = regionOf(r);
+  const hit = states.find(([, x]) => x.label === rg) || states.find(([, x]) => x.test(r));
+  const [k, x] = hit || (r.sub_category === 'Central Govt' || rg === 'All India' || LANDING['central-govt-jobs'].test(r) ? ['central-govt-jobs', LANDING['central-govt-jobs']] : []);
   if (!k) return '';
   const name = l === 'te' ? x.te : l === 'hi' ? (x.hi || x.label) : x.label;
   return `<p class="jgend"><a href="/${k}">${esc((MORE[l] || MORE.en)(name))} →</a></p>`;
