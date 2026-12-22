@@ -748,9 +748,9 @@ const shortCopyText=(job,iframeDoc,lang="en")=>{
   const lines=[
     `📢 *${title}*`,
     org&&!title.includes(org)?`🏛️ ${org}`:null,
+    isGuide||!(job.lastDate||deadline)?null:`⏰ *${job.lastDate?lastDateLine(job,lang):deadline}*`,
     "",
     ...facts.map(([k,v])=>`🔹 ${k}: *${v}*`),
-    isGuide?null:deadline?`⏰ *${deadline}*`:job.lastDate?`⏰ ${L.last}: *${job.lastDate}*`:null,
     "",
     `👉 ${L.read}`,
     jobLink(job),
