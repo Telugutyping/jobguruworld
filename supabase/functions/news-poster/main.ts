@@ -13,13 +13,20 @@ const env = (k: string) => (globalThis as any).Deno?.env.get(k) || "";
 const serverKey = () => { try { const k = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}"); if (k.default) return k.default; } catch { /* old key */ } return env("SUPABASE_SERVICE_ROLE_KEY"); };
 const db: any = env("SUPABASE_URL") ? createClient(env("SUPABASE_URL"), serverKey(), { auth: { persistSession: false } }) : null;
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // both free
-const PER_DAY: Record<string, number> = { job: 6, admit: 2, result: 2, admission: 1, scholarship: 1 };
+const PER_DAY: Record<string, number> = { job: 12, admit: 3, result: 3, admission: 1, scholarship: 1 }; // 20 a day in all (owner, 22 Dec 2026)
 // the owner wants quality before quantity: about 12 good articles a day, spread over the whole day
 export const DAILY = 20; // owner's choice on 21 Dec 2026 (was 12)
 export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h * 0.8)); // spread over the whole day, 20 reached by 10:30 PM
 // big news goes up at once, even past the day's number
 export const URGENT = /\b(ssc|10th|class x|inter(mediate)?|ts ?pc|tg ?pc|tspsc|tgpsc|appsc|upsc|neet|jee|eamcet|eapcet|icet|ecet|dsc|tet|group[- ]?(i|ii|iii|iv|1|2|3|4)\b|police|constable|si\b)/i;
-const JOB_MIX = { home: 3, central: 3 }; // each day: Telangana and Andhra Pradesh jobs, and big central government jobs
+// Owner, 22 Dec 2026: "first take all India big jobs like IBPS, SSC, UPSC, railways, banks, LIC ... next we will go into statewide".
+// Each day: all-India jobs first, then state jobs, shared between every other state and Telangana / Andhra Pradesh.
+const JOB_MIX: Record<string, number> = { central: 6, other: 3, home: 3 };
+const groupOf = (region: string) => region === "central" ? "central" : region === "other-state" ? "other" : "home";
+// the big national recruiters go first inside the all-India share
+export const BROAD = /\b(10th|matric|ssc cgl|chsl|mts|gd|constable|clerk|apprentice|iti|inter(mediate)?|12th|ntpc|group[- ]?(c|d|4|iv)|assistant|po\b|probationary|teacher|tet|dsc|vro|vra|anganwadi|asha|home guard)\b/i;
+export const NICHE = /\b(mbbs|md\b|ms\b|ph\.?\s?d|phd|research|scientist|jrf|srf|fellow|guest faculty|faculty|professor|senior resident|junior resident|resident doctor|young professional|project (staff|associate|assistant)|post[- ]?doc|consultant)\b/i;
+export const NATIONAL = /\b(upsc|ssc|ibps|sbi|rbi|nabard|lic|rrb|rrc|railway|bank|bsf|crpf|cisf|itbp|ssb|army|navy|air force|coast guard|drdo|isro|aiims|esic|epfo|kvs|nvs|ntpc|ongc|bhel|iocl|gail|sail|coal india|powergrid|fci|nhpc|post office|india post|gds)\b/i;
 const MAX_TRIES_PER_DAY = 75; // room for 20 posts a day
 
 const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
@@ -30,6 +37,8 @@ export const PAGES: [string, string, string, number][] = [
   [FJA + "/latest-notifications/", "job", "", 12],
   [FJA + "/employment-news/", "job", "", 20],
   [FJA + "/telangana-government-jobs/", "job", "telangana", 12],
+  [FJA + "/government-jobs/", "job", "", 12],
+  [FJA + "/state-government-jobs/", "job", "", 12],
   [FJA + "/admit-card/", "admit", "", 2],
   [FJA + "/exam-results/", "result", "", 2],
   [EEN + "/home/results_index/10", "result", "", 2],
@@ -190,8 +199,19 @@ async function groq(text: string, max: number): Promise<any> {
 const b64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 const num = (v: unknown) => { const m = String(v ?? "").match(/\d+/); return m ? Number(m[0]) : -1; };
 
+// the state's name as the website's State button writes it (only when the notice names one state)
+const STATE_NAMES = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar", "Chandigarh", "Dadra Nagar Haveli and Daman Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"];
+export function stateName(state: any, region = "") {
+  if (region === "central") return "";
+  const t = String(state || "").toLowerCase().replace(/&/g, "and").replace(/orissa/, "odisha").replace(/pondicherry/, "puducherry").replace(/\bnct of\b|\bnew\b/g, "").replace(/\s+/g, " ").trim();
+  const hit = STATE_NAMES.filter((n) => t && t.includes(n.toLowerCase().replace(/ and nicobar| and daman diu/, "")));
+  if (hit.length === 1) return hit[0];
+  if (hit.length > 1) return hit.sort((a, b) => b.length - a.length)[0] === "Arunachal Pradesh" && t.includes("arunachal") ? "Arunachal Pradesh" : "";
+  return region === "telangana" ? "Telangana" : region === "andhra" ? "Andhra Pradesh" : "";
+}
+
 // ------------------------------------------------------------ 2. TRIAGE
-const WEIGHT: Record<string, number> = { telangana: 100, andhra: 75, central: 62, "other-state": 15 };
+const WEIGHT: Record<string, number> = { central: 100, telangana: 70, andhra: 70, "other-state": 70 }; // all-India first, then every state alike
 export const score = (region: string, vacancies: number | null, last: string | null) =>
   (WEIGHT[region] ?? 40) + Math.min(40, Math.log2(Math.max(1, vacancies || 2)) * 5) - (vacancies && vacancies < 3 ? 35 : 0) - (last && daysFrom(last) < 2 ? 60 : 0);
 
@@ -201,7 +221,7 @@ async function triage() {
   const { data: have } = await db.from("updates").select("title_en,organization,category").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).limit(300);
   const { data: queued } = await db.from("news_finder_items").select("title,title_en,kind").in("status", ["ready", "sourced", "facts", "written", "posted", "preview"]).order("id", { ascending: false }).limit(120);
   const a = await gemini([{ text: [
-    "Today is " + today() + ". Sort these news items for a website read by job seekers and students, mainly in Telangana and Andhra Pradesh, and across India.",
+    "Today is " + today() + ". Sort these news items for a website read by job seekers and students across all of India: all-India recruitments first, then every state alike.",
     'Return JSON {"items":[{"id":1,"ok":true,"same_as":"","region":"telangana|andhra|central|other-state","org":"short name in English","title":"short English title with organisation, post or exam, without the year if it is not given"}]} with every id once.',
     "ok = false for: private companies, menu or category pages, coming-soon or opinion stories, study material, posts only for people already in government service (deputation).",
     "same_as = copy the matching line from ALREADY ON THE SITE or the id of an earlier item in this list, when it is the same recruitment, exam or course; else empty. Two different posts of one organisation are not the same, and a notification, a hall ticket and a result of one exam are three different news items. One entrance test under another name (TGCET = Telangana Gurukul Common Entrance Test = TGSWREIS Class 5 admission) is the same.",
@@ -718,6 +738,7 @@ async function post(it: any, live: boolean) {
   const row = { category: live ? it.kind : "preview", sub_category: String(f.section || "").replace(/\s*\(.*$/, "") || LABEL[it.kind], title_en: strip(a.en.title).slice(0, 300), title_te: strip(a.te.title).slice(0, 300), organization: f.org_short || f.org_full || it.organisation || "",
     vacancies: String(f.vacancies || ""), qualification: f.qualification || "", salary: f.pay || "", last_date: niceDate(isoOk(f.last_date)), apply_url: safe(f.apply_url) || safe(f.download_url) || safe(f.website) || "", is_urgent: false, is_hot: false,
     details_json: { kind: it.kind, age: [f.age, f.age_as_on && "as on " + f.age_as_on].filter(Boolean).join(" "), fee: f.fee || "", title_hi: strip(a.hi.title).slice(0, 300), exam_date: isoOk(f.exam_date) || null, result_date: isoOk(f.result_date) || null, notice_no: f.notice_no || "", notice_date: isoOk(f.notice_date),
+      ...(stateName(f.state, it.region) ? { state: stateName(f.state, it.region) } : {}),
       article_html: buildArticle(tpl.slice(0, tpl.indexOf("</head>")), it), official_page: safe(f.website), notification_pdf: safe(it.official_url), found_via: it.url, auto_posted: true,
       ...(single ? { job_schema: { title: f.posts[0], locality: f.town, region: f.state, last_time: f.last_time || "", ...(Number(f.monthly_pay) > 0 ? { monthly_pay: Number(f.monthly_pay) } : {}) } } : {}) } };
   if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
@@ -761,19 +782,24 @@ async function step(it: any, live: boolean) {
   }
 }
 
-// which kind of job comes next; when one group has nothing left, the other one fills the day
+// which kind of job comes next: the all-India share first, then the two state shares, the emptier one first;
+// when one group has nothing left, the others fill the day
 export function jobGroups(done: any[]) {
-  if (done.length >= Math.max(PER_DAY.job, JOB_MIX.home + JOB_MIX.central) && done.filter((d) => d.region === "central").length >= JOB_MIX.central) return [];
-  const central = done.filter((d) => d.region === "central").length, home = done.length - central, out: string[] = [];
-  const h = home < JOB_MIX.home, c = central < JOB_MIX.central;
-  if (h && (!c || home <= central)) out.push("home"); if (c) out.push("central"); if (h && !out.includes("home")) out.push("home");
-  if (done.length < PER_DAY.job) for (const g of ["home", "central", ""]) if (!out.includes(g)) out.push(g);
+  if (done.length >= PER_DAY.job) return [];
+  const n = (g: string) => done.filter((d) => groupOf(d.region) === g).length;
+  const open = Object.keys(JOB_MIX).filter((g) => n(g) < JOB_MIX[g]);
+  const out = [...open.filter((g) => g === "central"), ...open.filter((g) => g !== "central").sort((a, b) => n(a) / JOB_MIX[a] - n(b) / JOB_MIX[b])];
+  for (const g of [...Object.keys(JOB_MIX), ""]) if (!out.includes(g)) out.push(g);
   return out;
 }
 // the biggest notices first; one that closes within a week comes earlier, one that closes tomorrow is too late
 export function biggest(list: any[]) {
   const left = (x: any) => x.last_date ? daysFrom(x.last_date) : 15;
-  return list.filter((x) => left(x) >= 2 && !(x.vacancies >= 1 && x.vacancies <= 2)).sort((a, b) => ((b.vacancies || 1) * (left(b) <= 7 ? 3 : 1)) - ((a.vacancies || 1) * (left(a) <= 7 ? 3 : 1)));
+  // owner, 22 Dec 2026: what helps many people first (big all-India recruiters, many posts, 10th / Inter / degree level);
+  // niche notices (MBBS doctors, PhD, research, guest faculty, professors) only when nothing bigger is left
+  const t = (x: any) => `${x.title_en || x.title || ""} ${x.organisation || ""}`;
+  const w = (x: any) => (x.vacancies || 1) * (left(x) <= 7 ? 3 : 1) * (x.region === "central" && NATIONAL.test(t(x)) ? 5 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.1 : 1);
+  return list.filter((x) => left(x) >= 2 && !(x.vacancies >= 1 && x.vacancies <= 2)).sort((a, b) => w(b) - w(a));
 }
 export async function nextItem(kinds: string[]) {
   const { data: busy } = await db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).order("id").limit(1);
@@ -790,10 +816,10 @@ export async function nextItem(kinds: string[]) {
     for (const g of groups) {
     let q = db.from("news_finder_items").select("*").eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`);
     for (const d of down) q = q.neq("site", d);
-    if (g === "home") q = q.in("region", ["telangana", "andhra"]); if (g === "central") q = q.eq("region", "central");
+    if (g === "home") q = q.in("region", ["telangana", "andhra"]); if (g === "central") q = q.eq("region", "central"); if (g === "other") q = q.eq("region", "other-state");
     const { data: list } = await q.order("score", { ascending: false }).limit(200);
     let data = k === "job" ? biggest(list || []) : (list || []);
-    if (urgentOnly) data = data.filter((x: any) => (x.region === "telangana" || x.region === "andhra" || x.region === "central") && URGENT.test(x.title_en || x.title || ""));
+    if (urgentOnly) data = data.filter((x: any) => URGENT.test(x.title_en || x.title || ""));
     if (!data?.length) continue;
     const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", k).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
     const { data: site } = await db.from("updates").select("title_en").eq("category", k).order("id", { ascending: false }).limit(100);
