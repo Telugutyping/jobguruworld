@@ -206,7 +206,11 @@ function useGoogleTranslate(){
   useEffect(()=>{
     if(!gtLang()||document.getElementById("jgw-gt")) return;
     const box=document.createElement("div");box.id="google_translate_element";box.style.display="none";document.body.appendChild(box);
-    window.jgwGt=()=>{try{new window.google.translate.TranslateElement({pageLanguage:"en",autoDisplay:false},"google_translate_element");}catch(e){}};
+    window.jgwGt=()=>{try{new window.google.translate.TranslateElement({pageLanguage:"en",autoDisplay:false},"google_translate_element");}catch(e){}
+      // If the cookie alone did not start the translation, pick the language in Google's own list.
+      let n=0;const want=gtLang();const iv=setInterval(()=>{n++;const sel=document.querySelector("select.goog-te-combo");
+        if(sel&&sel.options.length>1){if(sel.value!==want){sel.value=want;sel.dispatchEvent(new Event("change"));}clearInterval(iv);}
+        else if(n>40)clearInterval(iv);},250);};
     const st=document.createElement("style");st.textContent=".goog-te-banner-frame,.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}body{top:0!important}.goog-text-highlight{background:none!important;box-shadow:none!important}";document.head.appendChild(st);
     const s=document.createElement("script");s.id="jgw-gt";s.src="https://translate.google.com/translate_a/element.js?cb=jgwGt";s.async=true;document.body.appendChild(s);
   },[]);
@@ -2004,7 +2008,10 @@ function Site(){
             ))}
           </div>
 
-          <LangSwitch/>
+          <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
+            <LangSwitch/>
+            <button onClick={()=>{setLgMenu(o=>!o);setStMenu(false);}} aria-expanded={lgMenu} className="notranslate" style={{background:lgMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:11,whiteSpace:"nowrap",padding:"2px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{(MORE_LANGS.find(x=>x[0]===gtLang())||[])[1]||L3({en:"Language",hi:"भाषा",te:"భాష"},lang)} {lgMenu?"▴":"▾"}</button>
+          </div>
 
           {PREVIEW&&<button onClick={()=>setPage("premium")} style={{background:C.gold,color:"#fff",border:"none",borderRadius:7,padding:"6px 12px",fontSize:11,fontWeight:900,cursor:"pointer",flexShrink:0,whiteSpace:"nowrap"}}>⭐ Premium ₹149</button>}
         </div>
@@ -2012,7 +2019,6 @@ function Site(){
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
           <button onClick={()=>{setStMenu(o=>!o);setLgMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
-          <button onClick={()=>{setLgMenu(o=>!o);setStMenu(false);}} aria-expanded={lgMenu} className="notranslate" style={{background:lgMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{(MORE_LANGS.find(x=>x[0]===gtLang())||[])[1]||L3({en:"Language",hi:"भाषा",te:"భాష"},lang)} {lgMenu?"▴":"▾"}</button>
           {[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
             <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
