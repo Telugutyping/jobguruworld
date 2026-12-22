@@ -40,13 +40,13 @@ const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
 export const AMAZON = "https://www.amazon.jobs/en/search.json?country=IND&sort=recent&result_limit=20";
 export const PAGES: [string, string, string, number][] = [
   [AMAZON, "job", "private", 12], // private jobs from the company's own official job list only
-  [EEN + "/notifications/latestnotifications/government-jobs/1-8-27", "job", "", 12],
+  [EEN + "/notifications/latestnotifications/government-jobs/1-8-27", "job", "", 3],
   [EEN + "/notifications/latestnotifications/government-jobs/2-8-27", "job", "", 12],
-  [FJA + "/latest-notifications/", "job", "", 12],
+  [FJA + "/latest-notifications/", "job", "", 3],
   [FJA + "/employment-news/", "job", "", 20],
   [FJA + "/telangana-government-jobs/", "job", "telangana", 12],
-  [FJA + "/government-jobs/", "job", "", 12],
-  [FJA + "/state-government-jobs/", "job", "", 12],
+  [FJA + "/government-jobs/", "job", "", 3],
+  [FJA + "/state-government-jobs/", "job", "", 3],
   [FJA + "/admit-card/", "admit", "", 2],
   [FJA + "/exam-results/", "result", "", 2],
   [EEN + "/home/results_index/10", "result", "", 2],
@@ -955,7 +955,42 @@ async function run(body: any) {
   }
   // after posting, Gemini reads one posted article again and puts right what is false
   if (!body.id && !body.kinds && Date.now() - t0 < 70_000) { try { const a = await auditOne(); if (a) log.push(a); } catch (e) { log.push("audit: " + errText(e).slice(0, 200)); } }
+  // the free title agent: day and night, one live title at a time
+  if (!body.id && !body.kinds && Date.now() - t0 < 80_000) { try { const a = await titleOne(); if (a) log.push(a); } catch (e) { log.push("title: " + errText(e).slice(0, 200)); } }
   return log;
+}
+
+// ------------------------------------------------------------ TITLE AGENT (owner, 22 Dec 2026: free, 24 hours, no Claude)
+// Long titles are cut off by Google. Gemini writes a better one, and this check lets it in only when nothing in it is new or false.
+export const TITLE_MAX = 65;
+export function titleOk(neu: string, old: string, known: string, kind: string, hasLink: boolean) {
+  const low = (t: string) => t.toLowerCase(), src = low(old + " " + known).replace(/(\d),(?=\d)/g, "$1");
+  if (!neu || neu.length > TITLE_MAX || neu.length < 20 || neu === old) return "length";
+  if (/[^\x20-\x7e\u2013\u20b9]/.test(neu)) return "other letters";
+  for (const n of neu.replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) || []) if (!new RegExp("(^|\\D)0*" + Number(n) + "(\\D|$)").test(src)) return "number " + n;
+  const years = old.match(/\b20\d\d\b/g) || []; if (years.length && !years.some((y) => neu.includes(y))) return "year lost";
+  if (/\b(out|direct link|link)\b/i.test(neu) && !(hasLink && ["result", "admit"].includes(kind))) return "no direct link";
+  const free = /^(out|direct|link|apply|online|offline|by|last|date|posts?|vacanc(y|ies)|recruitment|result|admit|card|admissions?|for|and|other|more|the|of|in|at|to|with|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/;
+  for (const w of low(neu).match(/[a-z]{2,}/g) || []) if (!free.test(w) && !src.includes(w.replace(/s$/, ""))) return "new word " + w;
+  for (const k of ["result", "admit card", "interview", "walk-in", "shortlist", "merit list", "selection list", "eligibility list", "schedule", "provisional", "final", "prelims", "mains", "score card"]) if (low(neu).includes(k) !== low(old).includes(k)) return "changed meaning: " + k;
+  return "";
+}
+async function titleOne() {
+  const log: any[] = JSON.parse((await setting("np_titles")) || "[]"), done = new Set(log.map((x) => x.id));
+  const { data } = await db.from("updates").select("id,title_en,category,organization,vacancies,last_date,last_date_d,apply_url").in("category", ["job", "result", "admit", "admission"])
+    .gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()).order("id", { ascending: false }).limit(300);
+  const u = (data || []).find((x: any) => String(x.title_en || "").length > TITLE_MAX && !done.has(x.id) && !(x.last_date_d && x.last_date_d < today()));
+  if (!u) return "";
+  const { data: f } = await db.from("news_finder_items").select("title,organisation,detail->facts").eq("posted_id", u.id).limit(1);
+  const it = f?.[0], facts = it?.facts || {}, known = [u.organization, u.vacancies, u.last_date, it?.title, it?.organisation, facts.org_short, facts.org_full, (facts.posts || []).join(", ")].filter(Boolean).join(" | ");
+  const a = await gemini([{ text: ["Write a better English page title for this live post, so that students find it on Google. The present title is too long and is cut off.", TITLE_RULE(u.category),
+    "Keep the exact kind of news: a shortlist stays a shortlist, a schedule stays a schedule, provisional stays provisional. Use only words and figures from below.",
+    'Return JSON {"title":""}.', "PRESENT TITLE: " + u.title_en, "KNOWN: " + known, "HOW OTHERS NAME IT: " + (it?.title || "-"), "DIRECT LINK: " + (u.apply_url ? "yes" : "no")].join("\n") }], 2000);
+  const neu = strip(a?.title), why = titleOk(neu, u.title_en, known, u.category, !!u.apply_url);
+  if (!why) { const { error } = await db.from("updates").update({ title_en: neu }).eq("id", u.id).eq("title_en", u.title_en); if (error) throw new Error(error.message); }
+  // the old title is kept here, so that every change can be taken back
+  log.unshift({ id: u.id, at: new Date().toISOString(), old: u.title_en, new: neu, ...(why ? { refused: why } : {}) }); await save("np_titles", JSON.stringify(log.slice(0, 400)));
+  return why ? `title ${u.id} kept: ${why}` : `title ${u.id}: ${neu}`;
 }
 
 // words that Gemini often gets wrong, put right in every article
