@@ -1402,7 +1402,12 @@ function HomePage({setPage,setSelectedJob}){
       {hot.length>0&&!q&&<div className="jghot" style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
         {hot.map((j,i)=>(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8],color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0}}>{shortText(titleIn(j,lang),55)}</a>))}
       </div>}
-      {!q&&st?(()=>{const sj=jobs.filter(j=>inState(st[0],st[1],j)),sr=[...results,...admits].filter(j=>inState(st[0],st[1],j));return(
+      {!q&&st==="walkin"?(
+        <Box title={`${L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)} (${walkins.length})`} color="#be185d">
+          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:13,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
+          {walkins.map(j=><JobRow key={j.id} job={j} open={open}/>)}
+          {!walkins.length&&<li style={{listStyle:"none",padding:12,fontSize:14,color:C.muted}}>{L3({en:"No open walk-in interviews right now. New ones show here as soon as they are posted.",hi:"अभी कोई खुला वॉक-इन इंटरव्यू नहीं है। नए आते ही यहाँ दिखेंगे।",te:"ప్రస్తుతం తెరిచి ఉన్న వాక్-ఇన్ ఇంటర్వ్యూలు లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
+        </Box>):!q&&st?(()=>{const sj=jobs.filter(j=>inState(st[0],st[1],j)),sr=[...results,...admits].filter(j=>inState(st[0],st[1],j));return(
         <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid}>
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:13,cursor:"pointer"}}>✕ {L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang)}</button></li>
           {sj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
@@ -2026,6 +2031,7 @@ function Site(){
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
           <button onClick={()=>{setStMenu(o=>!o);setLgMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
+          <button onClick={()=>chooseState("walkin")} style={{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>
           {[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
             <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
