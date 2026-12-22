@@ -5,11 +5,11 @@ export const PAGES = {
     title: 'About JobGuruWorld',
     desc: 'JobGuruWorld explains government job notifications, hall tickets, results and admissions in English, Hindi and Telugu, with official links.',
     body: `<h1>About JobGuruWorld</h1>
-<p>JobGuruWorld is an independent website that explains government job notifications in simple English, Hindi and Telugu. Our main focus is Telangana and Andhra Pradesh, along with central government jobs such as UPSC, SSC, Railways and banks, and some jobs from other states.</p>
+<p>JobGuruWorld is an independent website that explains government job notifications in simple English, Hindi and Telugu. We cover all of India: central government jobs such as UPSC, SSC, Railways and banks, and government jobs from every state.</p>
 <h2>What you find here</h2>
 <ul class="pl"><li>Job notifications with posts, eligibility, pay, last date and how to apply</li><li>Hall tickets, results and admission notices</li><li>How to Prepare guides with syllabus and exam pattern</li></ul>
 <h2>How we write each post</h2>
-<p>Every post is written from the official notification on the organisation's own website. We link to the official website and the official notification PDF, so you can check every detail yourself. We use AI tools to help write and check posts, and we correct mistakes as soon as we find them.</p>
+<p>We prepare our posts from official notifications wherever we can open them. When an official notification cannot be opened, we use other published details. We link to the official website, and to the official notification PDF when it is available, so you can check the details yourself. We use AI tools to help write and check posts, and we correct mistakes as soon as we find them.</p>
 <h2>What we are not</h2>
 <p>JobGuruWorld is not a government website and is not linked to any government department or recruiting body. We do not take applications and we do not charge anything. The official notification is always the final word.</p>
 <p>Questions or a mistake to report? See <a href="/contact">Contact</a>.</p>
@@ -37,7 +37,7 @@ export const PAGES = {
     title: 'Disclaimer | JobGuruWorld',
     desc: 'JobGuruWorld is not a government website. Always confirm details in the official notification.',
     body: `<h1>Disclaimer</h1>
-<ul class="pl"><li>JobGuruWorld is not a government website and is not connected to any government department, board or recruiting body.</li><li>We write each post from the official notification, but mistakes can happen and dates can change. Always read the official notification before you apply or pay any fee.</li><li>If our post and the official notification differ, the official notification is correct.</li><li>We do not take applications, conduct exams or give jobs, and we do not charge anything.</li><li>Links to official websites open sites that we do not control.</li></ul>
+<ul class="pl"><li>JobGuruWorld is not a government website and is not connected to any government department, board or recruiting body.</li><li>We prepare our posts from official notifications wherever we can open them, but mistakes can happen and dates can change. Always read the official notification before you apply or pay any fee.</li><li>If our post and the official notification differ, the official notification is correct.</li><li>We do not take applications, conduct exams or give jobs, and we do not charge anything.</li><li>Links to official websites open sites that we do not control.</li></ul>
 <p>Found a mistake? Please tell us through <a href="/contact">Contact</a> and we will correct it.</p>
 <p lang="te">ఇది ప్రభుత్వ వెబ్‌సైట్ కాదు. దరఖాస్తు చేసే ముందు అధికారిక నోటిఫికేషన్ తప్పక చదవండి.</p>
 <p lang="hi">यह सरकारी वेबसाइट नहीं है। आवेदन करने से पहले आधिकारिक अधिसूचना ज़रूर पढ़ें।</p>`,

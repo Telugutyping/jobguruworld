@@ -1,6 +1,6 @@
 # JobGuruWorld.com
 
-> Free government job alerts for all of India in English, Telugu and Hindi: new job notifications, results, hall tickets (admit cards), answer keys, admissions and walk-in interviews, each with its last date and the official link. Every post is written from the official notification.
+> Free government job alerts for all of India in English, Telugu and Hindi: new job notifications, results, hall tickets (admit cards), answer keys, admissions and walk-in interviews, each with its last date and the official link. Posts link to the official website; the official notification is the final word.
 
 ## Main pages
 - [Home](https://www.jobguruworld.com/): latest jobs, results, hall tickets and jobs closing soon

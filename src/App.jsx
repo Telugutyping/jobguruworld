@@ -1860,33 +1860,6 @@ function PremiumPage(){
   );
 }
 
-function AboutPage(){
-  return(
-    <div style={{maxWidth:900,margin:"0 auto",padding:"28px 16px"}}>
-      <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:20}}>ℹ️ About JobGuruWorld.com</h1>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
-        {[["🎓 Our Mission","JobGuruWorld.com was created to ensure no Indian student misses a government job opportunity due to lack of information or language barrier. We use AI to collect, translate, and explain every job notification in simple language across all 22 Indian languages — completely free."],["🤖 How We Work","Every morning at 5 AM, our AI scans 500+ newspapers, official government websites, and job portals across India. Claude AI processes each notification and creates complete guides with study plans, syllabus, cut-offs, salary information, and career guidance."],["📊 Our Numbers (2025)",null],["💡 Why JobGuru is Different",null]].map(([t,d],i)=>(
-          <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:20}}>
-            <div style={{fontSize:15,fontWeight:800,color:C.navy,marginBottom:10}}>{t}</div>
-            {d?<p style={{fontSize:13,color:C.text,lineHeight:1.8,margin:0}}>{d}</p>:
-              i===2?[["283","Active job notifications"],["50,000+","Students using JobGuru"],["22","Indian languages supported"],["500+","Sources monitored daily"],["28","States covered"],["26","Features — all in one platform"]].map(([n,l])=>(
-                <div key={l} style={{display:"flex",gap:10,padding:"5px 0",fontSize:13,borderBottom:`1px solid ${C.border}`}}>
-                  <strong style={{color:C.gold,minWidth:55}}>{n}</strong>
-                  <span style={{color:C.text}}>{l}</span>
-                </div>
-              )):["26 features — all competitors have at most 5–6","22 Indian languages — all competitors: English/Hindi only","AI Chat Mentor in Telugu — nobody else has this free","Complete job guide: daily work, career path, salary breakdown","English practice built-in — Duolingo quality, free","The Hindu editorial in Telugu — costs ₹500/month elsewhere"].map((p,j)=>(
-                <div key={j} style={{display:"flex",gap:8,fontSize:13,padding:"3px 0"}}>
-                  <span style={{color:C.gold,fontWeight:900}}>★</span>{p}
-                </div>
-              ))
-            }
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function ContactPage(){
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"28px 16px"}}>
@@ -1990,7 +1963,6 @@ function Site(){
     "job-mela":<JobMelaPage/>,
     "ai-chat":<div style={{maxWidth:860,margin:"0 auto",padding:"24px 16px"}}><h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>🤖 AI Guru — Telugu లో అడగండి</h1><AIChat lang="te"/></div>,
     "premium":<PremiumPage/>,
-    "about":<AboutPage/>,
     "contact":<ContactPage/>,
     "job-detail":<JobDetailPage job={selectedJob} onOpen={setSelectedJob} onBack={()=>setPage(selectedJob?.category==="guide"?"prepare":"jobs")}/>,
   };
