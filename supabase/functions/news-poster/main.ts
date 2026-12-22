@@ -13,7 +13,7 @@ const env = (k: string) => (globalThis as any).Deno?.env.get(k) || "";
 const serverKey = () => { try { const k = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}"); if (k.default) return k.default; } catch { /* old key */ } return env("SUPABASE_SERVICE_ROLE_KEY"); };
 const db: any = env("SUPABASE_URL") ? createClient(env("SUPABASE_URL"), serverKey(), { auth: { persistSession: false } }) : null;
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // both free
-const PER_DAY: Record<string, number> = { job: 10, result: 5, admit: 3, admission: 1, scholarship: 1 }; // 20 a day in all; results first (owner, 22 Dec 2026)
+const PER_DAY: Record<string, number> = { job: 12, result: 4, admit: 3, admission: 1, scholarship: 0 }; // 20 a day in all: results and hall tickets 7, jobs 12, admissions 1 (owner approved, 22 Dec 2026)
 // the owner wants quality before quantity: about 12 good articles a day, spread over the whole day
 export const DAILY = 20; // owner's choice on 21 Dec 2026 (was 12)
 export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h * 0.8)); // spread over the whole day, 20 reached by 10:30 PM
@@ -21,8 +21,11 @@ export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h * 0.8)); // 
 export const URGENT = /\b(ssc|10th|class x|inter(mediate)?|ts ?pc|tg ?pc|tspsc|tgpsc|appsc|upsc|neet|jee|eamcet|eapcet|icet|ecet|dsc|tet|group[- ]?(i|ii|iii|iv|1|2|3|4)\b|police|constable|si\b)/i;
 // Owner, 22 Dec 2026: "first take all India big jobs like IBPS, SSC, UPSC, railways, banks, LIC ... next we will go into statewide".
 // Each day: all-India jobs first, then state jobs, shared between every other state and Telangana / Andhra Pradesh.
-const JOB_MIX: Record<string, number> = { central: 5, other: 3, home: 2 };
-const groupOf = (region: string) => region === "central" ? "central" : region === "other-state" ? "other" : "home";
+// Owner approved plan, 22 Dec 2026: all-India 5, state jobs from every state 5 (the state with fewest posts this week first), walk-in interviews 2.
+const JOB_MIX: Record<string, number> = { central: 5, state: 5, walkin: 2 };
+export const WALKIN = /\bwalk[- ]?in\b/i;
+export const groupOf = (d: any) => WALKIN.test(`${d.title_en || ""} ${d.title || ""}`) ? "walkin" : d.region === "central" ? "central" : "state";
+export const stateKey = (x: any) => x.region === "central" ? "" : stateName(`${x.title_en || x.title || ""} ${x.organisation || ""}`, x.region) || x.region || "";
 // the big national recruiters go first inside the all-India share
 export const BROAD = /\b(10th|matric|ssc cgl|chsl|mts|gd|constable|clerk|apprentice|iti|inter(mediate)?|12th|ntpc|group[- ]?(c|d|4|iv)|assistant|po\b|probationary|teacher|tet|dsc|vro|vra|anganwadi|asha|home guard)\b/i;
 export const NICHE = /\b(mbbs|md\b|ms\b|ph\.?\s?d|phd|research|scientist|jrf|srf|fellow|guest faculty|faculty|professor|senior resident|junior resident|resident doctor|young professional|project (staff|associate|assistant)|post[- ]?doc|consultant)\b/i;
@@ -786,25 +789,36 @@ async function step(it: any, live: boolean) {
 // when one group has nothing left, the others fill the day
 export function jobGroups(done: any[]) {
   if (done.length >= PER_DAY.job) return [];
-  const n = (g: string) => done.filter((d) => groupOf(d.region) === g).length;
+  const n = (g: string) => done.filter((d) => groupOf(d) === g).length;
   const open = Object.keys(JOB_MIX).filter((g) => n(g) < JOB_MIX[g]);
   const out = [...open.filter((g) => g === "central"), ...open.filter((g) => g !== "central").sort((a, b) => n(a) / JOB_MIX[a] - n(b) / JOB_MIX[b])];
   for (const g of [...Object.keys(JOB_MIX), ""]) if (!out.includes(g)) out.push(g);
   return out;
 }
 // the biggest notices first; one that closes within a week comes earlier, one that closes tomorrow is too late
-export function biggest(list: any[]) {
+export function biggest(list: any[], seen: Record<string, number> = {}) {
   const left = (x: any) => x.last_date ? daysFrom(x.last_date) : 15;
   // owner, 22 Dec 2026: what helps many people first (big all-India recruiters, many posts, 10th / Inter / degree level);
   // niche notices (MBBS doctors, PhD, research, guest faculty, professors) only when nothing bigger is left
   const t = (x: any) => `${x.title_en || x.title || ""} ${x.organisation || ""}`;
-  const w = (x: any) => (x.vacancies || 1) * (left(x) <= 7 ? 3 : 1) * (x.region === "central" && NATIONAL.test(t(x)) ? 5 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.1 : 1);
+  const w = (x: any) => (x.vacancies || 1) * (left(x) <= 7 ? 3 : 1) * (x.region === "central" && NATIONAL.test(t(x)) ? 5 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.1 : 1) / (1 + (seen[stateKey(x)] || 0));
   return list.filter((x) => left(x) >= 2 && !(x.vacancies >= 1 && x.vacancies <= 2)).sort((a, b) => w(b) - w(a));
+}
+// owner, 22 Dec 2026: "pick the one which will bring more traffic first": results and hall tickets of the big exams
+// that most people search for (all-India recruiters, then large state exams like police, group and teacher tests)
+export function popular(list: any[]) {
+  const t = (x: any) => `${x.title_en || x.title || ""} ${x.organisation || ""}`;
+  const w = (x: any) => (NATIONAL.test(t(x)) ? 5 : 1) * (URGENT.test(t(x)) ? 3 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.2 : 1) * (1 + Math.log2(Math.max(1, x.vacancies || 1)) / 10);
+  return list.map((x, i) => [x, i] as [any, number]).sort((a, b) => w(b[0]) - w(a[0]) || a[1] - b[1]).map((p) => p[0]);
 }
 export async function nextItem(kinds: string[]) {
   const { data: busy } = await db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).order("id").limit(1);
   if (busy?.length) return busy[0];
-  const { data: done } = await db.from("news_finder_items").select("kind,status,region").eq("posted_on", today()).in("status", ["posted", "preview"]);
+  const { data: done } = await db.from("news_finder_items").select("kind,status,region,title,title_en").eq("posted_on", today()).in("status", ["posted", "preview"]);
+  // state jobs posted this week, so that every state gets its turn
+  const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), seen: Record<string, number> = {};
+  const { data: wk } = await db.from("news_finder_items").select("title,title_en,organisation,region").eq("kind", "job").gte("posted_on", week).in("status", ["posted", "preview"]);
+  for (const x of wk || []) { const s = stateKey(x); if (s) seen[s] = (seen[s] || 0) + 1; }
   const { count } = await db.from("news_finder_items").select("id", { count: "exact", head: true }).eq("tried_on", today());
   if ((count || 0) >= MAX_TRIES_PER_DAY) return null;
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, full = (done || []).length >= pace(h);
@@ -816,9 +830,11 @@ export async function nextItem(kinds: string[]) {
     for (const g of groups) {
     let q = db.from("news_finder_items").select("*").eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`);
     for (const d of down) q = q.neq("site", d);
-    if (g === "home") q = q.in("region", ["telangana", "andhra"]); if (g === "central") q = q.eq("region", "central"); if (g === "other") q = q.eq("region", "other-state");
+    if (g === "state") q = q.in("region", ["telangana", "andhra", "other-state"]); if (g === "central") q = q.eq("region", "central");
     const { data: list } = await q.order("score", { ascending: false }).limit(200);
-    let data = k === "job" ? biggest(list || []) : (list || []);
+    let data = k === "job" ? biggest(list || [], g === "state" ? seen : {}) : popular(list || []);
+    if (g === "walkin") data = data.filter((x: any) => WALKIN.test(`${x.title_en || ""} ${x.title || ""}`));
+    else if (g === "central" || g === "state") data = data.filter((x: any) => !WALKIN.test(`${x.title_en || ""} ${x.title || ""}`));
     if (urgentOnly) data = data.filter((x: any) => URGENT.test(x.title_en || x.title || ""));
     if (!data?.length) continue;
     const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", k).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);

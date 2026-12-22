@@ -319,7 +319,12 @@ const POSTS={en:"posts",hi:"पद",te:"పోస్టులు"};
 // One compact row for a job: title link, then organisation · place · posts · pay, and the days left
 // "Last date: 29 Dec 2026 · 7 days left", in the reader's language (job rows and the WhatsApp copy)
 const LEFT={en:n=>n===0?"last day today":n===1?"1 day left":`${n} days left`,hi:n=>n===0?"आज आखिरी दिन":`${n} दिन बाकी`,te:n=>n===0?"ఈరోజే చివరి రోజు":n===1?"1 రోజు మిగిలింది":`${n} రోజులు మిగిలాయి`};
-const lastDateLine=(job,lang)=>job.lastDate?`${L3(LASTDATE,lang)}: ${job.lastDate}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
+const WALKIN=/\bwalk[- ]?in\b/i;
+const isWalkin=j=>WALKIN.test(`${j.title||""} ${j.teluguTitle||""} ${j.hindiTitle||""}`);
+const WALKIN_L={en:"Walk-in",hi:"वॉक-इन",te:"వాక్-ఇన్"};
+// walk-in interviews: the date is the interview day, shown with the place
+const walkinLine=(job,lang)=>job.lastDate?`${L3(WALKIN_L,lang)}: ${job.lastDate}${job.state?` · ${job.state}`:""}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
+const lastDateLine=(job,lang)=>isWalkin(job)?walkinLine(job,lang):job.lastDate?`${L3(LASTDATE,lang)}: ${job.lastDate}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
 function JobRow({job,open}){
   const {lang}=useLang();
   const t=useT();
@@ -1373,6 +1378,7 @@ function HomePage({setPage,setSelectedJob}){
   const keys=[...keysRaw,...results.filter(isKey),...admits.filter(isKey)];
   const day=Date.now()-86400000, isNew=j=>j.createdAt&&Date.parse(j.createdAt)>day;
   const soon=jobs.filter(j=>j.daysLeft!=null&&j.daysLeft<=7).sort((a,b)=>a.daysLeft-b.daysLeft);
+  const walkins=jobs.filter(j=>isWalkin(j)&&(j.daysLeft==null||j.daysLeft>=0)).sort((a,b)=>(a.daysLeft??99)-(b.daysLeft??99));
   const hot=[...jobs.filter(j=>j.hot||(j.posts||0)>=100)].slice(0,8);
   const q=search.trim().toLowerCase();
   const match=j=>[j.title,j.org,j.orgCode,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q));
@@ -1413,6 +1419,7 @@ function HomePage({setPage,setSelectedJob}){
           <Box title={h.admit} color="#1d4ed8" href="/admit-cards" onAll={()=>setPage("admit")} allLabel={h.all}>{admits.slice(0,15).map(j=><NewsRow key={j.id} item={j} open={open} note={admNote(j)}/>)}</Box>
         </div>
         <div className="jghome" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:12,marginBottom:12}}>
+          {walkins.length>0&&<Box title={L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)} color="#be185d" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{walkins.slice(0,10).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>}
           <Box title={h.soon} color="#c2410c" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{soon.slice(0,10).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>
           {keys.length>0&&<Box title={h.keys} color="#7c3aed" href="/answer-keys" allLabel={h.all}>{keys.slice(0,10).map(j=><NewsRow key={j.id} item={j} open={open}/>)}</Box>}
           {admissions.length>0&&<Box title={h.admissions} color="#0f766e" href="/admissions" onAll={()=>setPage("admissions")} allLabel={h.all}>{admissions.slice(0,10).map(j=><NewsRow key={j.id} item={j} open={open} note={j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:null}/>)}</Box>}
