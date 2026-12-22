@@ -1,0 +1,31 @@
+# JobGuruWorld.com
+
+> Free government job alerts for all of India in English, Telugu and Hindi: new job notifications, results, hall tickets (admit cards), answer keys, admissions and walk-in interviews, each with its last date and the official link. Every post is written from the official notification.
+
+## Main pages
+- [Home](https://www.jobguruworld.com/): latest jobs, results, hall tickets and jobs closing soon
+- [Everything open now](https://www.jobguruworld.com/latest): one plain list of every open post
+- [Jobs by state](https://www.jobguruworld.com/jobs-by-state): every state and union territory, plus Central Government jobs
+- [Central Government jobs](https://www.jobguruworld.com/central-govt-jobs)
+- [Telangana Govt jobs](https://www.jobguruworld.com/telangana-govt-jobs)
+- [Andhra Pradesh Govt jobs](https://www.jobguruworld.com/andhra-pradesh-govt-jobs)
+- [Answer keys](https://www.jobguruworld.com/answer-keys)
+
+## By qualification
+- [10th pass jobs](https://www.jobguruworld.com/10th-pass-jobs)
+- [12th pass jobs](https://www.jobguruworld.com/12th-pass-jobs)
+- [Degree jobs](https://www.jobguruworld.com/degree-jobs)
+- [B.Tech jobs](https://www.jobguruworld.com/btech-jobs)
+
+## By sector
+- [Railway jobs](https://www.jobguruworld.com/railway-jobs)
+- [Bank jobs](https://www.jobguruworld.com/bank-jobs)
+- [Police jobs](https://www.jobguruworld.com/police-jobs)
+- [Teaching jobs](https://www.jobguruworld.com/teaching-jobs)
+
+## Job pages
+Each job has its own page at https://www.jobguruworld.com/job/ID-title (Telugu at /te/job/..., Hindi at /hi/job/...). The full list is in the [sitemap](https://www.jobguruworld.com/sitemap.xml).
+
+## About
+- [About us](https://www.jobguruworld.com/about)
+- [Contact](https://www.jobguruworld.com/contact)

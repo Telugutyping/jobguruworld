@@ -15,7 +15,7 @@ const C = {
   teal:"#0d9488", tealBg:"#f0fdfa",
   bg:"#f3f0eb", card:"#fff",
   border:"#e5e1da", text:"#1a1a1a",
-  muted:"#64748b", subtle:"#94a3b8",
+  muted:"#556072", subtle:"#64748b",
 };
 
 /* ═══════════════════════════════════════════════════════
@@ -1350,11 +1350,11 @@ const inState=(key,name,j)=>{
 };
 const topicName=(x,lang)=>lang==="te"?x[2]:lang==="hi"?x[3]:x[1];
 
-function Box({title,href,onAll,color,children,allLabel}){
+function Box({title,href,onAll,color,children,allLabel,minH}){
   return(
     <section style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden",display:"flex",flexDirection:"column"}}>
       <h2 style={{margin:0,background:color,color:"#fff",fontSize:16,fontWeight:800,padding:"9px 12px"}}>{title}</h2>
-      <ul style={{margin:0,padding:0,flex:1}}>{children}</ul>
+      <ul style={{margin:0,padding:0,flex:1,minHeight:minH||undefined}}>{children}</ul>
       {href&&<a href={href} onClick={onAll?inApp(onAll):undefined} style={{display:"block",textAlign:"center",padding:"9px",fontSize:13,fontWeight:800,color:color,borderTop:`1px solid ${C.border}`}}>{allLabel} →</a>}
     </section>
   );
@@ -1381,6 +1381,8 @@ function HomePage({setPage,setSelectedJob}){
   const soon=jobs.filter(j=>j.daysLeft!=null&&j.daysLeft<=7).sort((a,b)=>a.daysLeft-b.daysLeft);
   const walkins=jobs.filter(j=>isWalkin(j)&&(j.daysLeft==null||j.daysLeft>=0)).sort((a,b)=>(a.daysLeft??99)-(b.daysLeft??99));
   const hot=[...jobs.filter(j=>j.hot||(j.posts||0)>=100)].slice(0,8);
+  // While the first lists load, keep their space so the page does not jump when they arrive.
+  const loading=jobs.length===0&&rawRes===null;
   const q=search.trim().toLowerCase();
   const match=j=>[j.title,j.org,j.orgCode,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q));
   const found=q?[...jobs,...results,...admits,...admissions].filter(match):[];
@@ -1400,7 +1402,7 @@ function HomePage({setPage,setSelectedJob}){
         {count(admits.filter(isNew).length,h.newAdm,"/admit-cards","admit")}
         {count(soon.length,h.closing,"/jobs","jobs")}
       </div>
-      {hot.length>0&&!q&&<div className="jghot" style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
+      {(loading||hot.length>0)&&!q&&<div className="jghot" style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12,minHeight:loading?66:undefined}}>
         {hot.map((j,i)=>(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8],color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0}}>{shortText(titleIn(j,lang),55)}</a>))}
       </div>}
       {!q&&st==="walkin"?(
@@ -1425,9 +1427,9 @@ function HomePage({setPage,setSelectedJob}){
         </Box>
       ):(<>
         <div className="jghome" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:12,marginBottom:12}}>
-          <Box title={h.jobs} color="#b3122e" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{jobs.slice(0,15).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>
-          <Box title={h.results} color="#15803d" href="/results" onAll={()=>setPage("results")} allLabel={h.all}>{results.slice(0,15).map(j=><NewsRow key={j.id} item={j} open={open} note={resNote(j)}/>)}</Box>
-          <Box title={h.admit} color="#1d4ed8" href="/admit-cards" onAll={()=>setPage("admit")} allLabel={h.all}>{admits.slice(0,15).map(j=><NewsRow key={j.id} item={j} open={open} note={admNote(j)}/>)}</Box>
+          <Box title={h.jobs} color="#b3122e" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all} minH={loading?900:0}>{jobs.slice(0,15).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>
+          <Box title={h.results} color="#15803d" href="/results" onAll={()=>setPage("results")} allLabel={h.all} minH={loading?900:0}>{results.slice(0,15).map(j=><NewsRow key={j.id} item={j} open={open} note={resNote(j)}/>)}</Box>
+          <Box title={h.admit} color="#1d4ed8" href="/admit-cards" onAll={()=>setPage("admit")} allLabel={h.all} minH={loading?900:0}>{admits.slice(0,15).map(j=><NewsRow key={j.id} item={j} open={open} note={admNote(j)}/>)}</Box>
         </div>
         <div className="jghome" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:12,marginBottom:12}}>
           {walkins.length>0&&<Box title={L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)} color="#be185d" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{walkins.slice(0,10).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>}
@@ -2028,7 +2030,7 @@ function Site(){
 
           <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
             <LangSwitch/>
-            <button onClick={()=>{setLgMenu(o=>!o);setStMenu(false);}} aria-expanded={lgMenu} className="notranslate" style={{background:lgMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:11,whiteSpace:"nowrap",padding:"2px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{(MORE_LANGS.find(x=>x[0]===gtLang())||[])[1]||L3({en:"Language",hi:"भाषा",te:"భాష"},lang)} {lgMenu?"▴":"▾"}</button>
+            <button onClick={()=>{setLgMenu(o=>!o);setStMenu(false);}} aria-expanded={lgMenu} className="notranslate" style={{background:lgMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:11,whiteSpace:"nowrap",padding:"4px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{(MORE_LANGS.find(x=>x[0]===gtLang())||[])[1]||L3({en:"Language",hi:"भाषा",te:"భాష"},lang)} {lgMenu?"▴":"▾"}</button>
           </div>
 
           {PREVIEW&&<button onClick={()=>setPage("premium")} style={{background:C.gold,color:"#fff",border:"none",borderRadius:7,padding:"6px 12px",fontSize:11,fontWeight:900,cursor:"pointer",flexShrink:0,whiteSpace:"nowrap"}}>⭐ Premium ₹149</button>}
@@ -2036,14 +2038,14 @@ function Site(){
 
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
-          <button onClick={()=>{setStMenu(o=>!o);setLgMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
+          <button onClick={()=>{setStMenu(o=>!o);setLgMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
           {[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
-            <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
+            <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
-          <a href="/about" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("about")}</a>
-          <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("contact")}</a>
-          <button onClick={()=>chooseState("walkin")} style={{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>
-          <button onClick={()=>chooseState("private")} style={{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</button>
+          <a href="/about" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px"}}>{t("about")}</a>
+          <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px"}}>{t("contact")}</a>
+          <button onClick={()=>chooseState("walkin")} style={{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>
+          <button onClick={()=>chooseState("private")} style={{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</button>
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
         </div>
         {lgMenu&&<div aria-label="Languages" className="notranslate" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
@@ -2060,9 +2062,9 @@ function Site(){
       </nav>
 
       {/* PAGE CONTENT */}
-      <div key={page} style={{animation:"fadeIn 0.2s ease"}}>
+      <main key={page} style={{animation:"fadeIn 0.2s ease",minHeight:"100vh"}}>
         {(canSee(page)&&PAGES[page])||PAGES["home"]}
-      </div>
+      </main>
 
       {/* FOOTER */}
       <footer style={{background:C.navy,borderTop:`3px solid ${C.gold}`,padding:"28px 20px",marginTop:20}}>
@@ -2088,12 +2090,12 @@ function Site(){
             </div>}
           </div>
           <div style={{borderTop:"1px solid rgba(255,255,255,0.08)",paddingTop:12,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}>
-            <div style={{fontSize:10,color:"#475569"}}>© {new Date().getFullYear()} JobGuruWorld.com</div>
+            <div style={{fontSize:11,color:"#94a3b8"}}>© {new Date().getFullYear()} JobGuruWorld.com</div>
             <a href="/latest" style={{fontSize:12,color:"#cbd5e1"}}>Latest jobs list / తాజా ప్రకటనలు</a>
             <TelegramLink/>
           </div>
           <div style={{display:"flex",flexWrap:"wrap",gap:"6px 16px",marginTop:10}}>
-            {[["/about","About"],["/contact","Contact"],["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"]].map(([h,l])=><a key={h} href={h} style={{fontSize:12,color:"#cbd5e1"}}>{l}</a>)}
+            {[["/about","About"],["/contact","Contact"],["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"]].map(([h,l])=><a key={h} href={h} style={{fontSize:12,color:"#cbd5e1",display:"inline-block",padding:"5px 2px"}}>{l}</a>)}
           </div>
         </div>
       </footer>
