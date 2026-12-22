@@ -1288,10 +1288,9 @@ function HomePage({setPage,setSelectedJob}){
   const h=H[lang]||H.en;
   const [search,setSearch]=useState("");
   // State strip: "Jobs by state" opens a row of every state on this page; a tap shows that state's posts right here
-  const [stOpen,setStOpen]=useState(()=>{let v=false;try{v=!!window.__jgwStates||new URLSearchParams(window.location.search).has("states");window.__jgwStates=false;}catch(e){}return v;});
-  const [st,setSt]=useState(null);
-  useEffect(()=>{const f=()=>{setStOpen(true);setSt(null);};window.addEventListener("jgw-states",f);return()=>window.removeEventListener("jgw-states",f);},[]);
-  const pickState=x=>{setStOpen(true);setSt(x);setSearch("");try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}};
+  const [st,setSt]=useState(()=>{const x=window.__jgwState||null;window.__jgwState=null;return x;});
+  useEffect(()=>{const f=e=>{setSt(e.detail);setSearch("");window.__jgwState=null;};window.addEventListener("jgw-state",f);return()=>window.removeEventListener("jgw-state",f);},[]);
+  const pickState=x=>{setSt(x);setSearch("");try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}};
   const jobs=useLiveJobs();
   const rawRes=useLiveCategory("result",false);
   const admits=useLiveAdmitCards()||[];
@@ -1322,12 +1321,6 @@ function HomePage({setPage,setSelectedJob}){
         {count(results.filter(isNew).length,h.newRes,"/results","results")}
         {count(admits.filter(isNew).length,h.newAdm,"/admit-cards","admit")}
         {count(soon.length,h.closing,"/jobs","jobs")}
-      </div>
-      <div style={{marginBottom:10}}>
-        <button onClick={()=>{setStOpen(o=>!o);if(stOpen)setSt(null);}} aria-expanded={stOpen} style={{background:stOpen?C.navy:"#fff",color:stOpen?"#fff":C.navy,border:`2px solid ${C.navy}`,borderRadius:8,padding:"6px 12px",fontSize:14,fontWeight:800,cursor:"pointer"}}>{h.byState} {stOpen?"▴":"▾"}</button>
-        {stOpen&&<div className="jghot" style={{display:"flex",flexWrap:"wrap",gap:6,marginTop:8}}>
-          {TOPICS.state.map(x=>(<a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>pickState(x))} aria-current={st&&st[0]===x[0]?"true":undefined} style={{border:`1px solid ${st&&st[0]===x[0]?C.navy:C.border}`,background:st&&st[0]===x[0]?C.navy:"#f8fafc",color:st&&st[0]===x[0]?"#fff":C.blue,fontWeight:700,fontSize:13,padding:"5px 10px",borderRadius:16,whiteSpace:"nowrap",flexShrink:0}}>{topicName(x,lang)}</a>))}
-        </div>}
       </div>
       {hot.length>0&&!q&&<div className="jghot" style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
         {hot.map((j,i)=>(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8],color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0}}>{shortText(titleIn(j,lang),55)}</a>))}
@@ -1849,6 +1842,9 @@ function Site(){
   const t=useT();
   const {lang}=useLang();
   const [page,setPage]=useState(pageFromPath);
+  // "State" button in the second menu row: a list of every state opens just below it; a tap shows that state's posts on the front page
+  const [stMenu,setStMenu]=useState(()=>{try{return new URLSearchParams(window.location.search).has("states");}catch(e){return false;}});
+  const chooseState=x=>{window.__jgwState=x;setStMenu(false);setPage("home");window.dispatchEvent(new CustomEvent("jgw-state",{detail:x}));try{window.scrollTo(0,0);}catch(e){}};
   useEffect(()=>{const back=()=>setPage(pageFromPath());window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
   const [selectedJob,setSelectedJob]=useState(JOBS[0]);
   const [mobileMenu,setMobileMenu]=useState(false);
@@ -1944,7 +1940,7 @@ function Site(){
 
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
-          <a href="/?states=1" onClick={inApp(()=>{window.__jgwStates=true;setPage("home");window.dispatchEvent(new Event("jgw-states"));try{window.scrollTo(0,0);}catch(e){}})} style={{color:"#fff",fontWeight:700,fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{L3({en:"Jobs by State",hi:"राज्य के अनुसार नौकरियाँ",te:"రాష్ట్రాల వారీగా ఉద్యోగాలు"},lang)}</a>
+          <button onClick={()=>setStMenu(o=>!o)} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
           {[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
             <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
@@ -1952,6 +1948,9 @@ function Site(){
           <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("contact")}</a>
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
         </div>
+        {stMenu&&<div role="listbox" aria-label="States" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"60vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)"}}>
+          {TOPICS.state.map(x=>(<a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>chooseState(x))} style={{display:"block",padding:"11px 16px",borderBottom:`1px solid ${C.border}`,color:C.navy,fontSize:15,fontWeight:700}}>{topicName(x,lang)}</a>))}
+        </div>}
       </nav>
 
       {/* PAGE CONTENT */}
