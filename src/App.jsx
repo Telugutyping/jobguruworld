@@ -130,7 +130,7 @@ const T = {
     posts:"posts", post:"post", seeNotice:"Posts: see notice", qualNotice:"Qualification: see notice", lastDay:"Last day today", noDate:"Last date: see notice", daysLeft:n=>`${n}d left`,
     "Very Hard":"Very Hard", Hard:"Hard", Medium:"Medium", Easy:"Easy",
     back:"← All jobs", shareWa:"Share on WhatsApp", shareTg:"Share on Telegram",
-    copy:"Copy", copied:"✓ Copied",
+    copy:"Copy full", waCopy:"WhatsApp copy", copied:"✓ Copied",
     quickLinks:"Quick Links", learn:"Learn", aboutCol:"About", allJobs:"All Jobs",
     langLabel:"Language",
   },
@@ -149,7 +149,7 @@ const T = {
     posts:"पद", post:"पद", seeNotice:"पद: अधिसूचना देखें", qualNotice:"योग्यता: अधिसूचना देखें", lastDay:"आज अंतिम दिन", noDate:"अंतिम तिथि: अधिसूचना देखें", daysLeft:n=>`${n} दिन शेष`,
     "Very Hard":"बहुत कठिन", Hard:"कठिन", Medium:"मध्यम", Easy:"आसान",
     back:"← सभी नौकरियां", shareWa:"WhatsApp पर शेयर करें", shareTg:"Telegram पर शेयर करें",
-    copy:"कॉपी", copied:"✓ कॉपी हो गया",
+    copy:"पूरा कॉपी", waCopy:"WhatsApp कॉपी", copied:"✓ कॉपी हो गया",
     quickLinks:"त्वरित लिंक", learn:"पढ़ाई", aboutCol:"जानकारी", allJobs:"सभी नौकरियां",
     langLabel:"भाषा",
     All:"सभी", "Central Govt":"केंद्र सरकार", "State PSC":"राज्य PSC", Banking:"बैंकिंग", Railway:"रेलवे",
@@ -171,7 +171,7 @@ const T = {
     posts:"పోస్టులు", post:"పోస్టు", seeNotice:"పోస్టులు: నోటిఫికేషన్ చూడండి", qualNotice:"అర్హత: నోటిఫికేషన్ చూడండి", lastDay:"ఈరోజే చివరి రోజు", noDate:"చివరి తేదీ: నోటిఫికేషన్ చూడండి", daysLeft:n=>`ఇంకా ${n} రోజులు`,
     "Very Hard":"చాలా కష్టం", Hard:"కష్టం", Medium:"మధ్యస్థం", Easy:"సులభం",
     back:"← అన్ని ఉద్యోగాలు", shareWa:"WhatsAppలో షేర్ చేయండి", shareTg:"Telegramలో షేర్",
-    copy:"కాపీ", copied:"✓ కాపీ అయింది",
+    copy:"పూర్తి కాపీ", waCopy:"WhatsApp కాపీ", copied:"✓ కాపీ అయింది",
     quickLinks:"క్విక్ లింకులు", learn:"నేర్చుకోండి", aboutCol:"మా గురించి", allJobs:"అన్ని ఉద్యోగాలు",
     langLabel:"భాష",
     All:"అన్నీ", "Central Govt":"కేంద్ర ప్రభుత్వం", "State PSC":"రాష్ట్ర PSC", Banking:"బ్యాంకింగ్", Railway:"రైల్వే",
@@ -717,6 +717,49 @@ const fullCopyText = (job, iframeDoc, lang="te") => {
   return `${parts.join("\n\n")}\n\n${end}`;
 };
 
+// Short copy for WhatsApp and Telegram groups: only the key facts this post has (its length follows the post),
+// then a line that sends readers to the full article on our site. Facts come from the article's own key-facts box,
+// in the language on screen; the article itself is not changed.
+const SHORT_L={
+  en:{vac:"Vacancies",qual:"Qualification",pay:"Pay",last:"Last date",read:"Eligibility, how to apply and the official link are on our website. Read the full details here 👇",more:"New govt jobs every day"},
+  te:{vac:"ఖాళీలు",qual:"అర్హత",pay:"జీతం",last:"చివరి తేదీ",read:"అర్హతలు, దరఖాస్తు విధానం, అధికారిక లింక్ మా వెబ్‌సైట్‌లో ఉన్నాయి. పూర్తి వివరాలు ఇక్కడ చదవండి 👇",more:"రోజూ కొత్త ప్రభుత్వ ఉద్యోగాలు"},
+  hi:{vac:"पद",qual:"योग्यता",pay:"वेतन",last:"अंतिम तिथि",read:"पात्रता, आवेदन का तरीका और आधिकारिक लिंक हमारी वेबसाइट पर हैं। पूरी जानकारी यहाँ पढ़ें 👇",more:"रोज़ नई सरकारी नौकरियाँ"},
+};
+const shortCopyText=(job,iframeDoc,lang="en")=>{
+  const L=SHORT_L[lang]||SHORT_L.en, tx=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+  let title="",org="",deadline="",facts=[];
+  try{
+    const doc=iframeDoc&&iframeDoc.querySelector("article")?iframeDoc:(job.articleHtml?new DOMParser().parseFromString(job.articleHtml,"text/html"):null);
+    if(doc){
+      const pages=[...doc.querySelectorAll("article")], art=doc.querySelector(`article[lang="${lang}"]`)||pages.find(x=>!x.hidden)||pages[0]||doc.body;
+      title=tx(art.querySelector("h1"));
+      org=tx(art.querySelector(".org strong"));
+      art.querySelectorAll(".slip > div").forEach(d=>{const k=tx(d.querySelector("small")),v=tx(d.querySelector("span"));if(k&&v)facts.push([k,shortText(v,70)]);});
+      deadline=tx(art.querySelector(".deadline span"));
+    }
+  }catch(e){}
+  if(!title) title=titleIn(job,lang);
+  if(!facts.length){
+    if(job.posts) facts.push([L.vac,String(job.posts)]);
+    if(job.qual) facts.push([L.qual,shortText(job.qual,70)]);
+    if(job.salary&&job.salary!=="As per notification") facts.push([L.pay,payShort(job.salary,lang,60)]);
+  }
+  const isGuide=job.category==="guide";
+  const lines=[
+    `📢 *${title}*`,
+    org&&!title.includes(org)?`🏛️ ${org}`:null,
+    "",
+    ...facts.map(([k,v])=>`🔹 ${k}: *${v}*`),
+    isGuide?null:deadline?`⏰ *${deadline}*`:job.lastDate?`⏰ ${L.last}: *${job.lastDate}*`:null,
+    "",
+    `👉 ${L.read}`,
+    jobLink(job),
+    "",
+    `🌐 ${L.more}: https://www.jobguruworld.com/`,
+  ].filter(x=>x!==null);
+  return lines.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+};
+
 // Copy the full share message exactly as formatted (with a fallback for older phones)
 const copyText = async text => {
   try{ if(navigator.clipboard&&window.isSecureContext){ await navigator.clipboard.writeText(text); return true; } }catch(e){}
@@ -731,7 +774,7 @@ const copyText = async text => {
 function ArticleView({job,onBack,onOpen}){
   const ref=useRef(null);
   const [h,setH]=useState(1200);
-  const [copied,setCopied]=useState(false);
+  const [copied,setCopied]=useState("");
   const {lang}=useLang();
   const t=useT();
   // Keep the article's own language buttons in step with the site switch
@@ -745,7 +788,9 @@ function ArticleView({job,onBack,onOpen}){
         <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareWa")}</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"Download PDF",hi:"PDF डाउनलोड",te:"PDF డౌన్‌లోడ్"}[lang]||"Download PDF"}</a>}
-        <button onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(fullCopyText(job,d,lang)).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),2500);}});}} style={{background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied?t("copied"):t("copy")}</button>
+        {[["short",shortCopyText,t("waCopy")],["full",fullCopyText,t("copy")]].map(([k,make,label])=>(
+          <button key={k} onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(make(job,d,lang)).then(ok=>{if(ok){setCopied(k);setTimeout(()=>setCopied(""),2500);}});}} style={{background:copied===k?"#1f9e54":"#fff",color:copied===k?"#fff":C.navy,border:`2px solid ${copied===k?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied===k?t("copied"):label}</button>
+        ))}
       </div>
       {job.category!=="guide"&&isExpired(job.lastDate)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
       <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
