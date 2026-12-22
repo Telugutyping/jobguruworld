@@ -191,14 +191,34 @@ const jobTitles = (job,lang) => {
   return {main, sub: main!==job.title?job.title:null};
 };
 
+// More languages: the site is written in English, Hindi and Telugu. Every other Indian language is a free
+// machine translation by Google Translate in the reader's own browser (no AI cost); it can have mistakes.
+const MORE_LANGS=[["as","অসমীয়া","Assamese"],["bn","বাংলা","Bengali"],["doi","डोगरी","Dogri"],["gu","ગુજરાતી","Gujarati"],["kn","ಕನ್ನಡ","Kannada"],["gom","कोंकणी","Konkani"],["mai","मैथिली","Maithili"],["ml","മലയാളം","Malayalam"],["mni-Mtei","ꯃꯤꯇꯩꯂꯣꯟ","Manipuri"],["mr","मराठी","Marathi"],["ne","नेपाली","Nepali"],["or","ଓଡ଼ିଆ","Odia"],["pa","ਪੰਜਾਬੀ","Punjabi"],["sa","संस्कृतम्","Sanskrit"],["sd","سنڌي","Sindhi"],["ta","தமிழ்","Tamil"],["ur","اردو","Urdu"]];
+const gtLang=()=>{try{const m=document.cookie.match(/(?:^|;\s*)googtrans=\/[^/]*\/([^;]+)/);return m&&m[1]!=="en"?decodeURIComponent(m[1]):"";}catch(e){return "";}};
+const setGt=code=>{
+  const host=window.location.hostname, base=host.replace(/^www\./,"");
+  const put=v=>{document.cookie=`googtrans=${v};path=/${v?"":";expires=Thu, 01 Jan 1970 00:00:00 GMT"}`;if(base.includes("."))document.cookie=`googtrans=${v};path=/;domain=.${base}${v?"":";expires=Thu, 01 Jan 1970 00:00:00 GMT"}`;};
+  put(code?`/en/${code}`:"");
+};
+const GT_SCRIPT=`<div id="google_translate_element" style="display:none"></div><script>function jgwGt(){new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'google_translate_element');}</script><script src="https://translate.google.com/translate_a/element.js?cb=jgwGt"></script><style>.goog-te-banner-frame,.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}body{top:0!important}.goog-text-highlight{background:none!important;box-shadow:none!important}</style>`;
+// loads Google's translator once, only when a language other than English, Hindi or Telugu was chosen
+function useGoogleTranslate(){
+  useEffect(()=>{
+    if(!gtLang()||document.getElementById("jgw-gt")) return;
+    const box=document.createElement("div");box.id="google_translate_element";box.style.display="none";document.body.appendChild(box);
+    window.jgwGt=()=>{try{new window.google.translate.TranslateElement({pageLanguage:"en",autoDisplay:false},"google_translate_element");}catch(e){}};
+    const st=document.createElement("style");st.textContent=".goog-te-banner-frame,.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}body{top:0!important}.goog-text-highlight{background:none!important;box-shadow:none!important}";document.head.appendChild(st);
+    const s=document.createElement("script");s.id="jgw-gt";s.src="https://translate.google.com/translate_a/element.js?cb=jgwGt";s.async=true;document.body.appendChild(s);
+  },[]);
+}
 function LangSwitch(){
   const {lang,setLang}=useLang();
   const t=useT();
   return(
     <div role="group" aria-label={t("langLabel")} style={{display:"flex",flexShrink:0,border:`1px solid ${C.gold}`,borderRadius:7,overflow:"hidden"}}>
       {SITE_LANGS.map(l=>(
-        <button key={l.code} type="button" aria-pressed={lang===l.code} onClick={()=>setLang(l.code)}
-          style={{background:lang===l.code?C.gold:"transparent",color:lang===l.code?"#fff":"#fde68a",border:"none",borderLeft:l.code!=="en"?`1px solid ${C.gold}`:"none",padding:"6px 10px",fontSize:12,fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"}}>
+        <button key={l.code} type="button" aria-pressed={!gtLang()&&lang===l.code} onClick={()=>{if(gtLang()){setGt("");setLang(l.code);window.location.reload();return;}setLang(l.code);}}
+          style={{background:!gtLang()&&lang===l.code?C.gold:"transparent",color:!gtLang()&&lang===l.code?"#fff":"#fde68a",border:"none",borderLeft:l.code!=="en"?`1px solid ${C.gold}`:"none",padding:"6px 10px",fontSize:12,fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"}}>
           {l.label}
         </button>
       ))}
@@ -793,7 +813,7 @@ function ArticleView({job,onBack,onOpen}){
         ))}
       </div>
       {job.category!=="guide"&&isExpired(job.lastDate)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
-      <iframe ref={ref} title={job.title} srcDoc={job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
+      <iframe ref={ref} title={job.title} srcDoc={gtLang()&&job.articleHtml?job.articleHtml.replace(/<\/body>/i,GT_SCRIPT+"</body>"):job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
       {job.category!=="guide"&&<RelatedJobs job={job} onOpen={onOpen}/>}
     </div>
   );
@@ -1887,8 +1907,12 @@ const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");cons
 
 function Site(){
   const t=useT();
-  const {lang}=useLang();
+  const {lang,setLang}=useLang();
   const [page,setPage]=useState(pageFromPath);
+  // "Language" button: English, Hindi and Telugu are ours; any other Indian language reloads the page in Google's free translation
+  const [lgMenu,setLgMenu]=useState(false);
+  useGoogleTranslate();
+  const chooseLang=code=>{setLgMenu(false);if(["en","hi","te"].includes(code)){setGt("");setLang(code);}else{setGt(code);setLang("en");}window.location.reload();};
   // "State" button in the second menu row: a list of every state opens just below it; a tap shows that state's posts on the front page
   const [stMenu,setStMenu]=useState(()=>{try{return new URLSearchParams(window.location.search).has("states");}catch(e){return false;}});
   const chooseState=x=>{window.__jgwState=x;setStMenu(false);setPage("home");window.dispatchEvent(new CustomEvent("jgw-state",{detail:x}));try{window.scrollTo(0,0);}catch(e){}};
@@ -1987,7 +2011,8 @@ function Site(){
 
         {/* SECONDARY NAV ROW */}
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
-          <button onClick={()=>setStMenu(o=>!o)} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
+          <button onClick={()=>{setStMenu(o=>!o);setLgMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
+          <button onClick={()=>{setLgMenu(o=>!o);setStMenu(false);}} aria-expanded={lgMenu} className="notranslate" style={{background:lgMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"3px 9px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{(MORE_LANGS.find(x=>x[0]===gtLang())||[])[1]||L3({en:"Language",hi:"भाषा",te:"భాష"},lang)} {lgMenu?"▴":"▾"}</button>
           {[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
             <a key={x[0]} href={"/"+x[0]} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
@@ -1995,7 +2020,13 @@ function Site(){
           <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("contact")}</a>
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
         </div>
-        {stMenu&&<div aria-label="States" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
+        {lgMenu&&<div aria-label="Languages" className="notranslate" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(130px,1fr))",gap:6}}>
+            {[["en","English","English"],["hi","हिन्दी","Hindi"],["te","తెలుగు","Telugu"],...MORE_LANGS].map(x=>{const on=(gtLang()||lang)===x[0];return(<button key={x[0]} onClick={()=>chooseLang(x[0])} style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:44,padding:"5px 6px",background:on?C.navy:"#eef2f8",color:on?"#fff":C.navy,border:"none",borderRadius:7,cursor:"pointer",lineHeight:1.2}}><span style={{fontSize:14,fontWeight:800}}>{x[1]}</span><span style={{fontSize:11,opacity:0.8}}>{x[2]}</span></button>);})}
+          </div>
+          <p style={{margin:"8px 2px 0",fontSize:12,color:C.muted,lineHeight:1.45}}>{L3({en:"English, Hindi and Telugu are written by us. Other languages are a free Google translation and may have mistakes.",hi:"अंग्रेज़ी, हिंदी और तेलुगु हमारी लिखी हैं। बाकी भाषाएँ Google का मुफ़्त अनुवाद हैं, इनमें गलतियाँ हो सकती हैं।",te:"ఇంగ్లీష్, హిందీ, తెలుగు మేమే రాస్తాము. మిగతా భాషలు Google ఉచిత అనువాదం, తప్పులు ఉండవచ్చు."},lang)}</p>
+        </div>}
+  {stMenu&&<div aria-label="States" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:6}}>
             {TOPICS.state.map(x=>(<a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>chooseState(x))} style={{display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",minHeight:38,padding:"6px 6px",background:"#eef2f8",borderRadius:7,color:C.navy,fontSize:13.5,fontWeight:700,lineHeight:1.25}}>{topicName(x,lang)}</a>))}
           </div>
