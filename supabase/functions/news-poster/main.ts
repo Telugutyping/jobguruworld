@@ -345,10 +345,8 @@ async function facts(it: any) {
   if (bad) return { status: "skipped", notes: bad };
   // a state body of another state that was sorted as Telangana or Andhra Pradesh
   const st = String(f.state || "").toLowerCase(), own = /telangana|andhra|all india|^$/.test(st);
-  if (!own && ["telangana", "andhra"].includes(it.region)) {
-    const sc = score("other-state", it.vacancies, it.last_date); if (sc < 45) return { status: "skipped", notes: "another state: " + f.state, region: "other-state", score: sc };
-    it.region = "other-state";
-  }
+  // (owner, 22 Dec 2026: every state is covered, so the region is only corrected; nothing is skipped for being from another state)
+  if (!own && ["telangana", "andhra"].includes(it.region)) it.region = "other-state";
   if (!last && it.last_date && it.kind === "job") f.last_date = it.last_date;
   // an address must be printed on the page or in the notice; an address Gemini made up is dropped
   const src = sourceText(it).toLowerCase(), bare = (u: string) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
