@@ -1948,8 +1948,10 @@ function Site(){
           <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"3px 6px"}}>{t("contact")}</a>
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
         </div>
-        {stMenu&&<div role="listbox" aria-label="States" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"60vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)"}}>
-          {TOPICS.state.map(x=>(<a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>chooseState(x))} style={{display:"block",padding:"11px 16px",borderBottom:`1px solid ${C.border}`,color:C.navy,fontSize:15,fontWeight:700}}>{topicName(x,lang)}</a>))}
+        {stMenu&&<div aria-label="States" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:6}}>
+            {TOPICS.state.map(x=>(<a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>chooseState(x))} style={{display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",minHeight:38,padding:"6px 6px",background:"#eef2f8",borderRadius:7,color:C.navy,fontSize:13.5,fontWeight:700,lineHeight:1.25}}>{topicName(x,lang)}</a>))}
+          </div>
         </div>}
       </nav>
 
