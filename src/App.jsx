@@ -340,6 +340,7 @@ function JobRow({job,open}){
       </div>
       <div style={{flexShrink:0,textAlign:"right"}}>
         <div style={{background:job.daysLeft==null?"#f1f5f9":urgBg(job.daysLeft),color:job.daysLeft==null?"#475569":urgColor(job.daysLeft),fontSize:11,fontWeight:800,padding:"3px 8px",borderRadius:5,whiteSpace:"nowrap"}}>{daysText(job,t,lang)}</div>
+        {job.lastDate&&job.daysLeft!=null&&<div style={{fontSize:11,fontWeight:800,color:"#b3122e",marginTop:3,whiteSpace:"nowrap"}}>{job.lastDate}</div>}
       </div>
     </li>
   );
