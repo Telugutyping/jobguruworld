@@ -411,7 +411,7 @@ const sectionsOf = (kind: string, part: number, parts: number) => { const a = SE
 // owner, 20 Dec 2026: hall tickets and results are short and sweet, with the direct link; only jobs, admissions and scholarships get the full detail
 const SHORT_KINDS = ["admit", "result"];
 // owner, 22 Dec 2026: titles match what people type into Google (research: name + year first, then posts or "Out" and "Direct Link", about 60 letters)
-const TITLE_RULE = (kind: string) => "- TITLE: the words people type into Google come first: the short well-known name of the organisation or exam (UP Police, IBPS Clerk, SSC CGL; not the long official name), the post, then " +
+const TITLE_RULE = (kind: string, lang = "en") => lang !== "en" ? `- TITLE and h1: written in ${lang === "te" ? "Telugu" : "Hindi"} script, only abbreviations (SSC, IBPS, BSF) in English letters. The well-known short name of the organisation or exam first, then the post, the kind of news (${lang === "te" ? "ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్" : "भर्ती, रिजल्ट, एडमिट कार्ड"}), the year, and the number of posts for a job. Short, no name twice, no notice number.` : "- TITLE: the words people type into Google come first: the short well-known name of the organisation or exam (UP Police, IBPS Clerk, SSC CGL; not the long official name), the post, then " +
   ({ job: "'Recruitment' and the year, then the number of posts. Add 'Apply by 31 Dec' (the real last date) only if it still fits.", result: "'Result' (or the exact kind of list) and the year, then 'Out: Direct Link' only when the facts give a link for it.", admit: "'Admit Card' (or the exact kind of schedule) and the year, then 'Out: Direct Link' only when the facts give a link for it.", admission: "'Admission' and the year, then the course or seats." } as any)[kind === "scholarship" ? "admission" : kind] +
   " At most 60 letters in English. With many posts name the main one and 'Other Posts'. No notice number, no words such as Released for, no name twice, nothing that the facts do not say. The h1 has the same search words, and may be a little longer.";
 const writePrompt = (it: any, lang: string, part: number, parts: number) => SHORT_KINDS.includes(it.kind) ? [
@@ -420,7 +420,7 @@ const writePrompt = (it: any, lang: string, part: number, parts: number) => SHOR
   "- Introduction: exactly 2 short paragraphs, 2 or 3 sentences each: who released what, for which exam or posts and how many vacancies; how to download or check it (which login details), and the next stage if it is named.",
   "- Then only the 2 small sections listed below. Nothing else: no exam rules, no what to carry, no details printed on the hall ticket, no exam pattern, no marks, no syllabus, no selection process, no key points.",
   "- No praise, no advice, no warnings, no sentence that gives no fact. If a fact is missing, leave it out; never write that it is not mentioned. Never add a fact from your own knowledge.",
-  "- Your own sentences: do not copy sentences of the source text. No website names except official ones.", TITLE_RULE(it.kind),
+  "- Your own sentences: do not copy sentences of the source text. No website names except official ones.", TITLE_RULE(it.kind, lang),
   lang === "en" ? "" : `- Everything a reader reads must be in ${lang === "te" ? "Telugu" : "Hindi"} script. English letters only for abbreviations (IBPS, CBT, OMR), web addresses, and button names on the official website.`,
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
   "HTML inside sections: p, ol, li, table, tr, th, td, span only. <span class=\"b\">bold</span> for important words, <span class=\"hl\">for dates</span>. <ol class=\"steps\"> for steps. No links.",
@@ -435,7 +435,7 @@ const writePrompt = (it: any, lang: string, part: number, parts: number) => SHOR
   "- No unwanted words: no praise, no advice, no general statements such as 'this is a great opportunity', 'candidates are advised', 'read carefully', 'interested candidates should note', 'the process is designed to'. No sentence that gives no fact.",
   "- Introduction: 2 or 3 short paragraphs: who released what, for how many and which posts or which exam, what kind of appointment, who in general can apply, how selection is done.",
   "- If a fact is missing, leave the point and its section out. Never write that something is not mentioned, not specified or free. Never add a fact from your own knowledge.",
-  "- Your own sentences: do not copy sentences of the source text. No warnings about money or cheats. No website names except official ones.", part ? "" : TITLE_RULE(it.kind),
+  "- Your own sentences: do not copy sentences of the source text. No warnings about money or cheats. No website names except official ones.", part ? "" : TITLE_RULE(it.kind, lang),
   lang === "en" ? "" : `- Everything a reader reads (introduction, steps, headings, labels, buttons, tables, post names) must be in ${lang === "te" ? "Telugu" : "Hindi"} script. English letters only for abbreviations (PGCRT, B.Ed, TET, OMR), web addresses, and button names on the official website. Translate the steps, and words such as Forenoon, Afternoon, Session, years, or.`,
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
   "HTML inside sections: p, ul, ol, li, table, tr, th, td, span only. <span class=\"lbl\">Label:</span> for a red label at the start of a paragraph, <span class=\"b\">bold</span> for important words, <span class=\"hl\">for dates and amounts</span>. <ol class=\"steps\"> for steps, <ul class=\"check\"> for qualifications and documents, <ul class=\"pts\"> for other lists. No links.",
@@ -999,10 +999,14 @@ async function titleOne() {
   if (!u) return "";
   const { data: f } = await db.from("news_finder_items").select("title,organisation,detail->facts").eq("posted_id", u.id).limit(1);
   const it = f?.[0], facts = it?.facts || {}, known = [u.organization, u.vacancies, u.last_date, it?.title, it?.organisation, facts.org_short, facts.org_full, (facts.posts || []).join(", ")].filter(Boolean).join(" | ");
-  const a = await gemini([{ text: ["Write a better English page title for this live post, so that students find it on Google. The present title is too long and is cut off.", TITLE_RULE(u.category),
-    "Keep the exact kind of news: a shortlist stays a shortlist, a schedule stays a schedule, provisional stays provisional. Use only words and figures from below.",
-    'Return JSON {"title":""}.', "PRESENT TITLE: " + u.title_en, "KNOWN: " + known, "HOW OTHERS NAME IT: " + (it?.title || "-"), "DIRECT LINK: " + (u.apply_url ? "yes" : "no")].join("\n") }], 2000);
-  const neu = strip(a?.title), why = titleOk(neu, u.title_en, known, u.category, !!u.apply_url, String(it?.title || ""));
+  let neu = "", why = "";
+  for (let n = 0; n < 2; n++) { // a refused title gets one more try, with the reason
+    const a = await gemini([{ text: ["Write a better English page title for this live post, so that students find it on Google. The present title is too long and is cut off.", TITLE_RULE(u.category),
+      "Keep the exact kind of news and its stage: a shortlist stays a shortlist, a schedule stays a schedule, provisional, phase and stage stay. Keep the same year. Keep the organisation's name as in the present title, no new abbreviation. Use only words and figures from below.",
+      'Return JSON {"title":""}.', "PRESENT TITLE: " + u.title_en, "KNOWN: " + known, "HOW OTHERS NAME IT: " + (it?.title || "-"), "DIRECT LINK: " + (u.apply_url ? "yes" : "no"),
+      why ? `YOUR LAST TITLE "${neu}" WAS REFUSED: ${why}` : ""].join("\n") }], 2000);
+    neu = strip(a?.title); why = titleOk(neu, u.title_en, known, u.category, !!u.apply_url, String(it?.title || "")); if (!why) break;
+  }
   if (!why) { const { error } = await db.from("updates").update({ title_en: neu }).eq("id", u.id).eq("title_en", u.title_en); if (error) throw new Error(error.message); }
   // the old title is kept here, so that every change can be taken back
   log.unshift({ id: u.id, at: new Date().toISOString(), old: u.title_en, new: neu, ...(why ? { refused: why } : {}) }); await save("np_titles", JSON.stringify(log.slice(0, 400)));
