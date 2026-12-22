@@ -770,10 +770,23 @@ async function post(it: any, live: boolean) {
       ...(single ? { job_schema: { title: f.posts[0], locality: f.town, region: f.state, last_time: f.last_time || "", ...(Number(f.monthly_pay) > 0 ? { monthly_pay: Number(f.monthly_pay) } : {}) } } : {}) } };
   if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
   sameYears(row);
+  // owner, 22 Dec 2026: "first recheck, and only after it is confirmed right, post": the finished page is compared once more with its source;
+  // mistakes are put right, a page with a mistake that can't be put right is written again once, and then it is held, never posted
+  if (live) {
+    const c = await compare(cleanWords(row.details_json.article_html), it);
+    if (c.left.length) {
+      const what = c.left.map((p: any) => `${p.lang}: ${p.wrong} / ${p.right}`).join(" | ").slice(0, 500);
+      if (it.detail.finals) return { status: "held", notes: "last check before posting: " + what };
+      const art = { ...it.detail.art };
+      for (const l of [...new Set(c.left.map((p: any) => p.lang))] as string[]) if (art[l]) art[l] = await writeOne(it, l, "\nMISTAKES IN THE LAST VERSION, DO NOT REPEAT THEM: " + JSON.stringify(c.left.filter((p: any) => p.lang === l)));
+      return { status: "written", notes: "written again: " + what, detail: { ...it.detail, art, finals: 1, fixes: 1 } };
+    }
+    row.details_json.article_html = c.out; it.detail.before = { at: new Date().toISOString(), fixed: c.done, missing: c.missing };
+  }
   const { data, error } = await db.from("updates").insert(row).select("id").single(); if (error) throw new Error("post: " + error.message);
   if (live) await indexNow(data.id, row.title_en);
-  if (it.notes === "priority") await db.from("priority_topics").update({ status: live ? "posted" : "preview", posted_id: data.id }).eq("item_id", it.id);
-  return { status: live ? "posted" : "preview", posted_id: data.id, posted_on: today(), notes: null };
+  if (it.notes === "priority" || it.site === "priority") await db.from("priority_topics").update({ status: live ? "posted" : "preview", posted_id: data.id }).eq("item_id", it.id);
+  return { status: live ? "posted" : "preview", posted_id: data.id, posted_on: today(), notes: null, detail: it.detail };
 }
 
 // The year must be the same in all three titles, and each title only in its own letters
@@ -963,16 +976,19 @@ async function run(body: any) {
 // ------------------------------------------------------------ TITLE AGENT (owner, 22 Dec 2026: free, 24 hours, no Claude)
 // Long titles are cut off by Google. Gemini writes a better one, and this check lets it in only when nothing in it is new or false.
 export const TITLE_MAX = 65;
-export function titleOk(neu: string, old: string, known: string, kind: string, hasLink: boolean) {
+export function titleOk(neu: string, old: string, known: string, kind: string, hasLink: boolean, seen = "") {
   const low = (t: string) => t.toLowerCase(), src = low(old + " " + known).replace(/(\d),(?=\d)/g, "$1");
   if (!neu || neu.length > TITLE_MAX || neu.length < 20 || neu === old) return "length";
   if (/[^\x20-\x7e\u2013\u20b9]/.test(neu)) return "other letters";
   for (const n of neu.replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) || []) if (!new RegExp("(^|\\D)0*" + Number(n) + "(\\D|$)").test(src)) return "number " + n;
   const years = old.match(/\b20\d\d\b/g) || []; if (years.length && !years.some((y) => neu.includes(y))) return "year lost";
   if (/\b(out|direct link|link)\b/i.test(neu) && !(hasLink && ["result", "admit"].includes(kind))) return "no direct link";
+  if (kind === "admit" && /\bout\b/i.test(neu) && !/\b(out|released|download|issued)\b/i.test(old + " " + seen)) return "not known to be out";
+  // a short name (MCD, DHC) only when the old title or the news lists use it: a name nobody types brings nobody
+  for (const w of neu.match(/\b[A-Z]{2,}\b/g) || []) if (!new RegExp("\\b" + w + "\\b").test(old + " " + seen)) return "short name not in use: " + w;
   const free = /^(out|direct|link|apply|online|offline|by|last|date|posts?|vacanc(y|ies)|recruitment|result|admit|card|admissions?|for|and|other|more|the|of|in|at|to|with|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/;
   for (const w of low(neu).match(/[a-z]{2,}/g) || []) if (!free.test(w) && !src.includes(w.replace(/s$/, ""))) return "new word " + w;
-  for (const k of ["result", "admit card", "interview", "walk-in", "shortlist", "merit list", "selection list", "eligibility list", "schedule", "provisional", "final", "prelims", "mains", "score card"]) if (low(neu).includes(k) !== low(old).includes(k)) return "changed meaning: " + k;
+  for (const k of ["result", "admit card", "interview", "walk-in", "phase", "stage", "shortlist", "merit list", "selection list", "eligibility list", "schedule", "provisional", "final", "prelims", "mains", "score card"]) if (low(neu).includes(k) !== low(old).includes(k)) return "changed meaning: " + k;
   return "";
 }
 async function titleOne() {
@@ -986,7 +1002,7 @@ async function titleOne() {
   const a = await gemini([{ text: ["Write a better English page title for this live post, so that students find it on Google. The present title is too long and is cut off.", TITLE_RULE(u.category),
     "Keep the exact kind of news: a shortlist stays a shortlist, a schedule stays a schedule, provisional stays provisional. Use only words and figures from below.",
     'Return JSON {"title":""}.', "PRESENT TITLE: " + u.title_en, "KNOWN: " + known, "HOW OTHERS NAME IT: " + (it?.title || "-"), "DIRECT LINK: " + (u.apply_url ? "yes" : "no")].join("\n") }], 2000);
-  const neu = strip(a?.title), why = titleOk(neu, u.title_en, known, u.category, !!u.apply_url);
+  const neu = strip(a?.title), why = titleOk(neu, u.title_en, known, u.category, !!u.apply_url, String(it?.title || ""));
   if (!why) { const { error } = await db.from("updates").update({ title_en: neu }).eq("id", u.id).eq("title_en", u.title_en); if (error) throw new Error(error.message); }
   // the old title is kept here, so that every change can be taken back
   log.unshift({ id: u.id, at: new Date().toISOString(), old: u.title_en, new: neu, ...(why ? { refused: why } : {}) }); await save("np_titles", JSON.stringify(log.slice(0, 400)));
@@ -1023,6 +1039,21 @@ export function fixHtml(html: string, list: any[], langOf: (i: number) => string
   }
   return { html: s, done, left };
 }
+// compares the finished page with its source in all three languages and puts right what is false
+async function compare(html: string, it: any) {
+  // which language each part of the page is in
+  const marks = ["te", "en", "hi"].map((l) => [l, html.search(new RegExp(`<article\\b[^>]*\\bid="${l}"`))] as [string, number]).filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1]);
+  const langOf = (i: number) => (marks.filter((m) => m[1] <= i).pop() || ["en"])[0];
+  const parts = Object.fromEntries(marks.map((m, i) => [m[0], strip(html.slice(m[1], marks[i + 1]?.[1] ?? html.length))]));
+  const src = [String(it.detail.ref || "").slice(0, 30000), it.detail.notice ? "OFFICIAL NOTICE:\n" + String(it.detail.notice).slice(0, 30000) : "", "OFFICIAL LINKS:\n" + (it.detail.links || []).join("\n")].join("\n\n");
+  const v = await gemini([{ text: [
+    "You check an article of a website for students and job seekers. Compare it with the SOURCE, fact by fact, in each of its three languages.",
+    "Report only what is really false or missing: a wrong number of posts or seats, date, time, age, fee, pay, qualification, place, exam stage, name of the organisation or post; a sentence that says the opposite of the source; a misspelt word or a word that is no real word in Telugu or Hindi; text in the wrong language. Do not report style, word order, short forms, a fact said in other words, or a date written another way.",
+    `Return JSON {"wrong":[{"lang":"en|te|hi","wrong":"the exact false words as they stand in the article, a few words only, inside one line or one box, without the label of the box","right":"the right words in the same language, with the real numbers when a number is wrong, never 'varies'","why":""}],"missing":["an important fact of the source that the article does not give, in English"],"ok":true/false}. At most 12 items. Empty lists when all is right.`,
+    "SOURCE:\n" + src, ...["en", "te", "hi"].filter((l) => parts[l]).map((l) => `ARTICLE (${l}):\n` + parts[l].slice(0, 25000))].join("\n\n") }], 6000);
+  const { html: out, done, left } = fixHtml(html, v?.wrong || [], langOf);
+  return { out, done, left, missing: (v?.missing || []).slice(0, 8), v, parts };
+}
 export async function auditOne(test?: { id: number; swap: [string, string][] }) {
   const since = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
   let q = db.from("news_finder_items").select("*").eq("status", "posted");
@@ -1032,21 +1063,11 @@ export async function auditOne(test?: { id: number; swap: [string, string][] }) 
   const { data: u } = await db.from("updates").select("details_json,category").eq("id", it.posted_id).single();
   let html = cleanWords(u!.details_json.article_html || "");
   for (const [a, b] of test?.swap || []) html = html.split(a).join(b); // a test with a planted mistake: nothing is saved
-  // which language each part of the page is in
-  const marks = ["te", "en", "hi"].map((l) => [l, html.search(new RegExp(`<article\\b[^>]*\\bid="${l}"`))] as [string, number]).filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1]);
-  const langOf = (i: number) => (marks.filter((m) => m[1] <= i).pop() || ["en"])[0];
-  const parts = Object.fromEntries(marks.map((m, i) => [m[0], strip(html.slice(m[1], marks[i + 1]?.[1] ?? html.length))]));
-  const src = [String(it.detail.ref || "").slice(0, 30000), it.detail.notice ? "OFFICIAL NOTICE:\n" + String(it.detail.notice).slice(0, 30000) : "", "OFFICIAL LINKS:\n" + (it.detail.links || []).join("\n")].join("\n\n");
-  const v = await gemini([{ text: [
-    "You check an article that is already live on a website for students and job seekers. Compare it with the SOURCE, fact by fact, in each of its three languages.",
-    "Report only what is really false or missing: a wrong number of posts or seats, date, time, age, fee, pay, qualification, place, exam stage, name of the organisation or post; a sentence that says the opposite of the source; a misspelt word or a word that is no real word in Telugu or Hindi; text in the wrong language. Do not report style, word order, short forms, a fact said in other words, or a date written another way.",
-    `Return JSON {"wrong":[{"lang":"en|te|hi","wrong":"the exact false words as they stand in the article, a few words only, inside one line or one box, without the label of the box","right":"the right words in the same language, with the real numbers when a number is wrong, never 'varies'","why":""}],"missing":["an important fact of the source that the article does not give, in English"],"ok":true/false}. At most 12 items. Empty lists when all is right.`,
-    "SOURCE:\n" + src, ...["en", "te", "hi"].filter((l) => parts[l]).map((l) => `ARTICLE (${l}):\n` + parts[l].slice(0, 25000))].join("\n\n") }], 6000);
-  const { html: out, done, left } = fixHtml(html, v?.wrong || [], langOf);
+  const { out, done, left, missing, v, parts } = await compare(html, it);
   if (test) return JSON.stringify({ sizes: Object.fromEntries(Object.entries(parts).map(([k, x]) => [k, (x as string).length])), v, done: done.length });
   const changed = out !== u!.details_json.article_html;
   if (changed) { const { error } = await db.from("updates").update({ details_json: { ...u!.details_json, article_html: out } }).eq("id", it.posted_id); if (error) throw new Error(error.message); }
-  const audit = { at: new Date().toISOString(), fixed: done, left, missing: (v?.missing || []).slice(0, 8) };
+  const audit = { at: new Date().toISOString(), fixed: done, left, missing };
   await db.from("news_finder_items").update({ detail: { ...it.detail, audit } }).eq("id", it.id);
   const report = JSON.parse((await setting("np_audit")) || "[]"); report.unshift({ post: it.posted_id, title: it.title_en || it.title, ...audit }); await save("np_audit", JSON.stringify(report.slice(0, 60)));
   return `checked post ${it.posted_id}: ${done.length} put right, ${left.length + audit.missing.length} for the owner${changed ? "" : ""}`;
