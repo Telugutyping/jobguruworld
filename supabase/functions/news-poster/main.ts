@@ -13,7 +13,7 @@ const env = (k: string) => (globalThis as any).Deno?.env.get(k) || "";
 const serverKey = () => { try { const k = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}"); if (k.default) return k.default; } catch { /* old key */ } return env("SUPABASE_SERVICE_ROLE_KEY"); };
 const db: any = env("SUPABASE_URL") ? createClient(env("SUPABASE_URL"), serverKey(), { auth: { persistSession: false } }) : null;
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // both free
-const PER_DAY: Record<string, number> = { job: 12, admit: 3, result: 3, admission: 1, scholarship: 1 }; // 20 a day in all (owner, 22 Dec 2026)
+const PER_DAY: Record<string, number> = { job: 10, result: 5, admit: 3, admission: 1, scholarship: 1 }; // 20 a day in all; results first (owner, 22 Dec 2026)
 // the owner wants quality before quantity: about 12 good articles a day, spread over the whole day
 export const DAILY = 20; // owner's choice on 21 Dec 2026 (was 12)
 export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h * 0.8)); // spread over the whole day, 20 reached by 10:30 PM
@@ -21,7 +21,7 @@ export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h * 0.8)); // 
 export const URGENT = /\b(ssc|10th|class x|inter(mediate)?|ts ?pc|tg ?pc|tspsc|tgpsc|appsc|upsc|neet|jee|eamcet|eapcet|icet|ecet|dsc|tet|group[- ]?(i|ii|iii|iv|1|2|3|4)\b|police|constable|si\b)/i;
 // Owner, 22 Dec 2026: "first take all India big jobs like IBPS, SSC, UPSC, railways, banks, LIC ... next we will go into statewide".
 // Each day: all-India jobs first, then state jobs, shared between every other state and Telangana / Andhra Pradesh.
-const JOB_MIX: Record<string, number> = { central: 6, other: 3, home: 3 };
+const JOB_MIX: Record<string, number> = { central: 5, other: 3, home: 2 };
 const groupOf = (region: string) => region === "central" ? "central" : region === "other-state" ? "other" : "home";
 // the big national recruiters go first inside the all-India share
 export const BROAD = /\b(10th|matric|ssc cgl|chsl|mts|gd|constable|clerk|apprentice|iti|inter(mediate)?|12th|ntpc|group[- ]?(c|d|4|iv)|assistant|po\b|probationary|teacher|tet|dsc|vro|vra|anganwadi|asha|home guard)\b/i;
