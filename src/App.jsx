@@ -1519,9 +1519,39 @@ const slideLook=j=>{const w=`${j.title||""} ${j.orgCode||""} ${j.org||""}`;
   if(/bank|IBPS|SBI|NABARD/i.test(w)) return SLIDE_LOOK.Banking; if(/army|navy|air force|coast guard|BSF|CRPF|CISF/i.test(w)) return SLIDE_LOOK.Defence;
   if(/teacher|lecturer|professor|faculty|TGT|PGT/i.test(w)) return SLIDE_LOOK.Teaching; if(/PSC|UPSC/i.test(w)) return SLIDE_LOOK["State PSC"];
   return SLIDE_LOOK._;};
+// Career guides that stay in the banner every day (her ask, Dec 23), next to the biggest open jobs.
+// IAS photo: President's Secretariat via PIB, Wikimedia Commons, Government Open Data Licence India (credit shown on the slide).
+const GUIDE_SLIDES=[
+  {key:"g203",href:{en:"/job/203-how-to-become-an-ias-officer-complete-guide-from",hi:"/hi/job/203-how-to-become-an-ias-officer-complete-guide-from",te:"/job/203-how-to-become-an-ias-officer-complete-guide-from"},
+   img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Pranab_Mukherjee_with_the_Officers_Trainees%2C_attending_IAS_Professional_Course_Phase-I_for_2014_Batch_at_Lal_Bahadur_Shastri_National_Academy_of_Administration_%28LBSNAA%29%2C_Mussoorie%2C_at_Rashtrapati_Bhavan%2C_in_New_Delhi.jpg/1280px-Pranab_Mukherjee_with_the_Officers_Trainees%2C_attending_IAS_Professional_Course_Phase-I_for_2014_Batch_at_Lal_Bahadur_Shastri_National_Academy_of_Administration_%28LBSNAA%29%2C_Mussoorie%2C_at_Rashtrapati_Bhavan%2C_in_New_Delhi.jpg",pos:"center 40%",credit:"Photo: President's Secretariat / PIB, GODL-India",
+   badge:{en:"Career guide",hi:"करियर गाइड",te:"కెరీర్ గైడ్"},
+   title:{en:<>How to Become an <span style={{color:"#ffcf3f",fontSize:"1.3em"}}>IAS</span> Officer</>,hi:<><span style={{color:"#ffcf3f",fontSize:"1.3em"}}>IAS</span> अधिकारी कैसे बनें</>,te:<><span style={{color:"#ffcf3f",fontSize:"1.3em"}}>IAS</span> అధికారి ఎలా అవ్వాలి</>},
+   sub:{en:"Eligibility, exam plan, toppers' study methods and life after selection",hi:"पात्रता, परीक्षा योजना, टॉपर्स की पढ़ाई और चयन के बाद का जीवन",te:"అర్హత, పరీక్ష ప్రణాళిక, టాపర్ల చదువు విధానం (ఇంగ్లిష్‌లో)"}},
+  {key:"g52",href:{en:"/te/job/52-telangana-police-constable-2026-complete-preparation-guide",hi:"/te/job/52-telangana-police-constable-2026-complete-preparation-guide",te:"/te/job/52-telangana-police-constable-2026-complete-preparation-guide"},
+   photo:"police",
+   badge:{en:"Police guide",hi:"पुलिस गाइड",te:"పోలీస్ గైడ్"},
+   title:{en:"Telangana Police Constable 2026: Complete Preparation Guide",hi:"तेलंगाना पुलिस कांस्टेबल 2026: पूरी तैयारी गाइड",te:"తెలంగాణ పోలీస్ కానిస్టేబుల్ 2026: పూర్తి ప్రిపరేషన్ గైడ్"},
+   sub:{en:"Exam pattern, syllabus, physical test and study plan (in Telugu)",hi:"परीक्षा पैटर्न, सिलेबस, शारीरिक परीक्षा और स्टडी प्लान (तेलुगु में)",te:"పరీక్ష విధానం, సిలబస్, ఫిజికల్ టెస్ట్, స్టడీ ప్లాన్"}},
+];
+function GuideSlide({g,lang,active}){
+  return(<a href={g.href[lang]||g.href.en} aria-hidden={!active} tabIndex={active?0:-1}
+    style={{flex:"0 0 100%",height:"100%",position:"relative",color:"#fff",textDecoration:"none",overflow:"hidden"}}>
+    <img src={g.img||photoSrc(g.photo)} onError={g.photo?photoFallback(g.photo):undefined} alt="" width="900" height="378" decoding="async" loading="lazy" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:g.pos||"center"}}/>
+    <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.85) 0%,rgba(2,6,23,.6) 50%,rgba(2,6,23,.15) 100%)"}}/>
+    {g.credit&&<span style={{position:"absolute",top:6,right:8,fontSize:9,color:"rgba(255,255,255,.85)",textShadow:"0 1px 3px rgba(0,0,0,.9)"}}>{g.credit}</span>}
+    <div style={{position:"relative",height:"100%",boxSizing:"border-box",padding:"16px 18px 18px",width:"82%",display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
+      <span style={{alignSelf:"flex-start",background:"#facc15",color:"#1e1b4b",fontSize:11.5,fontWeight:900,padding:"3px 9px",borderRadius:20,letterSpacing:.3,textTransform:"uppercase"}}>{L3(g.badge,lang)}</span>
+      <div style={{fontSize:21,fontWeight:900,lineHeight:1.25,textShadow:"0 2px 8px rgba(0,0,0,.8)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{g.title[lang]||g.title.en}</div>
+      <div style={{fontSize:13,fontWeight:800,lineHeight:1.3,textShadow:"0 1px 4px rgba(0,0,0,.8)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{L3(g.sub,lang)}</div>
+      <span style={{alignSelf:"flex-start",background:"#16a34a",color:"#fff",fontSize:13,fontWeight:900,padding:"6px 14px",borderRadius:6,boxShadow:"0 2px 8px rgba(0,0,0,.4)"}}>{L3({en:"Read guide",hi:"गाइड पढ़ें",te:"గైడ్ చదవండి"},lang)} →</span>
+    </div>
+  </a>);
+}
 function JobSlider({jobs,open}){
   const {lang}=useLang();
-  const slides=jobs.filter(j=>(j.posts||0)>0&&(j.daysLeft==null||j.daysLeft>=0)).sort((a,b)=>(b.posts||0)-(a.posts||0)).slice(0,6);
+  const top=jobs.filter(j=>(j.posts||0)>0&&(j.daysLeft==null||j.daysLeft>=0)).sort((a,b)=>(b.posts||0)-(a.posts||0)).slice(0,6);
+  // order: IAS guide first, then two big jobs, the police guide, then the other jobs
+  const slides=[{guide:GUIDE_SLIDES[0]},...top.slice(0,2),{guide:GUIDE_SLIDES[1]},...top.slice(2)];
   const [i,setI]=useState(0);const [hold,setHold]=useState(false);
   useEffect(()=>{if(hold||slides.length<2)return;let still=false;try{still=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}if(still)return;
     const t=setInterval(()=>setI(x=>(x+1)%slides.length),4000);return()=>clearInterval(t);},[hold,slides.length]);
@@ -1530,7 +1560,7 @@ function JobSlider({jobs,open}){
     <div className="jgslider" onTouchStart={()=>setHold(true)} onTouchEnd={()=>setTimeout(()=>setHold(false),3000)} onMouseEnter={()=>setHold(true)} onMouseLeave={()=>setHold(false)}
       style={{position:"relative",height:200,borderRadius:12,overflow:"hidden",marginBottom:12,background:"#1e293b",contain:"layout paint"}} aria-roledescription="carousel" aria-label={L3({en:"Big job notifications",hi:"बड़ी भर्तियाँ",te:"పెద్ద ఉద్యోగ ప్రకటనలు"},lang)}>
       <div style={{display:"flex",height:"100%",transform:`translateX(-${at*100}%)`,transition:"transform .5s ease"}}>
-        {slides.map((j,k)=>{const L=slideLook(j);return(
+        {slides.map((j,k)=>{if(j.guide)return <GuideSlide key={j.guide.key} g={j.guide} lang={lang} active={k===at}/>;const L=slideLook(j);return(
           <a key={j.id} href={jobPath(j,lang==="en"||!(lang==="te"?j.teluguTitle:j.hindiTitle)?"en":lang)} onClick={inApp(()=>open(j))} aria-hidden={k!==at} tabIndex={k===at?0:-1}
             style={{flex:"0 0 100%",height:"100%",position:"relative",color:"#fff",textDecoration:"none",overflow:"hidden"}}>
             <img src={photoSrc(L.img)} onError={photoFallback(L.img)} alt="" width="900" height="378" decoding="async" loading={k===0?"eager":"lazy"} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
@@ -1548,7 +1578,7 @@ function JobSlider({jobs,open}){
           </a>);})}
       </div>
       {n>1&&<div style={{position:"absolute",bottom:8,right:14,display:"flex",gap:2,alignItems:"center"}}>
-        {slides.map((j,k)=><button key={j.id} onClick={()=>{setI(k);setHold(true);}} aria-label={`${k+1}`} style={{padding:"10px 3px",margin:"-10px 0",background:"none",border:"none",cursor:"pointer",lineHeight:0}}><span style={{display:"block",width:k===at?18:7,height:7,borderRadius:4,background:k===at?"#fff":"rgba(255,255,255,.5)",transition:"width .3s"}}/></button>)}
+        {slides.map((j,k)=><button key={j.guide?j.guide.key:j.id} onClick={()=>{setI(k);setHold(true);}} aria-label={`${k+1}`} style={{padding:"10px 3px",margin:"-10px 0",background:"none",border:"none",cursor:"pointer",lineHeight:0}}><span style={{display:"block",width:k===at?18:7,height:7,borderRadius:4,background:k===at?"#fff":"rgba(255,255,255,.5)",transition:"width .3s"}}/></button>)}
       </div>}
     </div>);
 }
