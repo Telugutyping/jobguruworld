@@ -1435,6 +1435,51 @@ function Box({title,href,onAll,color,children,allLabel,minH}){
 // Sliding banner of the biggest open jobs (preview: only shown with ?slider=1 in the address, until she says yes).
 // Pictures are our own drawings: a colour and a simple icon for each sector, never logos or other sites' images.
 const SLIDE_ON=true;
+// Big picture cards for the two free tools (her ask, Dec 23: big, eye-catching, easy to click)
+function ToolPromo({lang}){
+  const T=o=>L3(o,lang);
+  const card=(href,bg,glow,art,title,sub,cta)=>(
+    <a href={href} className="jgtool" style={{position:"relative",display:"flex",flexDirection:"column",justifyContent:"space-between",minHeight:210,borderRadius:16,overflow:"hidden",background:bg,color:"#fff",textDecoration:"none",padding:"14px 14px 14px",boxShadow:`0 8px 22px ${glow}`}}>
+      <div style={{position:"absolute",right:-6,top:-4,width:"62%",maxWidth:190,opacity:.97,pointerEvents:"none"}}>{art}</div>
+      <span style={{alignSelf:"flex-start",background:"rgba(255,255,255,.22)",border:"1px solid rgba(255,255,255,.35)",borderRadius:999,padding:"3px 9px",fontSize:10.5,fontWeight:900,letterSpacing:".04em"}}>{T({en:"FREE TOOL",hi:"फ़्री टूल",te:"ఉచిత టూల్"})}</span>
+      <div style={{position:"relative",marginTop:78}}>
+        <div style={{fontSize:19,fontWeight:900,lineHeight:1.15,textShadow:"0 2px 6px rgba(0,0,0,.25)"}}>{title}</div>
+        <div style={{fontSize:12.5,lineHeight:1.35,margin:"5px 0 10px",opacity:.95}}>{sub}</div>
+        <span className="jgtoolbtn" style={{display:"inline-block",background:"#fff",color:"#0a1f3d",fontWeight:900,fontSize:13,padding:"8px 14px",borderRadius:999}}>{cta} →</span>
+      </div>
+    </a>);
+  const photoArt=(<svg viewBox="0 0 200 150" width="100%" aria-hidden="true">
+    <rect x="58" y="10" width="86" height="104" rx="10" fill="#fff" transform="rotate(6 101 62)"/>
+    <g transform="rotate(6 101 62)"><rect x="66" y="18" width="70" height="72" rx="4" fill="#dbeafe"/><circle cx="101" cy="46" r="15" fill="#c68642"/><path d="M86 41c2-12 26-14 30 0-4-5-24-6-30 0z" fill="#1f2937"/><path d="M76 90c3-17 47-17 50 0z" fill="#1d4ed8"/>
+    <rect x="62" y="14" width="78" height="80" rx="4" fill="none" stroke="#f59e0b" strokeWidth="3" strokeDasharray="7 5"/><circle cx="140" cy="94" r="6" fill="#f59e0b" stroke="#fff" strokeWidth="2"/></g>
+    <g><rect x="4" y="96" width="74" height="26" rx="13" fill="#0a1f3d"/><text x="41" y="113.5" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fca5a5" fontFamily="Arial">4.8 MB</text></g>
+    <path d="M82 109h16" stroke="#fff" strokeWidth="3" strokeLinecap="round"/><path d="M94 104l6 5-6 5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+    <g><rect x="104" y="118" width="80" height="26" rx="13" fill="#16a34a"/><text x="144" y="135.5" textAnchor="middle" fontSize="12" fontWeight="800" fill="#fff" fontFamily="Arial">✓ 42 KB</text></g>
+  </svg>);
+  const ageArt=(<svg viewBox="0 0 200 150" width="100%" aria-hidden="true">
+    <g transform="rotate(-5 110 70)"><rect x="56" y="14" width="104" height="104" rx="12" fill="#fff"/><rect x="56" y="14" width="104" height="30" rx="12" fill="#dc2626"/><rect x="56" y="32" width="104" height="12" fill="#dc2626"/>
+    <circle cx="80" cy="14" r="5" fill="#0a1f3d"/><circle cx="136" cy="14" r="5" fill="#0a1f3d"/>
+    <text x="108" y="35" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff" fontFamily="Arial">JUL 2026</text>
+    <text x="108" y="94" textAnchor="middle" fontSize="44" fontWeight="900" fill="#0a1f3d" fontFamily="Arial">01</text>
+    <text x="108" y="110" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#64748b" fontFamily="Arial">CUT-OFF DATE</text></g>
+    <g><rect x="4" y="106" width="96" height="30" rx="15" fill="#0a1f3d"/><text x="52" y="125.5" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#fde047" fontFamily="Arial">24 y 6 m 0 d</text></g>
+    <g><circle cx="170" cy="112" r="17" fill="#16a34a" stroke="#fff" strokeWidth="3"/><path d="M162 112l6 6 11-12" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/></g>
+  </svg>);
+  return(<section aria-label={T({en:"Free tools",hi:"फ़्री टूल्स",te:"ఉచిత టూల్స్"})} style={{margin:"0 0 14px"}}>
+    <style>{`.jgtool{transition:transform .15s}.jgtool:hover{transform:translateY(-3px)}.jgtoolbtn{animation:jgpulse 2.2s ease-in-out infinite}@keyframes jgpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}50%{box-shadow:0 0 0 7px rgba(255,255,255,0)}}@media (prefers-reduced-motion:reduce){.jgtoolbtn{animation:none}}`}</style>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:10}}>
+      {card("/photo-resizer","linear-gradient(140deg,#f59e0b 0%,#ea580c 55%,#b45309 100%)","rgba(234,88,12,.35)",photoArt,
+        T({en:"Photo & Signature Resizer",hi:"फ़ोटो और सिग्नेचर रीसाइज़र",te:"ఫోటో & సంతకం రీసైజర్"}),
+        T({en:"Exact size and KB for any exam form, or your own size.",hi:"किसी भी परीक्षा फ़ॉर्म के लिए सही साइज़ और KB, या अपना साइज़।",te:"ఏ పరీక్ష ఫారమ్‌కైనా సరైన సైజు, KB. లేదా మీకు కావాల్సిన సైజు."}),
+        T({en:"Resize free",hi:"फ़्री में रीसाइज़ करें",te:"ఉచితంగా రీసైజ్ చేయండి"}))}
+      {card("/age-calculator","linear-gradient(140deg,#3b82f6 0%,#1d4ed8 55%,#1e3a8a 100%)","rgba(29,78,216,.35)",ageArt,
+        T({en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}),
+        T({en:"Your exact age on the exam cut-off date. Just scroll, no typing.",hi:"परीक्षा की कट-ऑफ़ तारीख पर आपकी सही उम्र। बस स्क्रॉल करें।",te:"పరీక్ష కట్-ఆఫ్ తేదీ నాటికి మీ సరైన వయసు. స్క్రోల్ చేస్తే చాలు."}),
+        T({en:"Check my age",hi:"मेरी उम्र देखें",te:"నా వయసు చూడండి"}))}
+    </div>
+  </section>);
+}
+
 const SLIDE_LOOK={
   Railway:{img:"railway",en:"Railway",hi:"रेलवे",te:"రైల్వే"},
   Banking:{img:"bank",en:"Bank",hi:"बैंक",te:"బ్యాంకు"},
@@ -1566,6 +1611,7 @@ function HomePage({setPage,setSelectedJob}){
     <div style={{maxWidth:1200,margin:"0 auto",padding:"10px 12px 24px"}}>
       {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>setSt(null)}/>;})()}
       {SLIDE_ON&&!q&&!st&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0",marginBottom:12}}/>:<JobSlider jobs={jobs} open={open}/>)}
+      {!q&&!st&&<ToolPromo lang={lang}/>}
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
         {!isTopic(st)&&<h1 style={{fontSize:18,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TSPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TSPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:14,outline:"none",background:"#fff"}}/>
