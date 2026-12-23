@@ -111,7 +111,7 @@ ${CLARITY}</head>`;
       .replace(/(data-l="(\w+)" aria-pressed=")(true|false)"/g, (m, a, x) => `${a}${x === l}"`)
       .replace(/show\(saved===[^;]*;/, `show("${l}");`);
   }
-  return out.replace(/<\/body>/i, () => `<p class="jgend"><a href="/latest">More open jobs, hall tickets and admissions / మరిన్ని తాజా ప్రకటనలు</a></p>\n<p class="jgend" style="font-weight:400;font-size:14px"><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a> · <a href="/terms">Terms</a></p>\n</body>`);
+  return out.replace(/<\/body>/i, () => `<div class="jgend" style="font-weight:400">${BROWSE}</div>\n<p class="jgend"><a href="/latest">More open jobs, hall tickets and admissions / మరిన్ని తాజా ప్రకటనలు</a></p>\n<p class="jgend" style="font-weight:400;font-size:14px"><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a> · <a href="/terms">Terms</a></p>\n</body>`);
 }
 
 // Google's job format. Added only when the facts are complete and confirmed (details_json.job_schema),
@@ -270,7 +270,7 @@ for (const [key, name, te, hi, extra] of STATES) {
   for (const [k, x] of Object.entries(all)) if (!LANDING[k]) LANDING[k] = x;
 }
 const GROUPS = { State: 'Jobs by state', Education: 'Jobs by education', Sector: 'Jobs by sector', Exams: 'Exams' };
-export const BROWSE = `<h2>Browse</h2>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
+export const BROWSE = `<h2>Browse</h2><p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Admit Cards</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Prepare</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
 
 export function landingPage(key, list) { const x = landingParts(key, list); return shell(x.title, x.desc, x.url, x.crumbs + x.body, x.robots); }
