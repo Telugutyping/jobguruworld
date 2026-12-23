@@ -1546,34 +1546,6 @@ const SPECIAL={
   fresher:{re:/fresher|graduate trainee|\bGET\b|management trainee|trainee/i,name:{en:"Freshers",hi:"फ्रेशर्स",te:"ఫ్రెషర్స్"},color:"#c2410c"},
   scholar:{re:/scholarship|fellowship|stipend for students/i,name:{en:"Scholarships",hi:"छात्रवृत्ति",te:"స్కాలర్‌షిప్‌లు"},color:"#a16207"},
 };
-const NI=(d)=><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
-const NOTIF_ICONS={
-  govt:NI(<><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8"/><path d="M3 20h18"/></>),
-  intern:NI(<><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></>),
-  apprentice:NI(<><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/></>),
-  admissions:NI(<><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></>),
-  private:NI(<><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-4h4v4"/></>),
-  fresher:NI(<><circle cx="12" cy="7" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M17 3l2-1M19 6h2"/></>),
-  walkin:NI(<><circle cx="13" cy="4" r="2"/><path d="M10 22l2-7 3 3v6M8 12l3-4 4 2 3 3"/></>),
-  scholar:NI(<><circle cx="12" cy="9" r="6"/><path d="M9 14l-2 8 5-3 5 3-2-8"/></>),
-};
-function NotifList({lang,counts,pick,setPage}){
-  const items=[["govt",{en:"Government Jobs",hi:"सरकारी नौकरियाँ",te:"ప్రభుత్వ ఉద్యోగాలు"},"#1d4ed8",()=>setPage("jobs"),"/jobs"],
-    ["intern",SPECIAL.intern.name,SPECIAL.intern.color,()=>pick("intern")],
-    ["apprentice",SPECIAL.apprentice.name,SPECIAL.apprentice.color,()=>pick("apprentice")],
-    ["admissions",{en:"Admissions",hi:"प्रवेश",te:"ప్రవేశాలు"},"#15803d",()=>setPage("admissions"),"/admissions"],
-    ["private",{en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},"#0f766e",()=>pick("private")],
-    ["fresher",SPECIAL.fresher.name,SPECIAL.fresher.color,()=>pick("fresher")],
-    ["walkin",{en:"Walk-ins",hi:"वॉक-इन",te:"వాక్-ఇన్‌లు"},"#be185d",()=>pick("walkin")],
-    ["scholar",SPECIAL.scholar.name,SPECIAL.scholar.color,()=>pick("scholar")]];
-  return(<section aria-label={L3({en:"Notifications",hi:"अधिसूचनाएँ",te:"నోటిఫికేషన్లు"},lang)} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"8px 10px 10px",marginBottom:12}}>
-    <h2 style={{margin:"0 0 6px",fontSize:15,fontWeight:900,color:C.navy}}>{L3({en:"Notifications",hi:"अधिसूचनाएँ",te:"నోటిఫికేషన్లు"},lang)}</h2>
-    <div className="jgnotif" style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(150px,1fr))",gap:6}}>
-      {items.map(([k,name,col,go,href])=>(<a key={k} href={href||"/"} onClick={inApp(go)} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 8px",borderRadius:8,background:"#f8fafc",border:"1px solid #e2e8f0",color:"#0f2a5c",fontWeight:800,fontSize:13.5,lineHeight:1.25,minHeight:44}}>
-        <span style={{width:32,height:32,borderRadius:8,background:col+"1a",color:col,display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{NOTIF_ICONS[k]}</span>
-        <span style={{minWidth:0}}>{L3(name,lang)}{counts[k]!=null&&<span style={{display:"block",fontSize:11,fontWeight:700,color:"#475569"}}>{counts[k]?`${counts[k]} ${L3({en:"open",hi:"खुली",te:"తెరిచి ఉన్నవి"},lang)}`:L3({en:"coming soon",hi:"जल्द आ रहा है",te:"త్వరలో"},lang)}</span>}</span></a>))}
-    </div></section>);
-}
 function ToolPromo({lang}){
   const T=o=>L3(o,lang);
   const card=(href,bg,glow,art,title,sub,cta)=>(
@@ -1745,7 +1717,7 @@ function HomePage({setPage,setSelectedJob}){
   const [st,setSt]=useState(()=>{const x=window.__jgwState||topicFromPath();window.__jgwState=null;return x;});
   // a topic has its own address (/railway-jobs) and title; back and forward move between them
   useEffect(()=>{const b=()=>{if(!TAB_PATHS_VALUES.includes(window.location.pathname)) setSt(topicFromPath());};window.addEventListener("popstate",b);return()=>window.removeEventListener("popstate",b);},[]);
-  useEffect(()=>{try{window.dispatchEvent(new CustomEvent("jgw-topic",{detail:isTopic(st)?st[0]:null}));}catch(e){}},[st]);
+  useEffect(()=>{try{window.dispatchEvent(new CustomEvent("jgw-topic",{detail:isTopic(st)?st[0]:(typeof st==="string"&&SPECIAL[st]?st:null)}));}catch(e){}},[st]);
   useEffect(()=>{try{
     const want=isTopic(st)?"/"+st[0]:"/", here=window.location.pathname;
     if(here!==want&&(isTopic(st)||topicFromPath())) window.history.pushState(null,"",want+window.location.search);
@@ -1772,7 +1744,6 @@ function HomePage({setPage,setSelectedJob}){
   const latest=jobs.filter(j=>!isWalkin(j)&&!soon3.includes(j));
   const hot=[...jobs.filter(j=>j.hot||(j.posts||0)>=100)].slice(0,8);
   const specialOf=k=>{const R=SPECIAL[k].re,txt=j=>`${j.title||""} ${j.teluguTitle||""} ${j.hindiTitle||""}`;return [...jobs,...(k==="scholar"||k==="intern"?admissions:[])].filter((j,i,a)=>R.test(txt(j))&&a.findIndex(y=>y.id===j.id)===i);};
-  const ncounts={govt:jobs.filter(j=>j.type!=="Private").length,admissions:admissions.length,private:jobs.filter(j=>j.type==="Private").length,walkin:walkins.length,intern:specialOf("intern").length,apprentice:specialOf("apprentice").length,fresher:specialOf("fresher").length,scholar:specialOf("scholar").length};
   // While the first lists load, keep their space so the page does not jump when they arrive.
   const loading=jobs.length===0&&rawRes===null;
   const q=useDeferredValue(search).trim().toLowerCase();
@@ -1797,7 +1768,6 @@ function HomePage({setPage,setSelectedJob}){
         {count(admits.filter(isNew).length,h.newAdm,"/admit-cards","admit")}
         {count(soon.length,h.closing,"/jobs","jobs")}
       </div>}
-      {!q&&!st&&!loading&&<NotifList lang={lang} counts={ncounts} pick={pickState} setPage={setPage}/>}
       {(loading||hot.length>0)&&!q&&!isTopic(st)&&<div className={loading?"jghot jghotload":"jghot"} style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
         {hot.map((j,i)=>{const col=["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8];return NEWROWS
           ?(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:"#fff",color:"#0f2a5c",border:`1px solid ${C.border}`,borderLeft:`4px solid ${col}`,fontSize:13,fontWeight:800,padding:"7px 11px",borderRadius:8,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0,boxShadow:"0 1px 2px rgba(15,23,42,.06)"}}>{j.posts?<span style={{color:col,marginRight:6}}>{j.posts.toLocaleString("en-IN")}</span>:null}{shortText(titleIn(j,lang),48)}</a>)
@@ -2446,6 +2416,12 @@ function Site(){
           <button onClick={()=>chooseState("walkin")} style={{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>
           <button onClick={()=>chooseState("private")} style={{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</button>
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
+        </div>
+        {/* THIRD MENU ROW: only the four new lists (her ask, Dec 23); everything else is already in rows 1 and 2 */}
+        <div style={{background:"rgba(0,0,0,0.32)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
+          {["intern","apprentice","fresher","scholar"].map(k=>(
+            <button key={k} onClick={()=>chooseState(k)} aria-pressed={page==="home"&&curTopic===k} style={page==="home"&&curTopic===k?{background:C.gold,color:"#1e1b4b",border:"none",fontWeight:900,fontSize:12.5,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}:{background:"none",color:"#e2e8f0",border:"none",fontWeight:700,fontSize:12.5,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3(SPECIAL[k].name,lang)}</button>
+          ))}
         </div>
         {lgMenu&&<div aria-label="Languages" className="notranslate" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(130px,1fr))",gap:6}}>
