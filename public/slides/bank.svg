@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#064e3b"/><stop offset=".6" stop-color="#0d9488"/><stop offset="1" stop-color="#99f6e4"/></linearGradient><radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff7d6"/><stop offset=".5" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs><rect width="800" height="300" fill="url(#s)"/>
+<defs><linearGradient id="st" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient><linearGradient id="col" x1="0" x2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset=".45" stop-color="#f8fafc"/><stop offset="1" stop-color="#94a3b8"/></linearGradient><radialGradient id="gold" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fef08a"/><stop offset=".6" stop-color="#eab308"/><stop offset="1" stop-color="#a16207"/></radialGradient></defs>
+<path d="M0 250 H800 V300 H0Z" fill="#134e4a"/>
+<path d="M430 92 L590 40 L750 92Z" fill="url(#st)"/><path d="M430 92 L590 40 L750 92" fill="none" stroke="#64748b" stroke-width="3"/>
+<rect x="430" y="92" width="320" height="18" fill="#e2e8f0"/>
+<g fill="url(#col)"><rect x="448" y="112" width="26" height="112"/><rect x="498" y="112" width="26" height="112"/><rect x="548" y="112" width="26" height="112"/><rect x="606" y="112" width="26" height="112"/><rect x="656" y="112" width="26" height="112"/><rect x="706" y="112" width="26" height="112"/></g>
+<rect x="420" y="224" width="340" height="14" fill="#e2e8f0"/><rect x="408" y="238" width="364" height="14" fill="#cbd5e1"/>
+<circle cx="590" cy="68" r="12" fill="url(#gold)"/>
+<g><ellipse cx="370" cy="262" rx="44" ry="12" fill="#a16207"/><rect x="326" y="230" width="88" height="32" fill="#ca8a04"/><ellipse cx="370" cy="230" rx="44" ry="12" fill="url(#gold)"/>
+<ellipse cx="300" cy="270" rx="38" ry="10" fill="#a16207"/><rect x="262" y="252" width="76" height="18" fill="#ca8a04"/><ellipse cx="300" cy="252" rx="38" ry="10" fill="url(#gold)"/>
+<circle cx="250" cy="215" r="28" fill="url(#gold)"/><text x="250" y="226" font-size="32" font-weight="900" text-anchor="middle" fill="#854d0e" font-family="Arial">₹</text></g></svg>

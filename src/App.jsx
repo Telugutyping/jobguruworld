@@ -1436,14 +1436,21 @@ function Box({title,href,onAll,color,children,allLabel,minH}){
 // Pictures are our own drawings: a colour and a simple icon for each sector, never logos or other sites' images.
 const SLIDE_ON=(()=>{try{if(/[?&]slider=1\b/.test(window.location.search))sessionStorage.setItem("jgw_slider","1");return sessionStorage.getItem("jgw_slider")==="1";}catch(e){return false;}})();
 const SLIDE_LOOK={
-  Railway:{bg:"linear-gradient(120deg,#1e3a8a,#2563eb)",en:"Railway",hi:"रेलवे",te:"రైల్వే",icon:"M14 6h20a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6zm-1 7v8h22v-8zm4 16a3 3 0 1 0 0 .1zm14 0a3 3 0 1 0 0 .1zM12 38h24l4 6H8z"},
-  Banking:{bg:"linear-gradient(120deg,#065f46,#10b981)",en:"Bank",hi:"बैंक",te:"బ్యాంకు",icon:"M24 4l20 10v4H4v-4zM8 20h5v16H8zm9 0h5v16h-5zm9 0h5v16h-5zm9 0h5v16h-5zM4 38h40v6H4z"},
-  Police:{bg:"linear-gradient(120deg,#7f1d1d,#dc2626)",en:"Police",hi:"पुलिस",te:"పోలీస్",icon:"M24 3l18 7v12c0 11-8 19-18 23C14 41 6 33 6 22V10zm0 11l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z"},
-  Defence:{bg:"linear-gradient(120deg,#365314,#65a30d)",en:"Defence",hi:"रक्षा",te:"రక్షణ",icon:"M24 3l18 7v12c0 11-8 19-18 23C14 41 6 33 6 22V10zm0 8L12 16v6c0 7 5 13 12 16 7-3 12-9 12-16v-6z"},
-  Teaching:{bg:"linear-gradient(120deg,#6b21a8,#a855f7)",en:"Teaching",hi:"शिक्षक",te:"టీచింగ్",icon:"M4 10c8-3 14-2 20 2 6-4 12-5 20-2v28c-8-3-14-2-20 2-6-4-12-5-20-2zm4 4v19c5-1 10 0 14 2V15c-4-2-9-3-14-1zm32 0c-5-2-10-1-14 1v20c4-2 9-3 14-2z"},
-  "State PSC":{bg:"linear-gradient(120deg,#9a3412,#f97316)",en:"PSC",hi:"PSC",te:"పీఎస్సీ",icon:"M10 4h22l8 8v32H10zm20 2v8h8M15 20h20v3H15zm0 7h20v3H15zm0 7h14v3H15z"},
-  _:{bg:"linear-gradient(120deg,#0f172a,#1d4ed8)",en:"Govt Job",hi:"सरकारी नौकरी",te:"ప్రభుత్వ ఉద్యోగం",icon:"M24 4l20 10v4H4v-4zM8 20h5v16H8zm9 0h5v16h-5zm9 0h5v16h-5zm9 0h5v16h-5zM4 38h40v6H4z"},
+  Railway:{img:"railway",en:"Railway",hi:"रेलवे",te:"రైల్వే"},
+  Banking:{img:"bank",en:"Bank",hi:"बैंक",te:"బ్యాంకు"},
+  Police:{img:"police",en:"Police",hi:"पुलिस",te:"పోలీస్"},
+  Defence:{img:"defence",en:"Defence",hi:"रक्षा",te:"రక్షణ"},
+  Teaching:{img:"teaching",en:"Teaching",hi:"शिक्षक",te:"టీచింగ్"},
+  "State PSC":{img:"psc",en:"PSC",hi:"PSC",te:"పీఎస్సీ"},
+  _:{img:"job",en:"Govt Job",hi:"सरकारी नौकरी",te:"ప్రభుత్వ ఉద్యోగం"},
 };
+// the sector picture: the words in the title decide it when the sector field is general (e.g. a police post filed as a state job)
+const slideLook=j=>{const w=`${j.title||""} ${j.orgCode||""} ${j.org||""}`;
+  if(SLIDE_LOOK[j.cat]) return SLIDE_LOOK[j.cat];
+  if(/railway|RRB|RRC/i.test(w)) return SLIDE_LOOK.Railway; if(/police|constable/i.test(w)) return SLIDE_LOOK.Police;
+  if(/bank|IBPS|SBI|NABARD/i.test(w)) return SLIDE_LOOK.Banking; if(/army|navy|air force|coast guard|BSF|CRPF|CISF/i.test(w)) return SLIDE_LOOK.Defence;
+  if(/teacher|lecturer|professor|faculty|TGT|PGT/i.test(w)) return SLIDE_LOOK.Teaching; if(/PSC|UPSC/i.test(w)) return SLIDE_LOOK["State PSC"];
+  return SLIDE_LOOK._;};
 function JobSlider({jobs,open}){
   const {lang}=useLang();
   const slides=jobs.filter(j=>(j.posts||0)>0&&(j.daysLeft==null||j.daysLeft>=0)).sort((a,b)=>(b.posts||0)-(a.posts||0)).slice(0,6);
@@ -1453,22 +1460,23 @@ function JobSlider({jobs,open}){
   const n=slides.length, at=n?i%n:0;
   return(
     <div className="jgslider" onTouchStart={()=>setHold(true)} onTouchEnd={()=>setTimeout(()=>setHold(false),3000)} onMouseEnter={()=>setHold(true)} onMouseLeave={()=>setHold(false)}
-      style={{position:"relative",height:172,borderRadius:12,overflow:"hidden",marginBottom:12,background:"#1e293b",contain:"layout paint"}} aria-roledescription="carousel" aria-label={L3({en:"Big job notifications",hi:"बड़ी भर्तियाँ",te:"పెద్ద ఉద్యోగ ప్రకటనలు"},lang)}>
+      style={{position:"relative",height:200,borderRadius:12,overflow:"hidden",marginBottom:12,background:"#1e293b",contain:"layout paint"}} aria-roledescription="carousel" aria-label={L3({en:"Big job notifications",hi:"बड़ी भर्तियाँ",te:"పెద్ద ఉద్యోగ ప్రకటనలు"},lang)}>
       <div style={{display:"flex",height:"100%",transform:`translateX(-${at*100}%)`,transition:"transform .5s ease"}}>
-        {slides.map((j,k)=>{const L=SLIDE_LOOK[j.cat]||SLIDE_LOOK._;return(
+        {slides.map((j,k)=>{const L=slideLook(j);return(
           <a key={j.id} href={jobPath(j,lang==="en"||!(lang==="te"?j.teluguTitle:j.hindiTitle)?"en":lang)} onClick={inApp(()=>open(j))} aria-hidden={k!==at} tabIndex={k===at?0:-1}
-            style={{flex:"0 0 100%",height:"100%",background:L.bg,color:"#fff",display:"flex",alignItems:"stretch",padding:"14px 16px",gap:10,textDecoration:"none",boxSizing:"border-box"}}>
-            <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
+            style={{flex:"0 0 100%",height:"100%",position:"relative",color:"#fff",textDecoration:"none",overflow:"hidden"}}>
+            <img src={`/slides/${L.img}.svg`} alt="" width="800" height="300" decoding="async" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:"right center"}}/>
+            <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.88) 0%,rgba(2,6,23,.7) 45%,rgba(2,6,23,.15) 80%,rgba(2,6,23,0) 100%)"}}/>
+            <div style={{position:"relative",height:"100%",boxSizing:"border-box",padding:"16px 18px 18px",width:"78%",display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
               <div style={{display:"flex",alignItems:"baseline",gap:8,flexWrap:"wrap"}}>
-                <span style={{background:"rgba(255,255,255,.2)",fontSize:11,fontWeight:800,padding:"2px 8px",borderRadius:20,letterSpacing:.3}}>{L3(L,lang)}</span>
-                <span style={{fontSize:26,fontWeight:900,lineHeight:1}}>{j.posts.toLocaleString("en-IN")}</span>
-                <span style={{fontSize:13,fontWeight:800,opacity:.9}}>{j.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}</span>
+                <span style={{background:"#facc15",color:"#1e1b4b",fontSize:11.5,fontWeight:900,padding:"3px 9px",borderRadius:20,letterSpacing:.3,textTransform:"uppercase"}}>{L3(L,lang)}</span>
+                <span style={{fontSize:34,fontWeight:900,lineHeight:1,color:"#fde047",textShadow:"0 2px 6px rgba(0,0,0,.6)"}}>{j.posts.toLocaleString("en-IN")}</span>
+                <span style={{fontSize:14,fontWeight:900,color:"#fde047"}}>{j.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}</span>
               </div>
-              <div style={{fontSize:16,fontWeight:900,lineHeight:1.3,display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{titleIn(j,lang)}</div>
-              <div style={{fontSize:12.5,fontWeight:700,opacity:.95,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:""}{j.lastDate&&j.place?" · ":""}{j.place||""}</div>
-              <span style={{alignSelf:"flex-start",background:"#fff",color:"#0f172a",fontSize:12.5,fontWeight:900,padding:"5px 12px",borderRadius:6}}>{L3({en:"Read more",hi:"पूरी जानकारी",te:"పూర్తి వివరాలు"},lang)} →</span>
+              <div style={{fontSize:18,fontWeight:900,lineHeight:1.28,textShadow:"0 2px 8px rgba(0,0,0,.75)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{titleIn(j,lang)}</div>
+              <div style={{fontSize:13,fontWeight:800,textShadow:"0 1px 4px rgba(0,0,0,.8)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:""}{j.lastDate&&j.place?" · ":""}{j.place||""}</div>
+              <span style={{alignSelf:"flex-start",background:"#dc2626",color:"#fff",fontSize:13,fontWeight:900,padding:"6px 14px",borderRadius:6,boxShadow:"0 2px 8px rgba(0,0,0,.4)"}}>{L3({en:"Read more",hi:"पूरी जानकारी",te:"పూర్తి వివరాలు"},lang)} →</span>
             </div>
-            <svg viewBox="0 0 48 48" width="74" height="74" aria-hidden="true" style={{flexShrink:0,alignSelf:"center",opacity:.9,background:"rgba(255,255,255,.14)",borderRadius:"50%",padding:12}}><path d={L.icon} fill="#fff" fillRule="evenodd"/></svg>
           </a>);})}
       </div>
       {n>1&&<div style={{position:"absolute",bottom:8,right:14,display:"flex",gap:5}}>
@@ -1520,7 +1528,7 @@ function HomePage({setPage,setSelectedJob}){
   const count=(n,label,href,pid)=>(<a href={href} onClick={pid?inApp(()=>setPage(pid)):undefined} style={{color:"#fff",fontWeight:800,whiteSpace:"nowrap"}}><span style={{color:C.gold}}>{n}</span> {label}</a>);
   return(
     <div style={{maxWidth:1200,margin:"0 auto",padding:"10px 12px 24px"}}>
-      {SLIDE_ON&&!q&&!st&&(loading?<div style={{height:172,borderRadius:12,background:"#e2e8f0",marginBottom:12}}/>:<JobSlider jobs={jobs} open={open}/>)}
+      {SLIDE_ON&&!q&&!st&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0",marginBottom:12}}/>:<JobSlider jobs={jobs} open={open}/>)}
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
         <h1 style={{fontSize:18,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TSPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TSPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:14,outline:"none",background:"#fff"}}/>
