@@ -1533,6 +1533,7 @@ const GUIDE_SLIDES=[
    title:{en:"Telangana Police Constable 2026 Preparation Guide",hi:"तेलंगाना पुलिस कांस्टेबल 2026 तैयारी गाइड",te:"తెలంగాణ పోలీస్ కానిస్టేబుల్ 2026 ప్రిపరేషన్ గైడ్"},
    sub:{en:"Exam pattern, syllabus, physical test and study plan (in Telugu)",hi:"परीक्षा पैटर्न, सिलेबस, शारीरिक परीक्षा और स्टडी प्लान (तेलुगु में)",te:"పరీక్ష విధానం, సిలబస్, ఫిజికల్ టెస్ట్, స్టడీ ప్లాన్"}},
 ];
+const BIG_INDIA=/\b(UPSC|SSC|RRB|RRC|Railway|IBPS|SBI|State Bank|LIC|RBI|NABARD|Bank of|Agniveer|Indian Army|Indian Navy|Air Force|Coast Guard|BSF|CRPF|CISF|ITBP|SSB|Assam Rifles|NDA|India Post|GDS|ESIC|DRDO|ISRO)\b/i;
 function GuideSlide({g,lang,active}){
   return(<a href={g.href[lang]||g.href.en} aria-hidden={!active} tabIndex={active?0:-1}
     style={{flex:"0 0 100%",height:"100%",position:"relative",color:"#fff",textDecoration:"none",overflow:"hidden"}}>
@@ -1549,9 +1550,12 @@ function GuideSlide({g,lang,active}){
 }
 function JobSlider({jobs,open}){
   const {lang}=useLang();
-  const top=jobs.filter(j=>(j.posts||0)>0&&(j.daysLeft==null||j.daysLeft>=0)).sort((a,b)=>(b.posts||0)-(a.posts||0)).slice(0,6);
-  // order: IAS guide first, then two big jobs, the police guide, then the other jobs
-  const slides=[{guide:GUIDE_SLIDES[0]},...top.slice(0,2),{guide:GUIDE_SLIDES[1]},...top.slice(2)];
+  // Her rule (Dec 23): only big exams that lakhs of aspirants across India look for, not every job.
+  // Big = an all-India recruiter with 100+ posts, or any recruitment with 1,000+ posts (big state police, teacher drives).
+  const top=jobs.filter(j=>(j.posts||0)>0&&(j.daysLeft==null||j.daysLeft>=0)&&((j.posts||0)>=1000||((j.posts||0)>=100&&BIG_INDIA.test(`${j.title||""} ${j.orgCode||""} ${j.org||""}`))))
+    .sort((a,b)=>(b.posts||0)-(a.posts||0)).slice(0,6);
+  // order: each guide, then two big jobs, and so on (a new "How to become" guide added to GUIDE_SLIDES gets its own slide)
+  const slides=[];let gi=0,ji=0;while(gi<GUIDE_SLIDES.length||ji<top.length){if(gi<GUIDE_SLIDES.length)slides.push({guide:GUIDE_SLIDES[gi++]});slides.push(...top.slice(ji,ji+2));ji+=2;}
   const [i,setI]=useState(0);const [hold,setHold]=useState(false);
   useEffect(()=>{if(hold||slides.length<2)return;let still=false;try{still=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}if(still)return;
     const t=setInterval(()=>setI(x=>(x+1)%slides.length),4000);return()=>clearInterval(t);},[hold,slides.length]);
