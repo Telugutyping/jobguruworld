@@ -1537,22 +1537,6 @@ function Box({title,href,onAll,color,children,allLabel,minH}){
 // Pictures are our own drawings: a colour and a simple icon for each sector, never logos or other sites' images.
 const SLIDE_ON=true;
 // Big picture cards for the two free tools (her ask, Dec 23: big, eye-catching, easy to click)
-// Small tool cards at the side of the banner (her ask, Dec 23: the big tool cards took the whole page; small, on one side)
-function ToolSide({lang}){
-  const T=o=>L3(o,lang);
-  const card=(href,bg,icon,title,cta)=>(<a href={href} className="jgtoolmini" style={{position:"relative",display:"flex",alignItems:"center",gap:10,background:bg,color:"#fff",borderRadius:12,padding:"10px 12px",textDecoration:"none",boxShadow:"0 2px 8px rgba(15,23,42,.18)",overflow:"hidden",minWidth:0}}>
-    <span aria-hidden="true" style={{width:38,height:38,borderRadius:10,background:"rgba(255,255,255,.22)",display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{icon}</span>
-    <span style={{minWidth:0}}><span style={{display:"block",fontSize:10,fontWeight:900,letterSpacing:".05em",opacity:.9}}>{T({en:"FREE TOOL",hi:"फ़्री टूल",te:"ఉచిత టూల్"})}</span>
-      <span style={{display:"block",fontSize:14,fontWeight:900,lineHeight:1.2}}>{title}</span>
-      <span style={{display:"block",fontSize:11.5,fontWeight:800,marginTop:2,opacity:.95}}>{cta} →</span></span></a>);
-  const cam=<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>;
-  const cal=<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>;
-  return(<aside aria-label={T({en:"Free tools",hi:"फ़्री टूल्स",te:"ఉచిత టూల్స్"})} className="jgtoolside">
-    {card("/photo-resizer","linear-gradient(135deg,#f59e0b,#ea580c)",cam,T({en:"Photo & Signature Resizer",hi:"फ़ोटो-सिग्नेचर रीसाइज़र",te:"ఫోటో & సంతకం రీసైజర్"}),T({en:"Resize free",hi:"फ़्री रीसाइज़",te:"ఉచితంగా రీసైజ్"}))}
-    {card("/age-calculator","linear-gradient(135deg,#3b82f6,#1d4ed8)",cal,T({en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}),T({en:"Check my age",hi:"उम्र देखें",te:"వయసు చూడండి"}))}
-  </aside>);
-}
-const TOP2_CSS=".jgtop2{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:12px;margin-bottom:12px;align-items:stretch}.jgtop2 .jgslider{margin-bottom:0!important}.jgtoolside{display:flex;flex-direction:column;gap:10px}.jgtoolside a{flex:1}@media (max-width:760px){.jgtop2{grid-template-columns:1fr}.jgtoolside{flex-direction:row}.jgtoolside a{flex:1 1 0}}";
 function ToolPromo({lang}){
   const T=o=>L3(o,lang);
   const card=(href,bg,glow,art,title,sub,cta)=>(
@@ -1761,8 +1745,7 @@ function HomePage({setPage,setSelectedJob}){
   return(
     <div style={{maxWidth:1200,margin:"0 auto",padding:"10px 12px 24px"}}>
       {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>startTransition(()=>setSt(null))}/>;})()}
-      {NEWROWS&&!q&&!st?<div className="jgtop2"><style>{TOP2_CSS}</style>{SLIDE_ON&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0"}}/>:<JobSlider jobs={jobs} open={open}/>)}<ToolSide lang={lang}/></div>
-      :SLIDE_ON&&!q&&!st&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0",marginBottom:12}}/>:<JobSlider jobs={jobs} open={open}/>)}
+      {SLIDE_ON&&!q&&!st&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0",marginBottom:12}}/>:<JobSlider jobs={jobs} open={open}/>)}
       {!q&&!st&&!NEWROWS&&<ToolPromo lang={lang}/>}
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
         {!isTopic(st)&&<h1 style={{fontSize:18,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
@@ -2395,6 +2378,8 @@ function Site(){
                 {t(id)}
               </a>
             ))}
+            {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
+              <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
           </div>
 
           <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
