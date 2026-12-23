@@ -2204,6 +2204,7 @@ function Site(){
           <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px"}}>{t("contact")}</a>
           <button onClick={()=>chooseState("walkin")} style={{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>
           <button onClick={()=>chooseState("private")} style={{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</button>
+          {/* Free tools: kept in this row, not in the top menu, so they never hide under the language buttons on phones */}
           <a href="/photo-resizer" style={{background:C.gold,color:"#1f1300",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,flexShrink:0,textDecoration:"none"}}>{t("photo-resizer")}</a>
           <a href="/age-calculator" style={{background:"#2563eb",color:"#fff",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,flexShrink:0,textDecoration:"none"}}>{t("age-calculator")}</a>
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
