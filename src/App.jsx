@@ -760,14 +760,14 @@ const fullCopyText = (job, iframeDoc, lang="te") => {
 // then a line that sends readers to the full article on our site. Facts come from the article's own key-facts box,
 // in the language on screen; the article itself is not changed.
 const SHORT_L={
-  en:{vac:"Vacancies",qual:"Qualification",pay:"Pay",last:"Last date",read:"Eligibility, how to apply and the official link are on our website. Read the full details here 👇",more:"New govt jobs every day"},
-  te:{vac:"ఖాళీలు",qual:"అర్హత",pay:"జీతం",last:"చివరి తేదీ",read:"అర్హతలు, దరఖాస్తు విధానం, అధికారిక లింక్ మా వెబ్‌సైట్‌లో ఉన్నాయి. పూర్తి వివరాలు ఇక్కడ చదవండి 👇",more:"రోజూ కొత్త ప్రభుత్వ ఉద్యోగాలు"},
-  hi:{vac:"पद",qual:"योग्यता",pay:"वेतन",last:"अंतिम तिथि",read:"पात्रता, आवेदन का तरीका और आधिकारिक लिंक हमारी वेबसाइट पर हैं। पूरी जानकारी यहाँ पढ़ें 👇",more:"रोज़ नई सरकारी नौकरियाँ"},
+  en:{vac:"Vacancies",posts:"Posts",venue:"Venue",time:"Time",more_n:n=>`+${n} more`,qual:"Qualification",pay:"Pay",last:"Last date",read:"Eligibility, how to apply and the official link are on our website. Read the full details here 👇",more:"New govt jobs every day"},
+  te:{vac:"ఖాళీలు",posts:"పోస్టులు",venue:"వేదిక",time:"సమయం",more_n:n=>`+ మరో ${n}`,qual:"అర్హత",pay:"జీతం",last:"చివరి తేదీ",read:"అర్హతలు, దరఖాస్తు విధానం, అధికారిక లింక్ మా వెబ్‌సైట్‌లో ఉన్నాయి. పూర్తి వివరాలు ఇక్కడ చదవండి 👇",more:"రోజూ కొత్త ప్రభుత్వ ఉద్యోగాలు"},
+  hi:{vac:"पद",posts:"पद का नाम",venue:"स्थान",time:"समय",more_n:n=>`+${n} और`,qual:"योग्यता",pay:"वेतन",last:"अंतिम तिथि",read:"पात्रता, आवेदन का तरीका और आधिकारिक लिंक हमारी वेबसाइट पर हैं। पूरी जानकारी यहाँ पढ़ें 👇",more:"रोज़ नई सरकारी नौकरियाँ"},
 };
 const shortCopyText=(job,iframeDoc,lang="en")=>{
   if(lang==="te"&&!job.teluguTitle&&!job.articleUrl) lang="en"; // no Telugu article on this post
   const L=SHORT_L[lang]||SHORT_L.en, tx=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
-  let title="",org="",deadline="",facts=[];
+  let title="",org="",deadline="",facts=[];const add={};
   try{
     const doc=iframeDoc&&iframeDoc.querySelector("article")?iframeDoc:(job.articleHtml?new DOMParser().parseFromString(job.articleHtml,"text/html"):null);
     if(doc){
@@ -776,14 +776,31 @@ const shortCopyText=(job,iframeDoc,lang="en")=>{
       org=tx(art.querySelector(".org strong"));
       art.querySelectorAll(".slip > div").forEach(d=>{const k=tx(d.querySelector("small")),v=tx(d.querySelector("span"));if(k&&v)facts.push([k,shortText(v,70)]);});
       deadline=tx(art.querySelector(".deadline span"));
+      // the facts people decide on, from this article's own sections: post names, qualification, pay
+      const sec=re=>[...art.querySelectorAll("section")].find(x=>re.test(tx(x.querySelector("h2"))));
+      const has=re=>facts.some(([k])=>re.test(k));
+      const ps=sec(/post|పోస్టు|पद/i), rows=ps?[...ps.querySelectorAll("table tr")].map(r=>tx(r.querySelector("td"))).filter(x=>x&&!/^(total|grand total|మొత్తం|कुल)\b/i.test(x)&&!/^\d+$/.test(x)):[];
+      if(rows.length&&rows.length<=40){const n=[...new Set(rows)];add.posts=n.slice(0,3).join(", ")+(n.length>3?` ${L.more_n(n.length-3)}`:"");}
+      const qs=sec(/qualif|eligib|విద్యార్హత|అర్హత|योग्यता|पात्रता/i), q=qs&&(qs.querySelector("li")||qs.querySelector("p"));
+      if(q&&!has(/qualif|అర్హత|योग्यता/i)) add.qual=shortText(tx(q),110);
+      const pay=tx(art.querySelector(".pay strong"));
+      if(pay&&!has(/pay|salary|జీతం|वेतन/i)) add.pay=shortText(pay,60);
+      // walk-ins: venue and reporting time, as the notice prints them (taken from the English article; names and times read the same)
+      if(isWalkin(job)){const en=doc.querySelector('article[lang="en"]')||art;
+        en.querySelectorAll(".lbl, td:first-child").forEach(l=>{const k=tx(l),row=l.closest("tr"),v=row?tx(row.querySelectorAll("td")[1]):tx(l.parentElement).replace(k,"").replace(/^[:\s-]+/,"");
+          if(!v) return; if(!add.venue&&/venue|place of interview|interview at/i.test(k)) add.venue=shortText(v,110); if(!add.time&&/reporting time|time of interview|^time\b|registration time/i.test(k)) add.time=shortText(v,60);});}
     }
   }catch(e){}
   if(!title) title=titleIn(job,lang);
-  if(!facts.length){
-    if(job.posts) facts.push([L.vac,String(job.posts)]);
-    if(job.qual) facts.push([L.qual,shortText(job.qual,70)]);
-    if(job.salary&&job.salary!=="As per notification") facts.push([L.pay,payShort(job.salary,lang,60)]);
-  }
+  if(!facts.length&&job.posts) facts.push([L.vac,String(job.posts)]);
+  if(add.posts) facts.unshift([L.posts,add.posts]);
+  const qual=add.qual||(lang==="en"&&!facts.some(([k])=>/qualif/i.test(k))&&job.qual?shortText(job.qual,110):"");
+  if(qual) facts.push([L.qual,qual]);
+  const pay=add.pay||(!facts.some(([k])=>/pay|salary|జీతం|वेतन/i.test(k))&&job.salary&&job.salary!=="As per notification"?payShort(job.salary,lang,60):"");
+  if(pay) facts.push([L.pay,pay]);
+  if(job.place&&job.category==="job") facts.push([L3(PLACE_L,lang),job.place]);
+  if(add.venue) facts.push([L.venue,add.venue]);
+  if(add.time) facts.push([L.time,add.time]);
   const isGuide=job.category==="guide";
   const lines=[
     `📢 *${title}*`,
