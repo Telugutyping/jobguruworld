@@ -21,6 +21,14 @@
       "destination": "/api/site?p=page&name=:name"
     },
     {
+      "source": "/tools",
+      "destination": "/tools/index.html"
+    },
+    {
+      "source": "/tools/:name(photo-resizer|age-calculator)",
+      "destination": "/tools/:name.html"
+    },
+    {
       "source": "/jobs-by-state",
       "destination": "/api/site?p=states"
     },
