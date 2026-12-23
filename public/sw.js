@@ -2,7 +2,7 @@
    Pages and job lists always come from the network first, so nothing goes stale.
    Only the app's own fixed files (scripts, styles, icons) are kept for speed,
    and a saved copy of a page is shown only when the phone is offline. */
-const VER = "jg-v1";
+const VER = "jg-v2";
 const SHELL = ["/", "/icon-192.png", "/icon-512.png", "/site.webmanifest"];
 
 self.addEventListener("install", e => {

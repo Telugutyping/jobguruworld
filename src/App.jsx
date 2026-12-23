@@ -362,20 +362,21 @@ const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get(
 // Hidden when the site is already open as the installed app.
 const INSTALL_L={en:"Install app",hi:"ऐप इंस्टॉल करें",te:"యాప్ ఇన్‌స్టాల్ చేయండి"};
 const IOS_TIP={en:"On iPhone: tap Share, then \"Add to Home Screen\".",hi:"iPhone पर: Share दबाएँ, फिर \"Add to Home Screen\" चुनें।",te:"iPhoneలో: Share నొక్కి, \"Add to Home Screen\" ఎంచుకోండి."};
+const ANDROID_TIP={en:"Tap the ⋮ menu at the top right of your browser, then \"Install app\" or \"Add to Home screen\".",hi:"ब्राउज़र में ऊपर दाईं ओर ⋮ मेनू दबाएँ, फिर \"Install app\" या \"Add to Home screen\" चुनें।",te:"బ్రౌజర్‌లో పైన కుడివైపు ⋮ మెనూ నొక్కి, \"Install app\" లేదా \"Add to Home screen\" ఎంచుకోండి."};
 function InstallApp({lang}){
   const standalone=typeof window!=="undefined"&&((window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone);
   const ios=typeof navigator!=="undefined"&&/iphone|ipad|ipod/i.test(navigator.userAgent);
   const [ev,setEv]=useState(()=>typeof window!=="undefined"?window.__jgInstall||null:null);
   const [tip,setTip]=useState(false);
   useEffect(()=>{const f=()=>setEv(window.__jgInstall||null);window.addEventListener("jg-install",f);return()=>window.removeEventListener("jg-install",f);},[]);
-  if(standalone||(!ev&&!ios))return null;
+  if(standalone)return null;   // already open as the installed app
   const click=async()=>{
     if(ev){try{ev.prompt();await ev.userChoice;}catch(e){}window.__jgInstall=null;setEv(null);}
     else setTip(x=>!x);
   };
   return(<span style={{position:"relative",flexShrink:0,marginLeft:4}}>
     <button onClick={click} style={{background:"#16a34a",border:"1px solid #22c55e",padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fff",fontWeight:800,fontSize:13.5,cursor:"pointer"}}>⤓ {L3(INSTALL_L,lang)}</button>
-    {tip&&<span role="status" style={{position:"absolute",top:"110%",left:0,zIndex:50,background:"#fff",color:"#0f172a",border:"1px solid #cbd5e1",borderRadius:8,padding:"8px 10px",fontSize:13,fontWeight:700,width:230,boxShadow:"0 6px 18px rgba(0,0,0,.2)"}}>{L3(IOS_TIP,lang)}</span>}
+    {tip&&<span role="status" onClick={()=>setTip(false)} style={{position:"fixed",left:12,right:12,top:12,zIndex:1000,background:"#fff",color:"#0f172a",border:"2px solid #16a34a",borderRadius:10,padding:"12px 14px",fontSize:14.5,fontWeight:700,lineHeight:1.45,boxShadow:"0 10px 30px rgba(0,0,0,.35)",display:"block"}}>📲 {L3(ios?IOS_TIP:ANDROID_TIP,lang)} <span style={{color:"#16a34a",fontWeight:900,marginLeft:6}}>OK</span></span>}
   </span>);
 }
 // No round badge on job rows (her choice, Dec 23). ?badge=1 shows it again in this tab only, to compare.
