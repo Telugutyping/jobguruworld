@@ -194,7 +194,10 @@ const jobTitles = (job,lang) => {
 // More languages: the site is written in English, Hindi and Telugu. Every other Indian language is a free
 // machine translation by Google Translate in the reader's own browser (no AI cost); it can have mistakes.
 const MORE_LANGS=[["as","অসমীয়া","Assamese"],["bn","বাংলা","Bengali"],["doi","डोगरी","Dogri"],["gu","ગુજરાતી","Gujarati"],["kn","ಕನ್ನಡ","Kannada"],["gom","कोंकणी","Konkani"],["mai","मैथिली","Maithili"],["ml","മലയാളം","Malayalam"],["mni-Mtei","ꯃꯤꯇꯩꯂꯣꯟ","Manipuri"],["mr","मराठी","Marathi"],["ne","नेपाली","Nepali"],["or","ଓଡ଼ିଆ","Odia"],["pa","ਪੰਜਾਬੀ","Punjabi"],["sa","संस्कृतम्","Sanskrit"],["sd","سنڌي","Sindhi"],["ta","தமிழ்","Tamil"],["ur","اردو","Urdu"]];
-const gtLang=()=>{try{const m=document.cookie.match(/(?:^|;\s*)googtrans=\/[^/]*\/([^;]+)/);return m&&m[1]!=="en"?decodeURIComponent(m[1]):"";}catch(e){return "";}};
+const gtLang=()=>{try{const m=document.cookie.match(/(?:^|;\s*)googtrans=\/[^/]*\/([^;]+)/);const v=m?decodeURIComponent(m[1]):"";
+  // Telugu and Hindi are our own languages, never Google's: a googtrans cookie for them is left over from an article's translator, so clear it.
+  if(v==="te"||v==="hi"){const b=window.location.hostname.replace(/^www\./,"");document.cookie="googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";if(b.includes("."))document.cookie=`googtrans=;path=/;domain=.${b};expires=Thu, 01 Jan 1970 00:00:00 GMT`;return "";}
+  return v&&v!=="en"?v:"";}catch(e){return "";}};
 const setGt=code=>{
   const host=window.location.hostname, base=host.replace(/^www\./,"");
   const put=v=>{document.cookie=`googtrans=${v};path=/${v?"":";expires=Thu, 01 Jan 1970 00:00:00 GMT"}`;if(base.includes("."))document.cookie=`googtrans=${v};path=/;domain=.${base}${v?"":";expires=Thu, 01 Jan 1970 00:00:00 GMT"}`;};
