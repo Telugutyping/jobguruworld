@@ -851,6 +851,7 @@ function ArticleView({job,onBack,onOpen}){
       </div>
       {job.category!=="guide"&&isExpired(job.lastDate)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
       <iframe ref={ref} title={job.title} srcDoc={gtLang()&&job.articleHtml?job.articleHtml.replace(/<\/body>/i,GT_SCRIPT+"</body>"):job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
+      {job.category!=="guide"&&<div style={{padding:"16px 16px 0"}}><ToolPromo lang={lang}/></div>}
       {job.category!=="guide"&&<RelatedJobs job={job} onOpen={onOpen}/>}
     </div>
   );
