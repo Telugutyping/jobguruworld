@@ -2,7 +2,7 @@
 // 1. LIST    read the trusted job / education news sites and keep one list (table news_finder_items). No AI.
 // 2. TRIAGE  Gemini marks repeats, wrong items and the state, so the best items go first.
 // 3. SOURCE  open the news article, look for the matching official PDF, keep both.
-// 4. WRITE   facts, then one short article each in English, Hindi and Telugu.
+// 4. WRITE   facts, then one short article each in English and Hindi, and in Telugu where Telugu readers apply (langsFor).
 // 5. CHECK   Gemini compares the article with the source; wrong words are corrected, then checked again.
 // 6. POST    setting np_mode: "live" posts, anything else saves an unlisted preview.
 // Secrets stay in Supabase (GEMINI_API_KEY and the optional GROQ_API_KEY in function secrets, the schedule password in Vault). Nothing secret is in this file.
@@ -33,6 +33,14 @@ export const stateKey = (x: any) => x.region === "central" ? "" : stateName(`${x
 export const BROAD = /\b(10th|matric|ssc cgl|chsl|mts|gd|constable|clerk|apprentice|iti|inter(mediate)?|12th|ntpc|group[- ]?(c|d|4|iv)|assistant|po\b|probationary|teacher|tet|dsc|vro|vra|anganwadi|asha|home guard)\b/i;
 export const NICHE = /\b(mbbs|md\b|ms\b|ph\.?\s?d|phd|research|scientist|jrf|srf|fellow|guest faculty|faculty|professor|senior resident|junior resident|resident doctor|young professional|project (staff|associate|assistant)|post[- ]?doc|consultant)\b/i;
 export const NATIONAL = /\b(upsc|ssc|ibps|sbi|rbi|nabard|lic|rrb|rrc|railway|bank|bsf|crpf|cisf|itbp|ssb|army|navy|air force|coast guard|drdo|isro|aiims|esic|epfo|kvs|nvs|ntpc|ongc|bhel|iocl|gail|sail|coal india|powergrid|fci|nhpc|post office|india post|gds)\b/i;
+// owner, 23 Dec 2026: English and Hindi on every post; Telugu only where Telugu readers apply (Telangana, Andhra Pradesh
+// and the big all-India recruiters in NATIONAL), so the free Gemini allowance goes to more posts a day
+export function langsFor(it: any) {
+  const f = it.detail?.facts || {}, t = [it.title_en, it.title, it.organisation, f.org_short, f.org_full].filter(Boolean).join(" ");
+  const te = ["telangana", "andhra"].includes(it.region) || /\b(telangana|andhra)\b/i.test(String(f.state || "")) || (it.region === "central" && NATIONAL.test(t));
+  return te ? ["en", "te", "hi"] : ["en", "hi"];
+}
+export const langsOf = (art: any) => ["en", "te", "hi"].filter((l) => art?.[l]);
 const MAX_TRIES_PER_DAY = 120; // room for the day's ceiling
 
 const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
@@ -642,22 +650,22 @@ async function check(it: any) {
   const art = it.detail.art, plain = (a: any) => strip(JSON.stringify({ ...a, links_title: undefined, link_apply: undefined, link_pdf: undefined, link_site: undefined, pdf_note: undefined, button: undefined }));
   const v = await gemini([{ text: [sourceText(it), "", `Compare the article below with the text above. Report only wrong FACTS: a figure under the wrong label (candidates shown as posts), the wrong state, dates, times, numbers, pay, age, fee, qualification, names, addresses, how to apply. A fact that the text above does not support is wrong too. Today is ${today()}; a detail left out belongs in "missing", and a different way of writing the same date or amount is not a mistake.`,
     'Return JSON {"problems":[{"lang":"en|te|hi","wrong":"the exact words copied from the article","right":"the corrected words in the same language, or empty to remove them when the text above has nothing in their place (never a general sentence)","why":""}],"missing":[{"lang":"en|te|hi","what":"the missing fact with its value"}],"repeats":[{"lang":"en|te|hi","text":"exact words"}],"spelling":[{"lang":"te|hi","wrong":"one word","right":"one word"}]}. repeats = a whole sentence or list point that only says again what an earlier section of the same article already says, or that gives no fact at all; copy the LATER one exactly. Not table rows, not the introduction, not the top box. Empty list if all facts are right. spelling = single Telugu or Hindi words that are misspelt or are no real words, not names, not a matter of taste (at most 10). missing = only facts without which a candidate cannot act: last date, interview or exam date and time, venue or postal address, way to apply, qualification of a post, fee, number of posts, age relaxation, pay, a selection stage, exam pattern. Not small details.',
-    ...["en", "te", "hi"].map((l) => `ARTICLE ${l}: ${plain(art[l])}`)].join("\n") }], 5000);
-  for (const l of ["te", "hi"]) art[l] = respell(art[l], v.spelling, l);
+    ...langsOf(art).map((l) => `ARTICLE ${l}: ${plain(art[l])}`)].join("\n") }], 5000);
+  for (const l of ["te", "hi"]) if (art[l]) art[l] = respell(art[l], v.spelling, l);
   for (const p of v.repeats || []) if (p?.text && art[p.lang]) art[p.lang] = dropPoint(art[p.lang], p.text);
-  const problems = (v.problems || []).filter((p: any) => p && p.wrong && p.wrong !== p.right);
+  const problems = (v.problems || []).filter((p: any) => p && p.wrong && p.wrong !== p.right && art[p.lang]);
   const missing = (v.missing || []).filter((p: any) => p?.what && art[p.lang]);
   if (!problems.length && missing.length && (it.detail.fixes || 0) < 2) {
     for (const l of [...new Set(missing.map((p: any) => p.lang))] as string[]) art[l] = await writeOne(it, l, "\nTHE LAST VERSION LEFT THESE OUT, PUT THEM IN: " + JSON.stringify(missing.filter((p: any) => p.lang === l).map((p: any) => p.what)));
     return { status: "written", detail: { ...it.detail, art, fixes: (it.detail.fixes || 0) + 1, added: missing } };
   }
-  if (!problems.length) { await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = await dropRepeats(art[l], l); })); return { status: "checked", detail: { ...it.detail, art } }; }
+  if (!problems.length) { await Promise.all(langsOf(art).map(async (l) => { art[l] = await dropRepeats(art[l], l); })); return { status: "checked", detail: { ...it.detail, art } }; }
   if ((it.detail.fixes || 0) >= 2) {
     // last round: the same figures in other words are no mistake, and up to three real ones are put right on the spot
     const real = problems.filter((p: any) => !sameFigures(p.wrong, p.right));
     let ok = real.length <= 3;
     for (const p of real) { const n = ok && art[p.lang] ? swap(art[p.lang], p.wrong, p.right) : null; if (n) art[p.lang] = n; else ok = false; }
-    if (ok) { await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = tidy(await dropRepeats(art[l], l), it.detail.facts, it.kind, l); })); return { status: "checked", detail: { ...it.detail, art, fixed: [...(it.detail.fixed || []), ...real].slice(0, 20) } }; }
+    if (ok) { await Promise.all(langsOf(art).map(async (l) => { art[l] = tidy(await dropRepeats(art[l], l), it.detail.facts, it.kind, l); })); return { status: "checked", detail: { ...it.detail, art, fixed: [...(it.detail.fixed || []), ...real].slice(0, 20) } }; }
   }
   if ((it.detail.fixes || 0) >= 2) return { status: "held", notes: "facts still differ: " + problems.map((p: any) => `${p.lang}: ${p.wrong} / ${p.right}`).join(" | ").slice(0, 500) };
   let left = 0;
@@ -747,7 +755,7 @@ var saved=null;try{saved=localStorage.getItem("jgw_lang");}catch(e){}
 window.addEventListener("message",function(e){var l=e.data&&e.data.jgwLang;if(l==="en"||l==="hi"||l==="te")show(l);});
 show(saved==="te"||saved==="hi"?saved:"en");
 })();</script>`;
-  return head.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${E(strip(art.en.title))}</title>`) + `</head>\n<body>\n<div class="lang" role="group" aria-label="Language">\n  <button type="button" data-l="en" aria-pressed="true">English</button>\n  <button type="button" data-l="hi" aria-pressed="false">हिन्दी</button>\n  <button type="button" data-l="te" aria-pressed="false">తెలుగు</button>\n</div>\n${one("te", false)}\n${one("en", true)}\n${one("hi", true)}\n${js}\n</body>\n</html>\n`;
+  return head.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${E(strip(art.en.title))}</title>`) + `</head>\n<body>\n<div class="lang" role="group" aria-label="Language">\n  <button type="button" data-l="en" aria-pressed="true">English</button>\n  <button type="button" data-l="hi" aria-pressed="false">हिन्दी</button>\n${art.te ? '  <button type="button" data-l="te" aria-pressed="false">తెలుగు</button>\n' : ""}</div>\n${art.te ? one("te", false) + "\n" : ""}${one("en", !!art.te)}\n${one("hi", true)}\n${js}\n</body>\n</html>\n`;
 }
 const isDue = (s: string) => /last date|closing|deadline|exam date|చివరి|పరీక్ష తేదీ|अंतिम|परीक्षा तिथि/i.test(s);
 const niceDate = (d: string) => d ? `${Number(d.slice(8))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : "";
@@ -762,7 +770,7 @@ async function post(it: any, live: boolean) {
   const tpl = t?.details_json?.article_html || ""; if (!tpl.includes("</head>")) throw new Error("design template is missing");
   const LABEL: Record<string, string> = { job: it.region === "telangana" ? "Telangana Govt" : it.region === "andhra" ? "AP Govt" : it.region === "other-state" ? "State Govt" : "Central Govt", admit: "Admit Cards", result: "Results", admission: "Admissions", scholarship: "Scholarships" };
   const single = it.kind === "job" && (f.posts || []).length === 1 && f.town && f.state && isoOk(f.notice_date) && isoOk(f.last_date) && it.official_url;
-  const row = { category: live ? it.kind : "preview", sub_category: it.region === "private" ? "Private" : String(f.section || "").replace(/\s*\(.*$/, "") || LABEL[it.kind], title_en: strip(a.en.title).slice(0, 300), title_te: strip(a.te.title).slice(0, 300), organization: f.org_short || f.org_full || it.organisation || "",
+  const row = { category: live ? it.kind : "preview", sub_category: it.region === "private" ? "Private" : String(f.section || "").replace(/\s*\(.*$/, "") || LABEL[it.kind], title_en: strip(a.en.title).slice(0, 300), title_te: a.te ? strip(a.te.title).slice(0, 300) : null, organization: f.org_short || f.org_full || it.organisation || "",
     vacancies: String(f.vacancies || ""), qualification: f.qualification || "", salary: f.pay || "", last_date: niceDate(isoOk(f.last_date)), apply_url: safe(f.apply_url) || safe(f.download_url) || safe(f.website) || "", is_urgent: false, is_hot: false,
     details_json: { kind: it.kind, age: [f.age, f.age_as_on && "as on " + f.age_as_on].filter(Boolean).join(" "), fee: f.fee || "", title_hi: strip(a.hi.title).slice(0, 300), exam_date: isoOk(f.exam_date) || null, result_date: isoOk(f.result_date) || null, notice_no: f.notice_no || "", notice_date: isoOk(f.notice_date),
       ...(stateName(f.state, it.region) ? { state: stateName(f.state, it.region) } : {}),
@@ -794,14 +802,14 @@ async function post(it: any, live: boolean) {
 export function sameYears(row: any) {
   const d = row.details_json, yrs = (t: string) => String(t || "").match(/\b20\d\d\b/g) || [];
   const keep = (t: string, re: RegExp) => String(t || "").replace(/[^\u0000-\u024F\u2000-\u206F\u20B9\u00A0-\u00FF]/g, (c) => re.test(c) ? c : "").replace(/\s{2,}/g, " ").trim();
-  row.title_te = keep(row.title_te, /[\u0C00-\u0C7F]/); d.title_hi = keep(d.title_hi, /[\u0900-\u097F]/);
-  const all = [row.title_en, row.title_te, d.title_hi], first = all.map((t) => yrs(t)[0]).filter(Boolean);
+  row.title_te = row.title_te ? keep(row.title_te, /[\u0C00-\u0C7F]/) : null; d.title_hi = keep(d.title_hi, /[\u0900-\u097F]/);
+  const all = [row.title_en, row.title_te, d.title_hi].filter(Boolean), first = all.map((t) => yrs(t)[0]).filter(Boolean);
   if (new Set(first).size < 2) return row;
   const count: Record<string, number> = {}; for (const y of first) count[y] = (count[y] || 0) + 1;
   const top = Object.entries(count).sort((a, b) => b[1] - a[1]);
   const y = top[0][1] > 1 ? top[0][0] : String(d.notice_date || "").slice(0, 4) || top[0][0];
   const fix = (t: string) => { const w = yrs(t)[0]; return w && w !== y ? String(t).replace(w, y) : t; };
-  row.title_en = fix(row.title_en); row.title_te = fix(row.title_te); d.title_hi = fix(d.title_hi);
+  row.title_en = fix(row.title_en); row.title_te = row.title_te ? fix(row.title_te) : null; d.title_hi = fix(d.title_hi);
   return row;
 }
 
@@ -818,7 +826,7 @@ async function step(it: any, live: boolean) {
   switch (it.status) {
     case "ready": return await source(it);
     case "sourced": return await facts(it);
-    case "facts": { const art: any = {}; await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = await writeOne(it, l); })); return { status: "written", detail: { ...it.detail, art } }; }
+    case "facts": { const art: any = {}; await Promise.all(langsFor(it).map(async (l) => { art[l] = await writeOne(it, l); })); return { status: "written", detail: { ...it.detail, art } }; }
     case "written": return await check(it);
     case "checked": return await post(it, live);
   }
@@ -919,7 +927,7 @@ export async function nextItem(kinds: string[]) {
 // cleans the repeats of a page this program has already posted and saves it again
 async function rebuild(id: number) {
   const { data: it } = await db.from("news_finder_items").select("*").eq("id", id).single(); if (!it?.posted_id || !it.detail?.art) return ["nothing to rebuild"];
-  trust(it.detail.hosts); const art = it.detail.art; await Promise.all(["en", "te", "hi"].map(async (l) => { art[l] = await dropRepeats(art[l], l); }));
+  trust(it.detail.hosts); const art = it.detail.art; await Promise.all(langsOf(art).map(async (l) => { art[l] = await dropRepeats(art[l], l); }));
   const { data: u } = await db.from("updates").select("details_json").eq("id", it.posted_id).single(), old = u.details_json.article_html;
   const details_json = { ...u.details_json, article_html: buildArticle(old.slice(0, old.indexOf("</head>")), it) };
   const { error } = await db.from("updates").update({ details_json }).eq("id", it.posted_id); if (error) throw new Error(error.message);
@@ -1043,7 +1051,7 @@ export function fixHtml(html: string, list: any[], langOf: (i: number) => string
   }
   return { html: s, done, left };
 }
-// compares the finished page with its source in all three languages and puts right what is false
+// compares the finished page with its source in each of its languages and puts right what is false
 async function compare(html: string, it: any) {
   // which language each part of the page is in
   const marks = ["te", "en", "hi"].map((l) => [l, html.search(new RegExp(`<article\\b[^>]*\\bid="${l}"`))] as [string, number]).filter((x) => x[1] >= 0).sort((a, b) => a[1] - b[1]);
@@ -1051,11 +1059,11 @@ async function compare(html: string, it: any) {
   const parts = Object.fromEntries(marks.map((m, i) => [m[0], strip(html.slice(m[1], marks[i + 1]?.[1] ?? html.length))]));
   const src = [String(it.detail.ref || "").slice(0, 30000), it.detail.notice ? "OFFICIAL NOTICE:\n" + String(it.detail.notice).slice(0, 30000) : "", "OFFICIAL LINKS:\n" + (it.detail.links || []).join("\n")].join("\n\n");
   const v = await gemini([{ text: [
-    "You check an article of a website for students and job seekers. Compare it with the SOURCE, fact by fact, in each of its three languages.",
+    "You check an article of a website for students and job seekers. Compare it with the SOURCE, fact by fact, in each of its languages.",
     "Report only what is really false or missing: a wrong number of posts or seats, date, time, age, fee, pay, qualification, place, exam stage, name of the organisation or post; a sentence that says the opposite of the source; a misspelt word or a word that is no real word in Telugu or Hindi; text in the wrong language. Do not report style, word order, short forms, a fact said in other words, or a date written another way.",
     `Return JSON {"wrong":[{"lang":"en|te|hi","wrong":"the exact false words as they stand in the article, a few words only, inside one line or one box, without the label of the box","right":"the right words in the same language, with the real numbers when a number is wrong, never 'varies'","why":""}],"missing":["an important fact of the source that the article does not give, in English"],"ok":true/false}. At most 12 items. Empty lists when all is right.`,
     "SOURCE:\n" + src, ...["en", "te", "hi"].filter((l) => parts[l]).map((l) => `ARTICLE (${l}):\n` + parts[l].slice(0, 25000))].join("\n\n") }], 6000);
-  const { html: out, done, left } = fixHtml(html, v?.wrong || [], langOf);
+  const { html: out, done, left } = fixHtml(html, (v?.wrong || []).filter((w: any) => parts[w?.lang]), langOf); // a post without Telugu has no Telugu to put right
   return { out, done, left, missing: (v?.missing || []).slice(0, 8), v, parts };
 }
 export async function auditOne(test?: { id: number; swap: [string, string][] }) {

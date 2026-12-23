@@ -636,6 +636,7 @@ Keep response brief and encouraging.`}]})
 const jobLink = job => {
   let l="en"; try{l=localStorage.getItem("jgw_lang")||"en";}catch(e){}
   if(job.articleUrl) l="te";
+  else if(l==="te"&&!job.teluguTitle) l="en"; // posts for other states have no Telugu page
   return `https://www.jobguruworld.com${jobPath(job,l)}`;
 };
 // One message with everything: title, key facts, full article, official PDF and apply links
@@ -727,6 +728,7 @@ const articleToText = (doc) => {
 
 // Full article text + direct link; falls back to the short message if there is no article
 const fullCopyText = (job, iframeDoc, lang="te") => {
+  if(lang==="te"&&!job.teluguTitle&&!job.articleUrl) lang="en"; // no Telugu article on this post
   let body="";
   try{
     const doc=iframeDoc&&iframeDoc.querySelector("article")?iframeDoc:(job.articleHtml?new DOMParser().parseFromString(job.articleHtml,"text/html"):null);
@@ -762,6 +764,7 @@ const SHORT_L={
   hi:{vac:"पद",qual:"योग्यता",pay:"वेतन",last:"अंतिम तिथि",read:"पात्रता, आवेदन का तरीका और आधिकारिक लिंक हमारी वेबसाइट पर हैं। पूरी जानकारी यहाँ पढ़ें 👇",more:"रोज़ नई सरकारी नौकरियाँ"},
 };
 const shortCopyText=(job,iframeDoc,lang="en")=>{
+  if(lang==="te"&&!job.teluguTitle&&!job.articleUrl) lang="en"; // no Telugu article on this post
   const L=SHORT_L[lang]||SHORT_L.en, tx=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
   let title="",org="",deadline="",facts=[];
   try{
