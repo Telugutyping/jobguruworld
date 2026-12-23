@@ -2204,10 +2204,14 @@ function Site(){
           <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px"}}>{t("contact")}</a>
           <button onClick={()=>chooseState("walkin")} style={{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>
           <button onClick={()=>chooseState("private")} style={{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</button>
-          {/* Free tools: kept in this row, not in the top menu, so they never hide under the language buttons on phones */}
-          <a href="/photo-resizer" style={{background:C.gold,color:"#1f1300",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,flexShrink:0,textDecoration:"none"}}>{t("photo-resizer")}</a>
-          <a href="/age-calculator" style={{background:"#2563eb",color:"#fff",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,flexShrink:0,textDecoration:"none"}}>{t("age-calculator")}</a>
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
+        </div>
+
+        {/* FREE TOOLS ROW: its own row so the tool buttons are always seen, on phones too (her ask, Dec 23) */}
+        <div style={{background:"#071631",borderTop:"1px solid rgba(255,255,255,0.08)",padding:"5px 12px",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+          <span style={{color:C.gold,fontSize:11,fontWeight:800,whiteSpace:"nowrap",letterSpacing:"0.02em"}}>{L3({en:"Free tools",hi:"फ़्री टूल्स",te:"ఉచిత టూల్స్"},lang)}</span>
+          <a href="/photo-resizer" style={{flex:"1 1 0",maxWidth:200,textAlign:"center",background:C.gold,color:"#1f1300",fontWeight:800,fontSize:12.5,whiteSpace:"nowrap",padding:"7px 10px",borderRadius:6,textDecoration:"none",overflow:"hidden",textOverflow:"ellipsis"}}>{t("photo-resizer")}</a>
+          <a href="/age-calculator" style={{flex:"1 1 0",maxWidth:200,textAlign:"center",background:"#2563eb",color:"#fff",fontWeight:800,fontSize:12.5,whiteSpace:"nowrap",padding:"7px 10px",borderRadius:6,textDecoration:"none",overflow:"hidden",textOverflow:"ellipsis"}}>{t("age-calculator")}</a>
         </div>
         {lgMenu&&<div aria-label="Languages" className="notranslate" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(130px,1fr))",gap:6}}>
