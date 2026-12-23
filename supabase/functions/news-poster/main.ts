@@ -718,6 +718,13 @@ const ACTION: Record<string, Record<string, string>> = {
 };
 // a result that comes as several files: every file that is printed among the official links
 export const filesOf = (it: any) => { const f = it.detail.facts, have = new Set(it.detail.links || []); return !["result", "key"].includes(it.kind) ? [] : (Array.isArray(f.files) ? f.files : []).filter((x: any) => strip(x?.name) && have.has(x.url) && safe(x.url)); };
+// Owner, 23 Dec 2026: a result, hall ticket or answer key opens the exact official page where the roll number is typed, or the result PDF itself, never the board's home page
+const isHome = (u: string) => { try { const x = new URL(u); return /^(\/(home|en|hi|index(\.(html?|php|aspx?))?))*\/?$/i.test(x.pathname) && !x.search; } catch { return true; } };
+export function directLink(it: any) {
+  const f = it.detail.facts, files = filesOf(it);
+  const pick = [safe(f.download_url), safe(f.apply_url), files.length === 1 ? safe(files[0].url) : "", safe(it.official_url)].filter((u: string) => u && !isHome(u));
+  return pick[0] || "";
+}
 export function links(it: any) {
   const f = it.detail.facts, site = safe(f.website), pdf = safe(it.official_url) || (it.kind === "job" && isPdf(safe(f.download_url)) ? safe(f.download_url) : "");
   const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(f.email || "") ? f.email : "", mode = String(f.apply_mode || "").toLowerCase();
@@ -787,7 +794,7 @@ async function post(it: any, live: boolean) {
   const LABEL: Record<string, string> = { job: it.region === "telangana" ? "Telangana Govt" : it.region === "andhra" ? "AP Govt" : it.region === "other-state" ? "State Govt" : "Central Govt", admit: "Admit Cards", result: "Results", admission: "Admissions", scholarship: "Scholarships" };
   const single = it.kind === "job" && (f.posts || []).length === 1 && f.town && f.state && isoOk(f.notice_date) && isoOk(f.last_date) && it.official_url;
   const row = { category: live ? it.kind : "preview", sub_category: it.region === "private" ? "Private" : String(f.section || "").replace(/\s*\(.*$/, "") || LABEL[it.kind], title_en: strip(a.en.title).slice(0, 300), title_te: a.te ? strip(a.te.title).slice(0, 300) : null, organization: f.org_short || f.org_full || it.organisation || "",
-    vacancies: String(f.vacancies || ""), qualification: f.qualification || "", salary: f.pay || "", last_date: niceDate(isoOk(f.last_date)), apply_url: safe(f.apply_url) || safe(f.download_url) || safe(f.website) || "", is_urgent: false, is_hot: false,
+    vacancies: String(f.vacancies || ""), qualification: f.qualification || "", salary: f.pay || "", last_date: niceDate(isoOk(f.last_date)), apply_url: (["result", "admit", "key"].includes(it.kind) ? directLink(it) : "") || safe(f.apply_url) || safe(f.download_url) || safe(f.website) || "", is_urgent: false, is_hot: false,
     details_json: { kind: it.kind, age: [f.age, f.age_as_on && "as on " + f.age_as_on].filter(Boolean).join(" "), fee: f.fee || "", title_hi: strip(a.hi.title).slice(0, 300), exam_date: isoOk(f.exam_date) || null, result_date: isoOk(f.result_date) || null, notice_no: f.notice_no || "", notice_date: isoOk(f.notice_date),
       ...(stateName(f.state, it.region) ? { state: stateName(f.state, it.region) } : {}),
       ...(it.kind === "job" && placeFrom(f) ? { place: placeFrom(f) } : {}),

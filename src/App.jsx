@@ -1021,7 +1021,7 @@ function ShortLinkPage({job,onBack}){
       <h1 style={{fontSize:24,lineHeight:1.3,color:C.navy,margin:"18px 0 6px"}}>{titleIn(job,lang)}</h1>
       {date&&<div style={{fontSize:14,color:C.muted,fontWeight:700}}>{L3(res?{en:"Released",hi:"जारी",te:"విడుదల"}:{en:"Date",hi:"तारीख",te:"తేదీ"},lang)}: {fmtDate(date)}</div>}
       <a href={out} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",background:"#15803d",color:"#fff",fontWeight:900,fontSize:20,padding:"16px 12px",borderRadius:10,margin:"20px 0 12px",textDecoration:"none"}}>{L3(btn,lang)} →</a>
-      {job.pdfUrl&&/^https?:\/\//i.test(job.pdfUrl)&&<a href={job.pdfUrl} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",border:`2px solid ${C.navy}`,color:C.navy,fontWeight:800,fontSize:16,padding:"12px",borderRadius:10,textDecoration:"none"}}>{L3({en:"Official notice (PDF)",hi:"आधिकारिक सूचना (PDF)",te:"అధికారిక నోటీసు (PDF)"},lang)}</a>}
+      {job.pdfUrl&&job.pdfUrl!==out&&/^https?:\/\//i.test(job.pdfUrl)&&<a href={job.pdfUrl} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",border:`2px solid ${C.navy}`,color:C.navy,fontWeight:800,fontSize:16,padding:"12px",borderRadius:10,textDecoration:"none"}}>{L3({en:"Official notice (PDF)",hi:"आधिकारिक सूचना (PDF)",te:"అధికారిక నోటీసు (PDF)"},lang)}</a>}
     </div>);
 }
 function JobDetailPage({job,onBack,onOpen}){
