@@ -1536,7 +1536,7 @@ const GUIDE_SLIDES=[
    img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Pranab_Mukherjee_with_the_Officers_Trainees%2C_attending_IAS_Professional_Course_Phase-I_for_2014_Batch_at_Lal_Bahadur_Shastri_National_Academy_of_Administration_%28LBSNAA%29%2C_Mussoorie%2C_at_Rashtrapati_Bhavan%2C_in_New_Delhi.jpg/1280px-Pranab_Mukherjee_with_the_Officers_Trainees%2C_attending_IAS_Professional_Course_Phase-I_for_2014_Batch_at_Lal_Bahadur_Shastri_National_Academy_of_Administration_%28LBSNAA%29%2C_Mussoorie%2C_at_Rashtrapati_Bhavan%2C_in_New_Delhi.jpg",pos:"center 40%",credit:"Photo: President's Secretariat / PIB, GODL-India",
    badge:{en:"Career guide",hi:"करियर गाइड",te:"కెరీర్ గైడ్"},
    title:{en:<>How to Become an <span style={{color:"#ffcf3f",fontSize:"1.3em"}}>IAS</span> Officer</>,hi:<><span style={{color:"#ffcf3f",fontSize:"1.3em"}}>IAS</span> अधिकारी कैसे बनें</>,te:<><span style={{color:"#ffcf3f",fontSize:"1.3em"}}>IAS</span> అధికారి ఎలా అవ్వాలి</>},
-   sub:{en:"Eligibility, exam plan, toppers' study methods and life after selection",hi:"पात्रता, परीक्षा योजना, टॉपर्स की पढ़ाई और चयन के बाद का जीवन",te:"అర్హత, పరీక్ష ప్రణాళిక, టాపర్ల చదువు విధానం (ఇంగ్లిష్‌లో)"}},
+   sub:{en:"Eligibility, exam plan, toppers' study methods and life after selection",hi:"पात्रता, परीक्षा योजना, टॉपर्स की पढ़ाई और चयन के बाद का जीवन",te:"అర్హత, పరీక్ష ప్రణాళిక, టాపర్ల చదువు విధానం"}},
   {key:"g52",href:{en:"/te/job/52-telangana-police-constable-2026-complete-preparation-guide",hi:"/te/job/52-telangana-police-constable-2026-complete-preparation-guide",te:"/te/job/52-telangana-police-constable-2026-complete-preparation-guide"},
    photo:"police",
    badge:{en:"Police guide",hi:"पुलिस गाइड",te:"పోలీస్ గైడ్"},
