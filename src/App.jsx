@@ -302,7 +302,7 @@ const postsText=(job,t)=>job.posts?`${job.posts.toLocaleString("en-IN")} ${job.p
 const NODATE_LABEL={"Rolling advert":{en:"Rolling advert",hi:"रोलिंग विज्ञापन",te:"రోలింగ్ ప్రకటన"},
   "60 days from Employment News advert":{en:"60 days from Employment News advert",hi:"एम्प्लॉयमेंट न्यूज़ विज्ञापन से 60 दिन",te:"ఎంప్లాయ్‌మెంట్ న్యూస్ ప్రకటన నుంచి 60 రోజులు"},
   "Not given in notice":{en:"Last date not given in notice",hi:"अधिसूचना में अंतिम तिथि नहीं दी गई",te:"నోటిఫికేషన్‌లో చివరి తేదీ లేదు"}};
-const daysText=(job,t,lang="en")=>job.daysLeft==null?(NODATE_LABEL[job.lastDate]?.[lang]||t("noDate")):job.daysLeft===0?t("lastDay"):t("daysLeft",job.daysLeft);
+const daysText=(job,t,lang="en")=>job.daysLeft==null?(NODATE_LABEL[job.lastDate]?.[lang]||t("noDate")):job.daysLeft===0?(closeTime(job,lang)||t("lastDay")):t("daysLeft",job.daysLeft);
 const shortText=(v,n=80)=>{const x=String(v||"").replace(/\s+/g," ").trim();if(x.length<=n)return x;const c=x.slice(0,n);return c.slice(0,Math.max(c.lastIndexOf(" "),n-15)).replace(/[,;:(\-]+$/,"")+"…";};
 
 // Readable address of a post, the same as the server's (api/site.js slugOf): /job/151-ircon-graduate-...
@@ -969,7 +969,7 @@ function ArticleView({job,onBack,onOpen}){
           <button key={k} onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(make(job,d,lang)).then(ok=>{if(ok){setCopied(k);setTimeout(()=>setCopied(""),2500);}});}} style={{background:copied===k?"#1f9e54":"#fff",color:copied===k?"#fff":C.navy,border:`2px solid ${copied===k?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied===k?t("copied"):label}</button>
         ))}
       </div>
-      {job.category!=="guide"&&isExpired(job.lastDate)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
+      {job.category!=="guide"&&jobClosed(job)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}><b style={{display:"inline-block",background:"#c62828",color:"#fff",fontWeight:900,padding:"2px 10px",borderRadius:5,marginRight:6}}>{{en:"CLOSED",hi:"बंद",te:"ముగిసింది"}[lang]||"CLOSED"}</b>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
       {!gtLang()&&needsMt(job,lang)&&<div className="notranslate" style={{margin:"12px 16px 0",background:"#fff8e1",border:"1px solid #f0c36d",borderRadius:8,padding:"8px 12px",fontSize:13,color:"#6b4e00",lineHeight:1.5}}>{lang==="te"?"ఈ గైడ్‌ను Google ఉచిత అనువాదంతో తెలుగులో చూపిస్తున్నాం. కొన్ని పదాలు తప్పుగా ఉండవచ్చు.":"यह गाइड Google के मुफ़्त अनुवाद से हिंदी में दिखाई जा रही है। कुछ शब्द गलत हो सकते हैं।"}</div>}
       <iframe ref={ref} title={job.title} srcDoc={gtLang()&&job.articleHtml?job.articleHtml.replace(/<\/body>/i,GT_SCRIPT+"</body>"):needsMt(job,lang)?job.articleHtml.replace(/<\/body>/i,gtScriptFor(lang)+"</body>"):job.articleHtml} onLoad={loaded} style={{width:"100%",height:h,border:"none",display:"block"}}/>
       {job.category!=="guide"&&<div style={{padding:"16px 16px 0"}}><ToolPromo lang={lang}/></div>}
@@ -1418,9 +1418,9 @@ const istEnd=d=>{const s=String(d||"").trim();let y,m,dd,a;
   return Date.UTC(y,m-1,dd,23,59,59)-5.5*3600000;};
 const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,'+
   'title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,'+
-  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists';
-const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,jloc,jreg,hide,...rest}=r;
-  return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,job_schema:jloc?{locality:jloc,region:jreg}:undefined}}; };
+  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists,close_at:details_json->>close_at';
+const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,jloc,jreg,hide,close_at,...rest}=r;
+  return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,close_at,job_schema:jloc?{locality:jloc,region:jreg}:undefined}}; };
 
 // The last list is kept on the visitor's phone, so the next visit shows it at once while fresh data loads.
 const CACHE_KEY=c=>'jg_list_v1_'+c;
@@ -1459,8 +1459,9 @@ const mapJob = db => ({
           age: "18–44",
           salary: db.salary || "As per notification",
           lastDate: db.last_date || null,
+          closeAt: (t=>isNaN(t)?null:t)(Date.parse(db.details_json?.close_at||"")),
           resultDate: db.details_json?.result_date || null,
-          daysLeft: (()=>{const e=istEnd(db.last_date);if(e!=null)return Math.max(0,Math.floor((e-Date.now())/86400000));const t=Date.parse(db.last_date);return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/86400000));})(),
+          daysLeft: (()=>{const c=Date.parse(db.details_json?.close_at||"");const e=isNaN(c)?istEnd(db.last_date):c;if(e!=null)return Math.max(0,Math.floor((e-Date.now())/86400000));const t=Date.parse(db.last_date);return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/86400000));})(),
           diff: null,
           color: "#1a6b3c",
           hot: db.is_hot || false,
@@ -1492,7 +1493,12 @@ const isExpired = lastDate => {
   return Date.now() >= t + 86400000; // hide from the day after the last date
 };
 
-function keepJobs(data){return [...data.map(listRow).map(mapJob).filter(j=>!j.hidden&&!isExpired(j.lastDate)),...JOBS];}
+// Closed once the notice's own closing time has passed (saved as close_at, India time); otherwise at the end of the last date
+const jobClosed=j=>j.closeAt!=null?Date.now()>j.closeAt:isExpired(j.lastDate);
+// "Closes today, 5:00 PM" when the notice gives a time before midnight on the last day
+const closeTime=(job,lang)=>{if(job.closeAt==null)return null;const d=new Date(job.closeAt+5.5*3600000),h=d.getUTCHours(),m=d.getUTCMinutes();if(h===23&&m>=59)return null;
+  const tm=`${(h%12)||12}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`;return {en:`Closes today, ${tm}`,hi:`आज ${tm} तक`,te:`ఈరోజు ${tm} వరకు`}[lang]||`Closes today, ${tm}`;};
+function keepJobs(data){return [...data.map(listRow).map(mapJob).filter(j=>!j.hidden&&!jobClosed(j)),...JOBS];}
 function useLiveJobs(){
   const [liveJobs, setLiveJobs] = useState(()=>{const c=startData('job');return c&&c.length?mapped('job',c,keepJobs):JOBS;});
   useEffect(() => {
@@ -1884,7 +1890,7 @@ function AllJobsPage({setPage,setSelectedJob}){
   );
 }
 
-function keepAdmit(data){return data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)&&!isExpired(j.examDate));}
+function keepAdmit(data){return data.map(listRow).map(mapJob).filter(j=>!jobClosed(j)&&!isExpired(j.examDate));}
 function useLiveAdmitCards(){
   const [items, setItems] = useState(()=>{const c=startData('admit');return c?mapped('admit',c,keepAdmit):null;});
   useEffect(() => {
@@ -1916,7 +1922,7 @@ function AdmitCardsPage({setPage,setSelectedJob}){
 }
 
 function keepAll(data){return data.map(listRow).map(mapJob);}
-function keepOpen(data){return data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate));}
+function keepOpen(data){return data.map(listRow).map(mapJob).filter(j=>!jobClosed(j));}
 function useLiveCategory(category, dropExpired){
   const keep = dropExpired?keepOpen:keepAll;
   const [items, setItems] = useState(()=>{const c=startData(category);return c?mapped(category,c,keep):null;});
