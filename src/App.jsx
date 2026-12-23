@@ -329,12 +329,12 @@ const WALKIN=/\bwalk[- ]?in\b/i;
 const isWalkin=j=>WALKIN.test(`${j.title||""} ${j.teluguTitle||""} ${j.hindiTitle||""}`);
 const WALKIN_L={en:"Walk-in",hi:"वॉक-इन",te:"వాక్-ఇన్"};
 // walk-in interviews: the date is the interview day, shown with the place
-const walkinLine=(job,lang)=>job.lastDate?`${L3(WALKIN_L,lang)}: ${job.lastDate}${job.state?` · ${job.state}`:""}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
+const walkinLine=(job,lang)=>job.lastDate?`${L3(WALKIN_L,lang)}: ${job.lastDate}${job.state&&!job.place?` · ${job.state}`:""}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
 const lastDateLine=(job,lang)=>isWalkin(job)?walkinLine(job,lang):job.lastDate?`${L3(LASTDATE,lang)}: ${job.lastDate}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
 function JobRow({job,open}){
   const {lang}=useLang();
   const t=useT();
-  const meta=[job.org,job.state,job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null,payShort(job.salary,lang)].filter(Boolean);
+  const meta=[job.org,job.place?null:job.state,job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null,payShort(job.salary,lang)].filter(Boolean);
   return(
     <li className="jgrow" style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",display:"flex",gap:10,alignItems:"flex-start"}}>
       <div style={{flex:1,minWidth:0}}>
@@ -342,6 +342,7 @@ function JobRow({job,open}){
           {job.hot&&<span style={{background:"#c2410c",color:"#fff",fontSize:10,fontWeight:800,padding:"1px 6px",borderRadius:4,marginRight:6,verticalAlign:"2px"}}>HOT</span>}{titleIn(job,lang)}
         </a>
         {job.lastDate&&<div style={{fontSize:13,color:"#b3122e",fontWeight:800,marginTop:3,lineHeight:1.4}}>{lastDateLine(job,lang)}</div>}
+        {job.place&&<div style={{fontSize:13,color:C.navy,fontWeight:700,marginTop:2,lineHeight:1.4}}>{L3(PLACE_L,lang)}: {job.place}</div>}
         <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.45}}>{meta.join(" · ")}</div>
       </div>
       <div style={{flexShrink:0,textAlign:"right"}}>
@@ -1234,9 +1235,18 @@ function OldJobDetailPage({job,onBack}){
    PAGES
 ═══════════════════════════════════════════════════════ */
 // Institutes and offices that work in one city: the card shows that place (central bodies elsewhere stay "All India")
-const PLACE=[[/\b(University of Hyderabad|UoH|EFLU|NIPER Hyderabad|IIT Hyderabad|IIMR|ECIL|NIMS|PJTAU|Hyderabad)\b/,"Hyderabad (TG)"],[/\bAIIMS Bibinagar\b/,"Bibinagar (TG)"],[/\bNIT Warangal\b/,"Warangal (TG)"],
+const PLACE=[[/\b(University of Hyderabad|UoH|EFLU|NIPER Hyderabad|IIT Hyderabad|IIMR|NIMS|PJTAU|Hyderabad)\b/,"Hyderabad (TG)"],[/\bAIIMS Bibinagar\b/,"Bibinagar (TG)"],[/\bNIT Warangal\b/,"Warangal (TG)"],
   [/\b(Naval Dockyard Visakhapatnam|Visakhapatnam)\b/,"Visakhapatnam (AP)"],[/\bSPA Vijayawada\b/,"Vijayawada (AP)"],[/\bIIIT Sri City\b/,"Sri City (AP)"],[/\bANGRAU\b/,"Guntur (AP)"],
-  [/\bCSIR-CBRI\b/,"Roorkee (Uttarakhand)"],[/\bRLBCAU\b/,"Jhansi (UP)"],[/\bESIC Medical College and Hospital Ranchi\b/,"Ranchi (Jharkhand)"],[/\bPDUNIPPD\b/,"New Delhi"]];
+  [/\bCSIR-CBRI\b/,"Roorkee (Uttarakhand)"],[/\bRLBCAU\b/,"Jhansi (UP)"],[/\bESIC Medical College and Hospital Ranchi\b/,"Ranchi (Jharkhand)"]];
+// Where the selected person works (same rule as the server's placeOf): the saved place, else the town from the notice, else the state
+const placeOfDb=db=>{const d=db.details_json||{},loc=d.job_schema?.locality,reg=d.job_schema?.region,st=d.state;
+  return String(d.place||(loc?(reg&&reg!=="All India"&&reg!==loc?`${loc}, ${reg}`:loc):"")||(st&&st!=="All India"?st:"")).trim()||null;};
+const PLACE_L={en:"Place of work",hi:"कार्यस्थल",te:"పని చేసే ప్రదేశం"};
+// The same "Place of work" box as the server adds to article pages, for articles opened inside the app
+const withPlace=(html,place)=>{if(!html||!place)return html;const e=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  const box=l=>`<div class="jgplace" style="margin:10px 20px 0;padding:10px 14px;border:2px solid #14336e;border-radius:8px;color:#14336e;font-weight:700;font-size:16px;line-height:1.5">${PLACE_L[l]||PLACE_L.en}: <span style="color:#1c1c1c">${e(place)}</span></div>`;
+  return html.replace(/(<article[^>]*\blang="(\w+)"[^>]*>)([\s\S]*?)(<\/article>)/g,(m,open,l,body,end)=>{if(/class="jgplace"/.test(body))return m;
+    const b=/<div class="deadline">[\s\S]*?<\/div>/.test(body)?body.replace(/<div class="deadline">[\s\S]*?<\/div>/,x=>x+box(l)):/<\/header>/.test(body)?body.replace(/<\/header>/,x=>x+box(l)):box(l)+body;return open+b+end;});};
 // Where the job is: "All India" only for central bodies, otherwise the state or district from the data
 const stateOf = db => {
   if(db.details_json?.state) return db.details_json.state;
@@ -1269,9 +1279,9 @@ const istEnd=d=>{const s=String(d||"").trim();let y,m,dd,a;
   return Date.UTC(y,m-1,dd,23,59,59)-5.5*3600000;};
 const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,'+
   'title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,'+
-  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,hide:details_json->>hide_from_lists';
-const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,hide,...rest}=r;
-  return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state}}; };
+  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists';
+const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,jloc,jreg,hide,...rest}=r;
+  return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,job_schema:jloc?{locality:jloc,region:jreg}:undefined}}; };
 
 // The last list is kept on the visitor's phone, so the next visit shows it at once while fresh data loads.
 const CACHE_KEY=c=>'jg_list_v1_'+c;
@@ -1292,6 +1302,7 @@ const mapJob = db => ({
           org: ORG_FULL[db.organization] || db.organization || "Govt Board",
           orgCode: db.organization || "",
           state: stateOf(db),
+          place: placeOfDb(db),
           cat: db.sub_category || "Central Govt",
           type: /^private/i.test(db.sub_category||"")?"Private":"Govt",
           edu: db.qualification || "",
@@ -1311,7 +1322,7 @@ const mapJob = db => ({
           pdfUrl: db.details_json?.notification_pdf || null,
           examDate: db.details_json?.exam_date || null,
           noticeDate: db.details_json?.notice_date || null,
-          articleHtml: db.details_json?.article_html || null,
+          articleHtml: (db.category||"job")==="job"?withPlace(db.details_json?.article_html||null,placeOfDb(db)):(db.details_json?.article_html||null),
           articleUrl: db.details_json?.article_url || null,
           shareText: db.details_json?.share_text || null,
           downloadPdf: db.details_json?.download_pdf || null,

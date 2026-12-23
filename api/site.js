@@ -48,7 +48,7 @@ async function rows(query) {
   if (!r.ok) throw new Error('database ' + r.status);
   return r.json();
 }
-const LIST = 'select=id,category,sub_category,title_en,title_te,organization,qualification,salary,last_date,vacancies,is_hot,created_at,state:details_json->>state,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url,hide:details_json->>hide_from_lists&order=created_at.desc&limit=1000';
+const LIST = 'select=id,category,sub_category,title_en,title_te,organization,qualification,salary,last_date,vacancies,is_hot,created_at,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url,hide:details_json->>hide_from_lists&order=created_at.desc&limit=1000';
 
 const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 // shorten at the last full sentence that fits; if none fits well, at a word, with …
@@ -153,7 +153,21 @@ const CLARITY = `<script type="text/javascript">
 </script>`;
 const shell = (title, desc, url, body, robots = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="${esc(desc)}">${robots}${url ? `<link rel="canonical" href="${url}">` : ''}${BAR_CSS}<style>body{margin:0;font:400 17px/1.6 system-ui,"Noto Sans Telugu",sans-serif;color:#1c1c1c;background:#fff}main{max-width:760px;margin:0 auto;padding:20px}h1{font-size:28px;line-height:1.25}h2{font-size:21px;margin:32px 0 8px;color:#b3122e}ul{list-style:none;margin:0;padding:0}li{padding:14px 0;border-bottom:1px solid #e3e1dc}li a{color:#14336e;font-weight:700;text-decoration:none}li a:hover{text-decoration:underline}li span{display:block;color:#5b5f66;font-size:15px}li .d{color:#b3122e;font-weight:600}ul.pl li{padding:8px 0}.jgfoot{max-width:760px;margin:24px auto 0;padding:16px 20px 32px;border-top:1px solid #e3e1dc;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}.jgfoot a{color:#14336e}</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>${CLARITY}</head><body><nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a>${MENU}</nav><main>${body}</main>${FOOT}</body></html>`;
 
-const li = r => `<li><a href="${r.article_url ? pathOf(r, 'te') : pathOf(r, 'en')}">${esc(r.title_en)}</a>${r.title_te ? `<span lang="te"><a href="${pathOf(r, 'te')}">${esc(r.title_te)}</a></span>` : ''}${r.title_hi && !r.article_url ? `<span lang="hi"><a href="${pathOf(r, 'hi')}">${esc(r.title_hi)}</a></span>` : ''}${r.last_date ? `<span class="d">Last date: ${esc(r.last_date)}</span>` : ''}</li>`;
+// Where the selected person works: the place saved with the post, else the town from the notice's facts, else the state
+export const placeOf = r => { const d = r.details_json || {}, loc = d.job_schema?.locality || r.jloc, reg = d.job_schema?.region || r.jreg, st = d.state || r.state;
+  return String(d.place || r.place || (loc ? (reg && reg !== 'All India' && reg !== loc ? `${loc}, ${reg}` : loc) : '') || (st && st !== 'All India' ? st : '')).trim(); };
+const PLACE_L = { en: 'Place of work', hi: 'कार्यस्थल', te: 'పని చేసే ప్రదేశం' };
+// a "Place of work" box under the last-date bar of each article (or under its heading when there is no bar)
+export function withPlace(html, place) {
+  if (!place) return html;
+  const box = l => `<div class="jgplace" style="margin:10px 20px 0;padding:10px 14px;border:2px solid #14336e;border-radius:8px;color:#14336e;font-weight:700;font-size:16px;line-height:1.5">${esc(PLACE_L[l] || PLACE_L.en)}: <span style="color:#1c1c1c">${esc(place)}</span></div>`;
+  return html.replace(/(<article[^>]*\blang="(\w+)"[^>]*>)([\s\S]*?)(<\/article>)/g, (m, open, l, body, end) => {
+    if (/class="jgplace"/.test(body)) return m;
+    const b = /<div class="deadline">[\s\S]*?<\/div>/.test(body) ? body.replace(/<div class="deadline">[\s\S]*?<\/div>/, x => x + box(l)) : /<\/header>/.test(body) ? body.replace(/<\/header>/, x => x + box(l)) : box(l) + body;
+    return open + b + end;
+  });
+}
+const li = r => `<li><a href="${r.article_url ? pathOf(r, 'te') : pathOf(r, 'en')}">${esc(r.title_en)}</a>${r.title_te ? `<span lang="te"><a href="${pathOf(r, 'te')}">${esc(r.title_te)}</a></span>` : ''}${r.title_hi && !r.article_url ? `<span lang="hi"><a href="${pathOf(r, 'hi')}">${esc(r.title_hi)}</a></span>` : ''}${r.last_date ? `<span class="d">Last date: ${esc(r.last_date)}</span>` : ''}${r.category === 'job' && placeOf(r) ? `<span>Place of work: ${esc(placeOf(r))}</span>` : ''}</li>`;
 
 export function latestPage(list) {
   const open = list.filter(r => shown(r) && !isClosed(r));
@@ -360,6 +374,7 @@ export default async function handler(req, res) {
     if (r && KIND[r.category] && r.category !== 'guide' && lang !== 'en' && !art.includes(`id="${lang}"`)) { res.setHeader('Location', pathOf(r, 'en')); res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(301).end(); }
     let more = [];
     if (KIND[r.category] && r.category !== 'guide') { try { more = related(r, await rows(LIST)); } catch (e) { more = []; } }
+    if (r.category === 'job') art = withPlace(art, placeOf(r));
     const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => relatedBlock(r, more, lang) + stateLink(r, lang) + m);
     return html(200, page, KIND[r.category] ? 300 : 1);
   } catch (e) {
