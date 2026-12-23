@@ -116,7 +116,7 @@ const SITE_LANGS = [
 ];
 const T = {
   en:{
-    home:"Home", jobs:"Jobs", admissions:"Admissions", admit:"Admit Cards", results:"Results", "answer-keys":"Answer Keys",
+    home:"Home", jobs:"Jobs", admissions:"Admissions", admit:"Admit Cards", results:"Results", "answer-keys":"Answer Keys", "photo-resizer":"Photo Resizer", "age-calculator":"Age Calculator",
     "current-affairs":"Current Affairs", editorial:"The Hindu", "mock-tests":"Mock Tests",
     "exam-calendar":"Exam Calendar", english:"English Practice", scholarships:"Scholarships", prepare:"How to Prepare",
     "job-mela":"Job Mela", "ai-chat":"AI Guru", premium:"Premium",
@@ -135,7 +135,7 @@ const T = {
     langLabel:"Language",
   },
   hi:{
-    home:"होम", jobs:"नौकरियां", admissions:"प्रवेश", admit:"एडमिट कार्ड", results:"परिणाम", "answer-keys":"उत्तर कुंजी",
+    home:"होम", jobs:"नौकरियां", admissions:"प्रवेश", admit:"एडमिट कार्ड", results:"परिणाम", "answer-keys":"उत्तर कुंजी", "photo-resizer":"फ़ोटो रीसाइज़र", "age-calculator":"आयु कैलकुलेटर",
     "current-affairs":"करेंट अफेयर्स", editorial:"द हिंदू", "mock-tests":"मॉक टेस्ट",
     "exam-calendar":"परीक्षा कैलेंडर", english:"अंग्रेज़ी अभ्यास", scholarships:"छात्रवृत्ति", prepare:"कैसे तैयारी करें",
     "job-mela":"रोज़गार मेला", "ai-chat":"AI गुरु", premium:"प्रीमियम",
@@ -157,7 +157,7 @@ const T = {
     "10th Pass":"10वीं पास", "12th Pass":"12वीं पास", Diploma:"डिप्लोमा", "Any Degree":"कोई भी डिग्री",
   },
   te:{
-    home:"హోమ్", jobs:"ఉద్యోగాలు", admissions:"ప్రవేశాలు", admit:"హాల్ టికెట్లు", results:"ఫలితాలు", "answer-keys":"ఆన్సర్ కీలు",
+    home:"హోమ్", jobs:"ఉద్యోగాలు", admissions:"ప్రవేశాలు", admit:"హాల్ టికెట్లు", results:"ఫలితాలు", "answer-keys":"ఆన్సర్ కీలు", "photo-resizer":"ఫోటో రీసైజర్", "age-calculator":"వయసు కాలిక్యులేటర్",
     "current-affairs":"కరెంట్ అఫైర్స్", editorial:"ది హిందూ", "mock-tests":"మాక్ టెస్టులు",
     "exam-calendar":"పరీక్షల క్యాలెండర్", english:"ఇంగ్లిష్ ప్రాక్టీస్", scholarships:"స్కాలర్‌షిప్‌లు", prepare:"ఎలా ప్రిపేర్ అవ్వాలి?",
     "job-mela":"జాబ్ మేళా", "ai-chat":"AI గురు", premium:"ప్రీమియం",
@@ -2080,7 +2080,7 @@ const HOME_TITLE="JobGuruWorld: Government Jobs, Hall Tickets and Admissions in 
 const YR=new Date().getFullYear();
 const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with Last Dates`,results:`Government Exam Results ${YR}: Latest Results and Merit Lists`,admit:`Admit Cards ${YR}: Hall Ticket Download Links and Exam Dates`,admissions:`Admissions ${YR}: Schools, Gurukul and College Admission Notices`,prepare:"How to Prepare: Syllabus, Exam Pattern and Study Plans"};
 // The menu: real links. Answer Keys is a server page (/answer-keys), the rest open inside the app.
-const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["prepare","/how-to-prepare"]];
+const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["prepare","/how-to-prepare"],["photo-resizer","/photo-resizer"],["age-calculator","/age-calculator"]];
 const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};
 
 function Site(){
