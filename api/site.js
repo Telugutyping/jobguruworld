@@ -268,7 +268,8 @@ const GROUPS = { State: 'Jobs by state', Education: 'Jobs by education', Sector:
 export const BROWSE = `<h2>Browse</h2>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
 
-export function landingPage(key, list) {
+export function landingPage(key, list) { const x = landingParts(key, list); return shell(x.title, x.desc, x.url, x.crumbs + x.body, x.robots); }
+export function landingParts(key, list) {
   const g = LANDING[key];
   const open = list.filter(r => shown(r) && g.kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && g.test(r));
   const parts = g.kinds.map(k => [k, open.filter(r => r.category === k).slice(0, k === 'result' ? 30 : 200)]).filter(([, a]) => a.length);
@@ -281,7 +282,14 @@ export function landingPage(key, list) {
   const title = g.group === 'State' && key !== 'central-govt-jobs' ? `${g.label} Govt Jobs ${Y}: Latest Jobs, Results, Hall Tickets` : `${g.h1} ${Y}: Latest Notifications`;
   const desc = `${n ? n + (n === 1 ? ' open post. ' : ' open posts. ') : ''}${g.intro}`;
   const crumbs = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: GROUPS[g.group] || 'Topics', item: SITE + (g.group === 'State' ? '/jobs-by-state' : '/latest') }, { '@type': 'ListItem', position: 3, name: g.h1, item: SITE + '/' + key }] }).replace(/</g, '\\u003c')}</script>`;
-  return shell(`${title} | JobGuruWorld`, desc, SITE + '/' + key, crumbs + body, parts.length ? '' : '<meta name="robots" content="noindex">');
+  return { title: `${title} | JobGuruWorld`, desc, url: SITE + '/' + key, crumbs, body, robots: parts.length ? '' : '<meta name="robots" content="noindex">' };
+}
+// topic pages (/telangana-govt-jobs, /10th-pass-jobs ...) open the app in the front page's style; the first HTML
+// still has the page's own title, main address and post list for Google, and tells the app the page's title
+export function topicPage(key, list, base) {
+  const x = landingParts(key, list);
+  const meta = `${x.robots}${x.crumbs}<script>window.__jgTopic=${JSON.stringify({ path: '/' + key, title: x.title }).replace(/</g, '\\u003c')}</script>`;
+  return injectShell(base, x.title, x.desc, x.url, `<main style="max-width:760px;margin:0 auto;padding:24px 20px;line-height:1.6">${x.body}</main>`, meta);
 }
 
 // /jobs-by-state: one page that links to Central Government and every state and union territory, all alike
@@ -328,13 +336,21 @@ export function tabPage(name, list, base) {
   const a = list.filter(r => shown(r) && r.category === g.kind && (g.kind === 'result' || g.kind === 'guide' || !isClosed(r))).slice(0, g.kind === 'result' ? 40 : 200);
   const title = `${g.title(Y)} | JobGuruWorld`;
   const body = `<main style="max-width:760px;margin:0 auto;padding:24px 20px;line-height:1.6"><h1 style="font-size:26px">${esc(g.h1)}</h1><p style="margin:12px 0">${esc(g.desc)}</p>${a.length ? `<ul style="list-style:none">${a.map(li).join('')}</ul>` : '<p>Nothing is open here right now. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}</main>`;
+  return injectShell(base, title, g.desc, url, body);
+}
+function injectShell(base, title, desc, url, body, head = '') {
   const set = (h, re, v) => re.test(h) ? h.replace(re, v) : h.replace(/<\/head>/i, v + '</head>');
   let h = base;
   h = set(h, /<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`);
-  h = set(h, /<meta name="description"[^>]*>/i, `<meta name="description" content="${esc(g.desc)}">`);
+  h = set(h, /<meta name="description"[^>]*>/i, `<meta name="description" content="${esc(desc)}">`);
   h = set(h, /<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${url}">`);
-  h = h.replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${url}">`).replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${esc(title)}">`).replace(/<meta property="og:description"[^>]*>/i, `<meta property="og:description" content="${esc(g.desc)}">`);
+  h = h.replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${url}">`).replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${esc(title)}">`).replace(/<meta property="og:description"[^>]*>/i, `<meta property="og:description" content="${esc(desc)}">`);
+  if (head) h = h.replace(/<\/head>/i, head + '</head>');
   return h.replace(/<div id="root">[\s\S]*<\/div>(\s*<\/body>)/i, (m, end) => `<div id="root">${body}</div>${end}`);
+}
+async function appShell() {
+  if (!shellHtml) { try { const b = await fetch(SITE + '/index.html'); const t = b.ok ? await b.text() : ''; if (/<div id="root">/.test(t) && /<script/.test(t)) shellHtml = t; } catch (e) { console.error(e); } }
+  return shellHtml;
 }
 
 export function sitemap(list) {
@@ -357,12 +373,16 @@ export default async function handler(req, res) {
     if (p === 'states') return html(200, statesPage());
     if (p === 'tab' && TABS[req.query.name]) {
       const list = await rows(LIST);
-      if (!shellHtml) { try { const b = await fetch(SITE + '/index.html'); const t = b.ok ? await b.text() : ''; if (/<div id="root">/.test(t) && /<script/.test(t)) shellHtml = t; } catch (e) { console.error(e); } }
+      await appShell();
       // if the app's page could not be read, the same list is served as a plain page, so the address never fails
       if (!shellHtml) { const g = TABS[req.query.name]; return html(200, shell(`${g.title(new Date().getFullYear())} | JobGuruWorld`, g.desc, SITE + '/' + req.query.name, tabPage(req.query.name, list, '<div id="root"></div></body>').replace(/^<div id="root">|<\/div><\/body>$/g, '')), 60); }
       return html(200, tabPage(req.query.name, list, shellHtml));
     }
-    if (p === 'topic' && LANDING[req.query.key]) return html(200, landingPage(req.query.key, await rows(LIST)));
+    if (p === 'topic' && LANDING[req.query.key]) {
+      const list = await rows(LIST), base = await appShell();
+      // if the app's page could not be read, the plain topic page is served, so the address never fails
+      return base ? html(200, topicPage(req.query.key, list, base)) : html(200, landingPage(req.query.key, list), 60);
+    }
     if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';
     // /job/151 and /job/151-any-words both open post 151; old or short addresses move to the full readable one
