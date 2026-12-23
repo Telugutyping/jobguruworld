@@ -358,10 +358,10 @@ const lastDateLine=(job,lang)=>isWalkin(job)?walkinLine(job,lang):job.lastDate?`
 const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get("newrows");
   if(q==="0")sessionStorage.setItem("jg_oldrows","1");if(q==="1")sessionStorage.removeItem("jg_oldrows");
   return sessionStorage.getItem("jg_oldrows")!=="1";}catch(e){return true;}})();
-// Preview only: ?badge=0 hides the round badge in this tab, ?badge=1 brings it back (her ask, Dec 23)
+// No round badge on job rows (her choice, Dec 23). ?badge=1 shows it again in this tab only, to compare.
 const NOBADGE=(()=>{try{const q=new URLSearchParams(window.location.search).get("badge");
-  if(q==="0")sessionStorage.setItem("jg_nobadge","1");if(q==="1")sessionStorage.removeItem("jg_nobadge");
-  return sessionStorage.getItem("jg_nobadge")==="1";}catch(e){return false;}})();
+  if(q==="1")sessionStorage.setItem("jg_badge","1");if(q==="0")sessionStorage.removeItem("jg_badge");
+  return sessionStorage.getItem("jg_badge")!=="1";}catch(e){return true;}})();
 // A round badge with the recruiter's short name in its own colour: our own drawing, never a copied logo.
 const badgeText=x=>{const code=String(x.orgCode||"").trim();
   if(code&&code.length<=8&&/^[A-Za-z0-9]+$/.test(code))return code.toUpperCase();
