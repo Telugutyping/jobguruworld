@@ -116,7 +116,7 @@ const SITE_LANGS = [
 ];
 const T = {
   en:{
-    home:"Home", jobs:"Jobs", admissions:"Admissions", admit:"Admit Cards", results:"Results", "answer-keys":"Answer Keys", "photo-resizer":"Photo Resizer", "age-calculator":"Age Calculator",
+    home:"Home", jobs:"Jobs", admissions:"Admissions", admit:"Hall Tickets", results:"Results", "answer-keys":"Answer Keys", "photo-resizer":"Photo Resizer", "age-calculator":"Age Calculator",
     "current-affairs":"Current Affairs", editorial:"The Hindu", "mock-tests":"Mock Tests",
     "exam-calendar":"Exam Calendar", english:"English Practice", scholarships:"Scholarships", prepare:"How to Become",
     "job-mela":"Job Mela", "ai-chat":"AI Guru", premium:"Premium",
@@ -135,7 +135,7 @@ const T = {
     langLabel:"Language",
   },
   hi:{
-    home:"होम", jobs:"नौकरियां", admissions:"प्रवेश", admit:"एडमिट कार्ड", results:"परिणाम", "answer-keys":"उत्तर कुंजी", "photo-resizer":"फ़ोटो रीसाइज़र", "age-calculator":"आयु कैलकुलेटर",
+    home:"होम", jobs:"नौकरियां", admissions:"प्रवेश", admit:"हॉल टिकट", results:"परिणाम", "answer-keys":"उत्तर कुंजी", "photo-resizer":"फ़ोटो रीसाइज़र", "age-calculator":"आयु कैलकुलेटर",
     "current-affairs":"करेंट अफेयर्स", editorial:"द हिंदू", "mock-tests":"मॉक टेस्ट",
     "exam-calendar":"परीक्षा कैलेंडर", english:"अंग्रेज़ी अभ्यास", scholarships:"छात्रवृत्ति", prepare:"कैसे बनें",
     "job-mela":"रोज़गार मेला", "ai-chat":"AI गुरु", premium:"प्रीमियम",
@@ -255,7 +255,7 @@ const NAV_ITEMS = [
   {id:"home",label:"Home",icon:"🏠",sub:[]},
   {id:"jobs",label:"Jobs",icon:"📋",sub:["All Jobs","By State","By Category","By Education","By Salary"]},
   {id:"admissions",label:"Admissions",icon:"🏫",sub:[]},
-  {id:"admit",label:"Admit Cards",icon:"🎫",sub:[]},
+  {id:"admit",label:"Hall Tickets",icon:"🎫",sub:[]},
   {id:"results",label:"Results",icon:"📊",sub:[]},
   {id:"prepare",label:"How to Become",icon:"📚",sub:[]},
   {id:"answer-keys",label:"Answer Keys",icon:"🔑",sub:[]},
@@ -341,7 +341,7 @@ const goBack=fallback=>{let same=false;try{same=!!document.referrer&&new URL(doc
   const n=(window.history.state&&window.history.state.jgIdx)||0;
   if(n>0||(same&&window.history.length>1))window.history.back();else fallback();};
 const BACK_LABEL={en:"← Back",hi:"← वापस",te:"← వెనక్కి"};
-function BackButton({lang,onClick}){return <button onClick={onClick} style={{display:"inline-flex",alignItems:"center",minHeight:40,padding:"6px 16px",background:C.navy,color:"#fff",border:"none",borderRadius:8,fontSize:15,fontWeight:800,cursor:"pointer",marginRight:"auto"}}>{L3(BACK_LABEL,lang)}</button>;}
+function BackButton({lang,onClick}){return <button className="jgbackbtn" onClick={onClick} style={{display:"inline-flex",alignItems:"center",minHeight:40,padding:"6px 16px",background:C.navy,color:"#fff",border:"none",borderRadius:8,fontSize:15,fontWeight:800,cursor:"pointer",marginRight:"auto"}}>{L3(BACK_LABEL,lang)}</button>;}
 const LASTDATE={en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"};
 const POSTS={en:"posts",hi:"पद",te:"పోస్టులు"};
 
@@ -1027,7 +1027,7 @@ function ShortLinkPage({job,onBack}){
   const btn=res?{en:"Check Result",hi:"रिजल्ट देखें",te:"ఫలితం చూడండి"}:{en:"Download Admit Card",hi:"एडमिट कार्ड डाउनलोड करें",te:"హాల్ టికెట్ డౌన్‌లోడ్"};
   return(
     <div style={{maxWidth:760,margin:"0 auto",padding:"16px"}}>
-      <button onClick={onBack} style={{background:C.navy,color:"#fff",border:"none",borderRadius:8,padding:"10px 18px",fontWeight:800,fontSize:15,cursor:"pointer"}}>← {L3({en:"Back",hi:"वापस",te:"వెనక్కి"},lang)}</button>
+      <button className="jgbackbtn" onClick={onBack} style={{background:C.navy,color:"#fff",border:"none",borderRadius:8,padding:"10px 18px",fontWeight:800,fontSize:15,cursor:"pointer"}}>← {L3({en:"Back",hi:"वापस",te:"వెనక్కి"},lang)}</button>
       <h1 style={{fontSize:24,lineHeight:1.3,color:C.navy,margin:"18px 0 6px"}}>{titleIn(job,lang)}</h1>
       {date&&<div style={{fontSize:14,color:C.muted,fontWeight:700}}>{L3(res?{en:"Released",hi:"जारी",te:"విడుదల"}:{en:"Date",hi:"तारीख",te:"తేదీ"},lang)}: {fmtDate(date)}</div>}
       <a href={out} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",background:"#15803d",color:"#fff",fontWeight:900,fontSize:20,padding:"16px 12px",borderRadius:10,margin:"20px 0 12px",textDecoration:"none"}}>{L3(btn,lang)} →</a>
@@ -1092,7 +1092,7 @@ function OldJobDetailPage({job,onBack}){
     <div>
       <div style={{background:job.color,padding:"16px 20px 0"}}>
         <div style={{maxWidth:1040,margin:"0 auto"}}>
-          <button onClick={()=>goBack(onBack)} style={{background:"rgba(255,255,255,0.2)",border:"none",color:"#fff",borderRadius:8,minHeight:40,padding:"6px 16px",fontSize:15,fontWeight:800,cursor:"pointer",marginBottom:10}}>← Back</button>
+          <button className="jgbackbtn" onClick={()=>goBack(onBack)} style={{background:"rgba(255,255,255,0.2)",border:"none",color:"#fff",borderRadius:8,minHeight:40,padding:"6px 16px",fontSize:15,fontWeight:800,cursor:"pointer",marginBottom:10}}>← Back</button>
           <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
             <Tag bg="rgba(255,255,255,0.2)" color="#fff">{job.org}</Tag>
             <Tag bg="rgba(255,255,255,0.2)" color="#fff">{job.type}</Tag>
@@ -1836,7 +1836,7 @@ function HomePage({setPage,setSelectedJob}){
       {!q&&!st&&!NEWROWS&&<ToolPromo lang={lang}/>}
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
         {!isTopic(st)&&<h1 style={{fontSize:18,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TSPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TSPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:14,outline:"none",background:"#fff"}}/>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TGPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TGPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:14,outline:"none",background:"#fff"}}/>
       </div>
       {!isTopic(st)&&<div style={{background:C.navy,borderRadius:8,padding:"8px 12px",display:"flex",flexWrap:"wrap",gap:"4px 16px",fontSize:13,color:"#cbd5e1",marginBottom:10}}>
         <span style={{fontWeight:800,color:"#fff"}}>{h.today}:</span>
@@ -1867,7 +1867,7 @@ function HomePage({setPage,setSelectedJob}){
         <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid}>
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:13,cursor:"pointer"}}>✕ {topicGroup(st)==="state"?L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang):L3({en:"Show all jobs",hi:"सभी नौकरियाँ दिखाएँ",te:"అన్ని ఉద్యోగాలు చూపించు"},lang)}</button></li>
           {(()=>{const rr=sr.filter(j=>j.category!=="admit"),aa=sr.filter(j=>j.category==="admit");
-            const tabs=[["jobs",{en:"Jobs",hi:"नौकरियाँ",te:"ఉద్యోగాలు"},sj.length],["results",{en:"Results",hi:"रिजल्ट",te:"ఫలితాలు"},rr.length],["admit",{en:"Admit Cards",hi:"एडमिट कार्ड",te:"హాల్ టికెట్లు"},aa.length]].filter(x=>x[2]>0);
+            const tabs=[["jobs",{en:"Jobs",hi:"नौकरियाँ",te:"ఉద్యోగాలు"},sj.length],["results",{en:"Results",hi:"रिजल्ट",te:"ఫలితాలు"},rr.length],["admit",{en:"Hall Tickets",hi:"हॉल टिकट",te:"హాల్ టికెట్లు"},aa.length]].filter(x=>x[2]>0);
             const cur=tabs.find(x=>x[0]===tTab)?tTab:(tabs[0]||["jobs"])[0];
             return(<>
               {tabs.length>1&&<li style={{listStyle:"none",display:"flex",gap:6,padding:"8px 12px",borderBottom:`1px solid ${C.border}`,flexWrap:"wrap"}}>{tabs.map(([k,l,n])=><button key={k} onClick={()=>setTTab(k)} aria-pressed={cur===k} style={{border:`1px solid ${cur===k?C.navy:C.border}`,background:cur===k?C.navy:"#fff",color:cur===k?"#fff":C.navy,fontWeight:800,fontSize:13.5,padding:"6px 12px",borderRadius:999,cursor:"pointer"}}>{L3(l,lang)} ({n})</button>)}</li>}
@@ -1957,7 +1957,7 @@ function useLiveAdmitCards(){
 function AdmitCardsPage({setPage,setSelectedJob}){
   const items = useLiveAdmitCards();
   const {lang}=useLang();
-  const heading = {en:"Admit Cards", hi:"एडमिट कार्ड", te:"హాల్ టికెట్లు"}[lang] || "Admit Cards";
+  const heading = {en:"Hall Tickets", hi:"हॉल टिकट", te:"హాల్ టికెట్లు"}[lang] || "Hall Tickets";
   const until = {en:"Download till", hi:"डाउनलोड अंतिम तिथि", te:"డౌన్‌లోడ్ గడువు"}[lang] || "Download till";
   return(
     <div style={{maxWidth:900,margin:"0 auto",padding:"24px 16px"}}>
@@ -2483,6 +2483,7 @@ function Site(){
   return(
     <div style={{fontFamily:"'Segoe UI',system-ui,sans-serif",background:C.bg,minHeight:"100vh",color:C.text}}>
       <style>{`
+        @media (min-width:900px){.jgbackbtn,.jgbackwrap{display:none!important}}
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
         @media (max-width:720px){.jgmenu2{display:none!important}.jgmobrow{display:flex!important}.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:nowrap!important;overflow-x:auto;gap:2px!important}.jgtabs a{font-size:13px!important;padding:6px 8px!important}.jglogo{flex:1}.jghot{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.jghotload{min-height:38px!important}}
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
@@ -2560,7 +2561,7 @@ function Site(){
 
       {/* PAGE CONTENT */}
       <main key={page} style={{animation:"fadeIn 0.2s ease",minHeight:"100vh"}}>
-        {page!=="home"&&page!=="job-detail"&&canSee(page)&&PAGES[page]&&<div style={{maxWidth:1000,margin:"0 auto",padding:"12px 16px 0"}}><BackButton lang={lang} onClick={()=>goBack(()=>setPage("home"))}/></div>}
+        {page!=="home"&&page!=="job-detail"&&canSee(page)&&PAGES[page]&&<div className="jgbackwrap" style={{maxWidth:1000,margin:"0 auto",padding:"12px 16px 0"}}><BackButton lang={lang} onClick={()=>goBack(()=>setPage("home"))}/></div>}
         {(canSee(page)&&PAGES[page])||PAGES["home"]}
       </main>
 
