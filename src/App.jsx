@@ -1418,7 +1418,7 @@ const SECTOR_TEST={"railway-jobs":["Railway",/\b(railway|RRB|RRC|IRCON|RITES|IRC
 const inTopic=(x,j)=>{const g=topicGroup(x),w=`${j.title||""} ${j.orgCode||""} ${j.org||""}`;
   if(g==="state") return inState(x[0],x[1],j);
   if(g==="edu") return has_(EDU_TEST[x[0]],j.qual);
-  if(g==="sector"){const [cat,re]=SECTOR_TEST[x[0]];return j.cat===cat||re.test(w);}
+  if(g==="sector"){const [cat,re]=SECTOR_TEST[x[0]];if(x[0]==="railway-jobs"&&/IBPS/i.test(w))return false;return j.cat===cat||re.test(w);}
   return /answer\s*key/i.test(j.title||"")||j.category==="key";};
 
 function Box({title,href,onAll,color,children,allLabel,minH}){
@@ -1447,7 +1447,7 @@ const SLIDE_LOOK={
 // the sector picture: the words in the title decide it when the sector field is general (e.g. a police post filed as a state job)
 const slideLook=j=>{const w=`${j.title||""} ${j.orgCode||""} ${j.org||""}`;
   if(SLIDE_LOOK[j.cat]) return SLIDE_LOOK[j.cat];
-  if(/railway|RRB|RRC/i.test(w)) return SLIDE_LOOK.Railway; if(/police|constable/i.test(w)) return SLIDE_LOOK.Police;
+  if(/railway|RRB|RRC/i.test(w)&&!/IBPS/i.test(w)) return SLIDE_LOOK.Railway; if(/police|constable/i.test(w)) return SLIDE_LOOK.Police;
   if(/bank|IBPS|SBI|NABARD/i.test(w)) return SLIDE_LOOK.Banking; if(/army|navy|air force|coast guard|BSF|CRPF|CISF/i.test(w)) return SLIDE_LOOK.Defence;
   if(/teacher|lecturer|professor|faculty|TGT|PGT/i.test(w)) return SLIDE_LOOK.Teaching; if(/PSC|UPSC/i.test(w)) return SLIDE_LOOK["State PSC"];
   return SLIDE_LOOK._;};
@@ -1465,8 +1465,8 @@ function JobSlider({jobs,open}){
         {slides.map((j,k)=>{const L=slideLook(j);return(
           <a key={j.id} href={jobPath(j,lang==="en"||!(lang==="te"?j.teluguTitle:j.hindiTitle)?"en":lang)} onClick={inApp(()=>open(j))} aria-hidden={k!==at} tabIndex={k===at?0:-1}
             style={{flex:"0 0 100%",height:"100%",position:"relative",color:"#fff",textDecoration:"none",overflow:"hidden"}}>
-            <img src={`/slides/${L.img}.svg`} alt="" width="800" height="300" decoding="async" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:"right center"}}/>
-            <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.88) 0%,rgba(2,6,23,.7) 45%,rgba(2,6,23,.15) 80%,rgba(2,6,23,0) 100%)"}}/>
+            <img src={photoSrc(L.img)} onError={photoFallback(L.img)} alt="" width="900" height="378" decoding="async" loading={k===0?"eager":"lazy"} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
+            <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.82) 0%,rgba(2,6,23,.55) 50%,rgba(2,6,23,.12) 100%)"}}/>
             <div style={{position:"relative",height:"100%",boxSizing:"border-box",padding:"16px 18px 18px",width:"78%",display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
               <div style={{display:"flex",alignItems:"baseline",gap:8,flexWrap:"wrap"}}>
                 <span style={{background:"#facc15",color:"#1e1b4b",fontSize:11.5,fontWeight:900,padding:"3px 9px",borderRadius:20,letterSpacing:.3,textTransform:"uppercase"}}>{L3(L,lang)}</span>
@@ -1485,6 +1485,20 @@ function JobSlider({jobs,open}){
     </div>);
 }
 
+// Real photos for the banners: free Unsplash licence photos (no logos), loaded from Unsplash's picture service in a
+// size cut for the banner; our own drawings in /slides stay as the fallback if a photo does not load.
+const PHOTO={
+  railway:["photo-1637995735729-c43250f1ef47","left"],
+  police:["photo-1615482316958-4684ed0899a8","top"],
+  defence:["photo-1737735511398-440b33eda657","faces"],
+  bank:["photo-1565373679107-344d38dbf734","center"],
+  teaching:["photo-1692269725836-fbd72e98883f","faces"],
+  psc:["photo-1583608563020-9772ff491a8c","center"],
+  job:["photo-1621857768404-fc6a3babee48","right"],
+};
+const photoSrc=(k,w=900)=>{const x=PHOTO[k];return x?`https://images.unsplash.com/${x[0]}?w=${w}&h=${Math.round(w*0.42)}&fit=crop&crop=${x[1]}&q=70&auto=format`:`/slides/${k}.svg`;};
+const photoFallback=k=>e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb="1";im.src=`/slides/${k}.svg`;}};
+
 // Big header for a topic page (a tab such as Central Govt, 10th, Railway, or a state), so readers see a new page.
 const TOPIC_PIC={"railway-jobs":"railway","bank-jobs":"bank","police-jobs":"police","defence-jobs":"defence","teaching-jobs":"teaching","psc-jobs":"psc","bed-jobs":"teaching","answer-keys":"teaching"};
 const topicPic=x=>TOPIC_PIC[x[0]]||(topicGroup(x)==="edu"?"teaching":topicGroup(x)==="state"?"psc":"job");
@@ -1496,8 +1510,8 @@ function TopicHero({topic,count,onClose}){
   const sub=L3({en:`${count} open ${count===1?"post":"posts"} · last date, days left and place of work for each`,hi:`${count} खुली पोस्ट · हर पोस्ट की अंतिम तिथि, बचे दिन और कार्यस्थल`,te:`${count} తెరిచి ఉన్న ప్రకటనలు · ప్రతి దానికి చివరి తేదీ, మిగిలిన రోజులు, పని చేసే ప్రదేశం`},lang);
   return(
     <div className="jgtopichero" style={{position:"relative",height:190,borderRadius:14,overflow:"hidden",marginBottom:14,background:"#0f172a",color:"#fff",boxShadow:"0 6px 18px rgba(15,23,42,.25)"}}>
-      <img src={`/slides/${topicPic(topic)}.svg`} alt="" width="800" height="300" decoding="async" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:"right center"}}/>
-      <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.9) 0%,rgba(2,6,23,.72) 50%,rgba(2,6,23,.1) 90%)"}}/>
+      <img src={photoSrc(topicPic(topic))} onError={photoFallback(topicPic(topic))} alt="" width="900" height="378" decoding="async" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
+      <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.82) 0%,rgba(2,6,23,.55) 50%,rgba(2,6,23,.12) 100%)"}}/>
       <div style={{position:"relative",height:"100%",boxSizing:"border-box",padding:"16px 18px",width:"82%",display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
         <button onClick={onClose} style={{alignSelf:"flex-start",background:"rgba(255,255,255,.16)",color:"#fff",border:"1px solid rgba(255,255,255,.35)",borderRadius:20,padding:"4px 12px",fontSize:12.5,fontWeight:800,cursor:"pointer"}}>← {L3({en:"All jobs",hi:"सभी नौकरियाँ",te:"అన్ని ఉద్యోగాలు"},lang)}</button>
         <h1 style={{margin:0,fontSize:26,fontWeight:900,lineHeight:1.2,color:"#fde047",textShadow:"0 2px 8px rgba(0,0,0,.7)"}}>{title}</h1>
