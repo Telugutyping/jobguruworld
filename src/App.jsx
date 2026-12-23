@@ -1485,6 +1485,27 @@ function JobSlider({jobs,open}){
     </div>);
 }
 
+// Big header for a topic page (a tab such as Central Govt, 10th, Railway, or a state), so readers see a new page.
+const TOPIC_PIC={"railway-jobs":"railway","bank-jobs":"bank","police-jobs":"police","defence-jobs":"defence","teaching-jobs":"teaching","psc-jobs":"psc","bed-jobs":"teaching","answer-keys":"teaching"};
+const topicPic=x=>TOPIC_PIC[x[0]]||(topicGroup(x)==="edu"?"teaching":topicGroup(x)==="state"?"psc":"job");
+function TopicHero({topic,count,onClose}){
+  const {lang}=useLang(), g=topicGroup(topic), name=topicName(topic,lang), Y=new Date().getFullYear();
+  const title=g==="keys"?name:topic[0]==="central-govt-jobs"?L3({en:`Central Government Jobs ${Y}`,hi:`केंद्र सरकार की नौकरियाँ ${Y}`,te:`కేంద్ర ప్రభుత్వ ఉద్యోగాలు ${Y}`},lang)
+    :g==="state"?L3({en:`${name} Govt Jobs ${Y}`,hi:`${name} सरकारी नौकरियाँ ${Y}`,te:`${name} ప్రభుత్వ ఉద్యోగాలు ${Y}`},lang)
+    :L3({en:`${name} Jobs ${Y}`,hi:`${name} नौकरियाँ ${Y}`,te:`${name} ఉద్యోగాలు ${Y}`},lang);
+  const sub=L3({en:`${count} open ${count===1?"post":"posts"} · last date, days left and place of work for each`,hi:`${count} खुली पोस्ट · हर पोस्ट की अंतिम तिथि, बचे दिन और कार्यस्थल`,te:`${count} తెరిచి ఉన్న ప్రకటనలు · ప్రతి దానికి చివరి తేదీ, మిగిలిన రోజులు, పని చేసే ప్రదేశం`},lang);
+  return(
+    <div className="jgtopichero" style={{position:"relative",height:190,borderRadius:14,overflow:"hidden",marginBottom:14,background:"#0f172a",color:"#fff",boxShadow:"0 6px 18px rgba(15,23,42,.25)"}}>
+      <img src={`/slides/${topicPic(topic)}.svg`} alt="" width="800" height="300" decoding="async" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:"right center"}}/>
+      <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.9) 0%,rgba(2,6,23,.72) 50%,rgba(2,6,23,.1) 90%)"}}/>
+      <div style={{position:"relative",height:"100%",boxSizing:"border-box",padding:"16px 18px",width:"82%",display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
+        <button onClick={onClose} style={{alignSelf:"flex-start",background:"rgba(255,255,255,.16)",color:"#fff",border:"1px solid rgba(255,255,255,.35)",borderRadius:20,padding:"4px 12px",fontSize:12.5,fontWeight:800,cursor:"pointer"}}>← {L3({en:"All jobs",hi:"सभी नौकरियाँ",te:"అన్ని ఉద్యోగాలు"},lang)}</button>
+        <h1 style={{margin:0,fontSize:26,fontWeight:900,lineHeight:1.2,color:"#fde047",textShadow:"0 2px 8px rgba(0,0,0,.7)"}}>{title}</h1>
+        <div style={{fontSize:14,fontWeight:800,lineHeight:1.4,textShadow:"0 1px 4px rgba(0,0,0,.8)"}}>{sub}</div>
+      </div>
+    </div>);
+}
+
 function HomePage({setPage,setSelectedJob}){
   const {lang}=useLang();
   const h=H[lang]||H.en;
@@ -1493,6 +1514,7 @@ function HomePage({setPage,setSelectedJob}){
   const [st,setSt]=useState(()=>{const x=window.__jgwState||topicFromPath();window.__jgwState=null;return x;});
   // a topic has its own address (/railway-jobs) and title; back and forward move between them
   useEffect(()=>{const b=()=>{if(!TAB_PATHS_VALUES.includes(window.location.pathname)) setSt(topicFromPath());};window.addEventListener("popstate",b);return()=>window.removeEventListener("popstate",b);},[]);
+  useEffect(()=>{try{window.dispatchEvent(new CustomEvent("jgw-topic",{detail:isTopic(st)?st[0]:null}));}catch(e){}},[st]);
   useEffect(()=>{try{
     const want=isTopic(st)?"/"+st[0]:"/", here=window.location.pathname;
     if(here!==want&&(isTopic(st)||topicFromPath())) window.history.pushState(null,"",want+window.location.search);
@@ -1528,19 +1550,20 @@ function HomePage({setPage,setSelectedJob}){
   const count=(n,label,href,pid)=>(<a href={href} onClick={pid?inApp(()=>setPage(pid)):undefined} style={{color:"#fff",fontWeight:800,whiteSpace:"nowrap"}}><span style={{color:C.gold}}>{n}</span> {label}</a>);
   return(
     <div style={{maxWidth:1200,margin:"0 auto",padding:"10px 12px 24px"}}>
+      {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>setSt(null)}/>;})()}
       {SLIDE_ON&&!q&&!st&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0",marginBottom:12}}/>:<JobSlider jobs={jobs} open={open}/>)}
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
-        <h1 style={{fontSize:18,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>
+        {!isTopic(st)&&<h1 style={{fontSize:18,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TSPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TSPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:14,outline:"none",background:"#fff"}}/>
       </div>
-      <div style={{background:C.navy,borderRadius:8,padding:"8px 12px",display:"flex",flexWrap:"wrap",gap:"4px 16px",fontSize:13,color:"#cbd5e1",marginBottom:10}}>
+      {!isTopic(st)&&<div style={{background:C.navy,borderRadius:8,padding:"8px 12px",display:"flex",flexWrap:"wrap",gap:"4px 16px",fontSize:13,color:"#cbd5e1",marginBottom:10}}>
         <span style={{fontWeight:800,color:"#fff"}}>{h.today}:</span>
         {count(jobs.filter(isNew).length,h.newJobs,"/jobs","jobs")}
         {count(results.filter(isNew).length,h.newRes,"/results","results")}
         {count(admits.filter(isNew).length,h.newAdm,"/admit-cards","admit")}
         {count(soon.length,h.closing,"/jobs","jobs")}
-      </div>
-      {(loading||hot.length>0)&&!q&&<div className={loading?"jghot jghotload":"jghot"} style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
+      </div>}
+      {(loading||hot.length>0)&&!q&&!isTopic(st)&&<div className={loading?"jghot jghotload":"jghot"} style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
         {hot.map((j,i)=>(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8],color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0}}>{shortText(titleIn(j,lang),55)}</a>))}
       </div>}
       {!q&&st==="walkin"?(
@@ -2056,6 +2079,8 @@ function Site(){
   const chooseLang=code=>{setLgMenu(false);if(["en","hi","te"].includes(code)){setGt("");setLang(code);}else{setGt(code);setLang("en");}window.location.reload();};
   // "State" button in the second menu row: a list of every state opens just below it; a tap shows that state's posts on the front page
   const [stMenu,setStMenu]=useState(()=>{try{return new URLSearchParams(window.location.search).has("states");}catch(e){return false;}});
+  const [curTopic,setCurTopic]=useState(()=>{const x=topicFromPath();return x?x[0]:null;});
+  useEffect(()=>{const f=e=>setCurTopic(e.detail);window.addEventListener("jgw-topic",f);return()=>window.removeEventListener("jgw-topic",f);},[]);
   const chooseState=x=>{window.__jgwState=x;setStMenu(false);setPage("home");window.dispatchEvent(new CustomEvent("jgw-state",{detail:x}));try{window.scrollTo(0,0);}catch(e){}};
   useEffect(()=>{const back=()=>setPage(pageFromPath());window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
   const [selectedJob,setSelectedJob]=useState(JOBS[0]);
@@ -2159,7 +2184,7 @@ function Site(){
         <div style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
           <button onClick={()=>{setStMenu(o=>!o);setLgMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
           {[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>(
-            <a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>chooseState(x))} style={{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
+            <a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>chooseState(x))} aria-current={page==="home"&&curTopic===x[0]?"page":undefined} style={page==="home"&&curTopic===x[0]?{color:"#1e1b4b",background:C.gold,fontWeight:900,fontSize:12,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4}:{color:"#cbd5e1",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px",borderRadius:3}}>{topicName(x,lang)}</a>
           ))}
           <a href="/about" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px"}}>{t("about")}</a>
           <a href="/contact" style={{color:"#94a3b8",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px"}}>{t("contact")}</a>
