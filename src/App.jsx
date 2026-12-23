@@ -780,7 +780,7 @@ const shortCopyText=(job,iframeDoc,lang="en")=>{
       const sec=re=>[...art.querySelectorAll("section")].find(x=>re.test(tx(x.querySelector("h2"))));
       const has=re=>facts.some(([k])=>re.test(k));
       const ps=sec(/post|పోస్టు|पद/i), rows=ps?[...ps.querySelectorAll("table tr")].map(r=>tx(r.querySelector("td"))).filter(x=>x&&!/^(total|grand total|మొత్తం|कुल)\b/i.test(x)&&!/^\d+$/.test(x)):[];
-      if(rows.length&&rows.length<=40){const n=[...new Set(rows)];add.posts=n.slice(0,3).join(", ")+(n.length>3?` ${L.more_n(n.length-3)}`:"");}
+      const n=[...new Set(rows)];if(n.length&&n.length<=40){add.posts=n.slice(0,3).join(", ")+(n.length>3?` ${L.more_n(n.length-3)}`:"");}
       const qs=sec(/qualif|eligib|విద్యార్హత|అర్హత|योग्यता|पात्रता/i), q=qs&&(qs.querySelector("li")||qs.querySelector("p"));
       if(q&&!has(/qualif|అర్హత|योग्यता/i)) add.qual=shortText(tx(q),110);
       const pay=tx(art.querySelector(".pay strong"));
