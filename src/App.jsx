@@ -1823,9 +1823,6 @@ function HomePage({setPage,setSelectedJob}){
   const q=useDeferredValue(search).trim().toLowerCase();
   const match=j=>[j.title,j.org,j.orgCode,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q));
   const found=q?[...jobs,...results,...admits,...admissions].filter(match):[];
-  const todayIST=new Date(Date.now()+19800000).toISOString().slice(0,10);
-  const postedToday=j=>j.createdAt&&new Date(Date.parse(j.createdAt)+19800000).toISOString().slice(0,10)===todayIST;
-  const todayRA=[...results,...admits].filter(postedToday);
   const resNote=j=>j.resultDate?`${h.released}: ${fmtDate(j.resultDate)}`:null;
   const admNote=j=>j.examDate?`${h.examOn}: ${fmtDate(j.examDate)}`:j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:null;
   const count=(n,label,href,pid)=>(<a href={href} onClick={pid?inApp(()=>setPage(pid)):undefined} style={{color:"#fff",fontWeight:800,whiteSpace:"nowrap"}}><span style={{color:C.gold}}>{n}</span> {label}</a>);
@@ -1841,8 +1838,6 @@ function HomePage({setPage,setSelectedJob}){
       {!isTopic(st)&&<div style={{background:C.navy,borderRadius:8,padding:"8px 12px",display:"flex",flexWrap:"wrap",gap:"4px 16px",fontSize:13,color:"#cbd5e1",marginBottom:10}}>
         <span style={{fontWeight:800,color:"#fff"}}>{h.today}:</span>
         {count(jobs.filter(isNew).length,h.newJobs,"/jobs","jobs")}
-        {count(results.filter(isNew).length,h.newRes,"/results","results")}
-        {count(admits.filter(isNew).length,h.newAdm,"/admit-cards","admit")}
         {count(soon.length,h.closing,"/jobs","jobs")}
       </div>}
       {(loading||hot.length>0)&&!q&&!isTopic(st)&&<div className={loading?"jghot jghotload":"jghot"} style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
@@ -1877,16 +1872,14 @@ function HomePage({setPage,setSelectedJob}){
           {found.length?found.slice(0,60).map(j=>j.category==="job"?<JobRow key={j.id} job={j} open={open}/>:<NewsRow key={j.id} item={j} open={open}/>):<li style={{listStyle:"none",padding:12,fontSize:14,color:C.muted}}>{h.none}</li>}
         </Box>
       ):(<>
-        {/* Her rule (Dec 23): no Results or Hall Tickets columns on the front page. Only what was posted today shows, in one small box; the rest live in the Results and Admit Cards tabs. Latest Jobs gets the width. */}
+        {/* Her rule (Dec 23): no results, hall tickets or answer keys on the front page at all; they live in the Results, Admit Cards and Answer Keys tabs. Latest Jobs gets the width. */}
         <style>{`.jgcols2{display:grid;grid-template-columns:1fr 1fr;column-gap:0}.jgcols2>li:nth-child(odd){border-right:1px solid ${C.border}}@media(max-width:820px){.jgcols2{display:block}.jgcols2>li{border-right:0!important}}`}</style>
-        {todayRA.length>0&&<div style={{marginBottom:12}}><Box title={L3({en:"Released today: results and hall tickets",hi:"आज जारी: रिजल्ट और एडमिट कार्ड",te:"ఈరోజు విడుదల: ఫలితాలు, హాల్ టికెట్లు"},lang)} color="#15803d" ulClass="jgcols2">{todayRA.slice(0,8).map(j=><NewsRow key={j.id} item={j} open={open} note={j.category==="result"?resNote(j):admNote(j)}/>)}</Box></div>}
         <div className="jghome" style={{marginBottom:12}}>
           <Box title={h.jobs} color="#b3122e" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all} minH={loading?900:0} ulClass="jgcols2">{latest.slice(0,16).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>
         </div>
         <div className="jghome" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:12,marginBottom:12}}>
           {walkins.length>0&&<Box title={L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)} color="#be185d" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{walkins.slice(0,10).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>}
           {soon3.length>0&&<Box title={h.soon} color="#c2410c" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{soon3.slice(0,10).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>}
-          {keys.length>0&&<Box title={h.keys} color="#7c3aed" href="/answer-keys" allLabel={h.all}>{keys.slice(0,10).map(j=><NewsRow key={j.id} item={j} open={open}/>)}</Box>}
           {admissions.length>0&&<Box title={h.admissions} color="#0f766e" href="/admissions" onAll={()=>setPage("admissions")} allLabel={h.all}>{admissions.slice(0,10).map(j=><NewsRow key={j.id} item={j} open={open} note={j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:null}/>)}</Box>}
         </div>
         <section style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 14px",marginBottom:12}}>
