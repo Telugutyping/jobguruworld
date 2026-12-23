@@ -360,13 +360,14 @@ const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get(
 // A round badge with the recruiter's short name in its own colour: our own drawing, never a copied logo.
 const BADGE_COLORS=["#1d4ed8","#b3122e","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a","#a16207","#0369a1"];
 const badgeText=x=>{const code=String(x.orgCode||"").trim();
-  if(code&&code.length<=6&&!/\s/.test(code))return code.toUpperCase();
-  const w=String(code||x.org||x.title||"").replace(/[^A-Za-z0-9 &-]/g," ").split(/\s+/).filter(v=>v&&!/^(of|and|the|for|in|&|-)$/i.test(v));
-  const caps=w.map(v=>/^[A-Z0-9]{2,6}$/.test(v)?v:v[0].toUpperCase());
-  const one=caps.find(v=>v.length>=2&&v.length<=6);return (one||caps.join("").slice(0,4)||"JOB");};
+  if(code&&code.length<=8&&/^[A-Za-z0-9]+$/.test(code))return code.toUpperCase();
+  const part=code.split(/[-\s/&()]+/).find(v=>/^[A-Z0-9]{2,6}$/.test(v));if(part)return part;
+  const w=String(x.org||code||x.title||"").replace(/[^A-Za-z0-9 ]/g," ").split(/\s+/).filter(v=>v&&!/^(of|and|the|for|in|at)$/i.test(v));
+  const one=w.find(v=>/^[A-Z0-9]{2,6}$/.test(v));if(one)return one;
+  return (w.map(v=>v[0].toUpperCase()).join("").slice(0,4))||"JOB";};
 const badgeColor=t=>{let h=0;for(const ch of t)h=(h*31+ch.charCodeAt(0))>>>0;return BADGE_COLORS[h%BADGE_COLORS.length];};
 function OrgBadge({item}){const t=badgeText(item),bg=badgeColor(t);
-  return <div aria-hidden="true" style={{width:46,height:46,borderRadius:"50%",background:bg,color:"#fff",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:t.length<=3?14:t.length<=4?12:10.5,letterSpacing:"-.02em",boxShadow:`0 0 0 3px ${bg}22`,lineHeight:1,textAlign:"center",padding:2}}>{t}</div>;}
+  return <div aria-hidden="true" style={{width:46,height:46,borderRadius:"50%",background:bg,color:"#fff",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:t.length<=3?14:t.length<=4?12:t.length<=6?10.5:9,letterSpacing:"-.02em",boxShadow:`0 0 0 3px ${bg}22`,lineHeight:1,textAlign:"center",padding:2}}>{t}</div>;}
 const MONTHS={en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],hi:["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"],te:["జనవరి","ఫిబ్రవరి","మార్చి","ఏప్రిల్","మే","జూన్","జులై","ఆగస్టు","సెప్టెంబర్","అక్టోబర్","నవంబర్","డిసెంబర్"]};
 const dateParts=(d,lang)=>{const m=String(d||"").match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*,?\s+(\d{4})$/)||String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return null;
   let day,mi,y;if(/^\d{4}$/.test(m[1])){y=m[1];mi=+m[2]-1;day=+m[3];}else{day=+m[1];mi=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[2].toLowerCase());y=m[3];}
