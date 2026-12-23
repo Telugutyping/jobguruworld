@@ -308,7 +308,9 @@ const shortText=(v,n=80)=>{const x=String(v||"").replace(/\s+/g," ").trim();if(x
 // Readable address of a post, the same as the server's (api/site.js slugOf): /job/151-ircon-graduate-...
 const slugOf = t => String(t||'').toLowerCase().normalize('NFKD').replace(/[^\x00-\x7f]/g,'').replace(/&/g,' and ')
   .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').split('-').filter(Boolean).slice(0,9).join('-').slice(0,70).replace(/-+$/,'');
-const jobPath = (job,l="en") => { const s=slugOf(job.title); return `${l==="te"||l==="hi"?"/"+l:""}/job/${job.id}${s?"-"+s:""}`; };
+// guides live at /guide/<words>; api/site.js has the same GUIDE_SLUG
+const GUIDE_SLUG={203:"how-to-become-ias-officer"};
+const jobPath = (job,l="en") => { const pre=l==="te"||l==="hi"?"/"+l:""; if(GUIDE_SLUG[job.id])return `${pre}/guide/${GUIDE_SLUG[job.id]}`; const s=slugOf(job.title); return `${pre}/job/${job.id}${s?"-"+s:""}`; };
 // A real link that Google can follow; a plain click stays inside the app (no page reload)
 // a tap anywhere on a list row (date, place, days left) opens the post, like a tap on its title
 const rowTap = fn => e => { if(e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return; if(e.target.closest&&e.target.closest("a,button,input")) return; try{if(String(window.getSelection())) return;}catch(x){} fn(); };
@@ -328,7 +330,7 @@ const payShort=(s,lang="en",n=42)=>{
   const c=y.split(/\s*[;(]\s*|,\s+|\.\s+/)[0].trim();
   return c.length<=n&&/\d/.test(c)?c:"";
 };
-const titleIn=(j,lang)=>lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title;
+const titleIn=(j,lang)=>lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:(j.cardTitle||j.title);
 const L3=(o,lang)=>o[lang]||o.en;
 // Back button: each in-app step carries its place in history, so Back goes to the page before,
 // or to the front page when the visitor came straight from Google or a shared link.
@@ -415,7 +417,7 @@ const qualChip=q=>{const s=String(q||"");if(!s||/^as per/i.test(s))return null;c
 const Chip=({children,strong})=><span style={{display:"inline-block",background:"#e6ebf2",border:"1px solid #c9d2df",color:"#1e293b",fontSize:12.5,fontWeight:strong?800:700,padding:"3px 8px",borderRadius:3,lineHeight:1.35,maxWidth:"100%",whiteSpace:"normal",overflowWrap:"anywhere"}}>{children}</span>;
 const QUAL_L={en:"Qualification",hi:"योग्यता",te:"అర్హత"};
 function JobRowNew({job,open,lang,t}){
-  const pay=payShort(job.salary,lang), q=qualChip(job.qual), walk=isWalkin(job);
+  const pay=job.cardPay||payShort(job.salary,lang), q=job.cardQual||qualChip(job.qual), walk=isWalkin(job);
   const posts=job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null;
   return(
     <li className="jgrow jgrow2" onClick={rowTap(()=>open(job))} style={{listStyle:"none",background:C.card,borderBottom:"1px solid #dde3ec",padding:"0 0 0 12px",display:"flex",gap:11,alignItems:"stretch",cursor:"pointer"}}>
@@ -1418,9 +1420,9 @@ const istEnd=d=>{const s=String(d||"").trim();let y,m,dd,a;
   return Date.UTC(y,m-1,dd,23,59,59)-5.5*3600000;};
 const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,'+
   'title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,'+
-  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists,close_at:details_json->>close_at';
-const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,jloc,jreg,hide,close_at,...rest}=r;
-  return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,close_at,job_schema:jloc?{locality:jloc,region:jreg}:undefined}}; };
+  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists,close_at:details_json->>close_at,card_pay:details_json->>card_pay,card_qual:details_json->>card_qual,card_title:details_json->>card_title';
+const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,jloc,jreg,hide,close_at,card_pay,card_qual,card_title,...rest}=r;
+  return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,close_at,card_pay,card_qual,card_title,job_schema:jloc?{locality:jloc,region:jreg}:undefined}}; };
 
 // The last list is kept on the visitor's phone, so the next visit shows it at once while fresh data loads.
 const CACHE_KEY=c=>'jg_list_v1_'+c;
@@ -1459,6 +1461,8 @@ const mapJob = db => ({
           age: "18–44",
           salary: db.salary || "As per notification",
           lastDate: db.last_date || null,
+          // short card text checked against the notice, when the full pay or qualification line would mislead on a card (fix report, Dec 23)
+          cardPay: db.details_json?.card_pay || null, cardQual: db.details_json?.card_qual || null, cardTitle: db.details_json?.card_title || null,
           closeAt: (t=>isNaN(t)?null:t)(Date.parse(db.details_json?.close_at||"")),
           resultDate: db.details_json?.result_date || null,
           daysLeft: (()=>{const c=Date.parse(db.details_json?.close_at||"");const e=isNaN(c)?istEnd(db.last_date):c;if(e!=null)return Math.max(0,Math.floor((e-Date.now())/86400000));const t=Date.parse(db.last_date);return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/86400000));})(),
@@ -1641,7 +1645,7 @@ const slideLook=j=>{const w=`${j.title||""} ${j.orgCode||""} ${j.org||""}`;
 // Career guides that stay in the banner every day (her ask, Dec 23), next to the biggest open jobs.
 // IAS photo: President's Secretariat via PIB, Wikimedia Commons, Government Open Data Licence India (credit shown on the slide).
 const GUIDE_SLIDES=[
-  {key:"g203",href:{en:"/job/203-how-to-become-an-ias-officer-complete-guide-from",hi:"/hi/job/203-how-to-become-an-ias-officer-complete-guide-from",te:"/job/203-how-to-become-an-ias-officer-complete-guide-from"},
+  {key:"g203",href:{en:"/guide/how-to-become-ias-officer",hi:"/hi/guide/how-to-become-ias-officer",te:"/guide/how-to-become-ias-officer"},
    img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Pranab_Mukherjee_with_the_Officers_Trainees%2C_attending_IAS_Professional_Course_Phase-I_for_2014_Batch_at_Lal_Bahadur_Shastri_National_Academy_of_Administration_%28LBSNAA%29%2C_Mussoorie%2C_at_Rashtrapati_Bhavan%2C_in_New_Delhi.jpg/1280px-Pranab_Mukherjee_with_the_Officers_Trainees%2C_attending_IAS_Professional_Course_Phase-I_for_2014_Batch_at_Lal_Bahadur_Shastri_National_Academy_of_Administration_%28LBSNAA%29%2C_Mussoorie%2C_at_Rashtrapati_Bhavan%2C_in_New_Delhi.jpg",pos:"center 40%",credit:"Photo: President's Secretariat / PIB, GODL-India",
    badge:{en:"Career guide",hi:"करियर गाइड",te:"కెరీర్ గైడ్"},
    title:{en:<>How to Become an <span style={{color:"#ffcf3f",fontSize:"1.3em"}}>IAS</span> Officer</>,hi:<><span style={{color:"#ffcf3f",fontSize:"1.3em"}}>IAS</span> अधिकारी कैसे बनें</>,te:<><span style={{color:"#ffcf3f",fontSize:"1.3em"}}>IAS</span> అధికారి ఎలా అవ్వాలి</>},

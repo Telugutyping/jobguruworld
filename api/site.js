@@ -22,7 +22,10 @@ const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(
 export const slugOf = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^\x00-\x7f]/g, '').replace(/&/g, ' and ')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').filter(Boolean).slice(0, 9).join('-').slice(0, 70).replace(/-+$/, '');
 const tail = r => { const s = slugOf(r && r.title_en); return s ? '-' + s : ''; };
-const pathOf = (r, l) => (l === 'en' ? '' : '/' + l) + '/job/' + r.id + tail(r);
+// Guides live at /guide/<words> (fix report, Dec 23): a guide is not a job. App.jsx has the same GUIDE_SLUG, keep both alike.
+export const GUIDE_SLUG = { 203: 'how-to-become-ias-officer' };
+const GUIDE_ID = Object.fromEntries(Object.entries(GUIDE_SLUG).map(([k, v]) => [v, k]));
+const pathOf = (r, l) => (l === 'en' ? '' : '/' + l) + (GUIDE_SLUG[r.id] ? '/guide/' + GUIDE_SLUG[r.id] : '/job/' + r.id + tail(r));
 const titleOf = (r, l) => (l === 'te' && r.title_te) || (l === 'hi' && r.details_json?.title_hi) || r.title_en || 'JobGuruWorld';
 
 // "23 Dec 2026" or "2026-12-23" -> "2026-12-23"
@@ -57,7 +60,7 @@ const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').re
 const cut = (s, n) => { if (s.length <= n) return s; const h = s.slice(0, n), e = Math.max(h.lastIndexOf('. '), h.lastIndexOf('। '), h.endsWith('.') ? n - 1 : -1); return e >= n * 0.4 ? h.slice(0, e + 1) : h.replace(/\s+\S*$/, '') + '…'; };
 
 const MENU = '<a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Admit Cards</a><a href="/answer-keys">Answer Keys</a><a href="/admissions">Admissions</a><a href="/?states=1">Jobs by State</a><a href="/how-to-prepare">How to Become</a><a href="/latest">Latest</a><a href="/photo-resizer">Photo Resizer</a><a href="/age-calculator">Age Calculator</a>';
-const BAR_CSS = `<style>.jgbar{background:#0f172a;color:#fff;font:600 14px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:6px 2px}.jgbar a.home{font-weight:800;font-size:17px;margin-right:auto}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgcl{display:inline-block;background:#c62828;color:#fff;font-weight:900;letter-spacing:.5px;padding:2px 10px;border-radius:5px;margin-right:6px}.jgclosed{max-width:720px;margin:12px auto 0;background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 14px;color:#8e1c1c;font:700 15px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif}.jgclosed a{color:#0b57d0}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
+const BAR_CSS = `<style>.jgbar{background:#0f172a;color:#fff;font:600 14px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:6px 2px}.jgbar a.home{font-weight:800;font-size:17px;margin-right:auto}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgupd{max-width:720px;margin:10px auto 0;padding:0 16px;font:700 13px/1.4 system-ui,sans-serif;color:#475569}.jgcl{display:inline-block;background:#c62828;color:#fff;font-weight:900;letter-spacing:.5px;padding:2px 10px;border-radius:5px;margin-right:6px}.jgclosed{max-width:720px;margin:12px auto 0;background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 14px;color:#8e1c1c;font:700 15px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif}.jgclosed a{color:#0b57d0}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
 // Back button under the top bar: goes to the page before on this site, else to the front page
 const BACKL = { en: '← Back', hi: '← वापस', te: '← వెనక్కి' };
 const BACK_CSS = `<style>.jgback{max-width:760px;margin:0 auto;padding:12px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.jginst{min-height:40px;padding:6px 14px;background:#16a34a;color:#fff;border:0;border-radius:8px;font:800 15px/1.2 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;cursor:pointer}.jgback a{display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;background:#14336e;color:#fff;border-radius:8px;font:800 15px/1.2 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;text-decoration:none}.jgback a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}</style>`;
@@ -106,6 +109,7 @@ ${BAR_CSS}${BACK_CSS}
 ${CLARITY}</head>`;
   const share = `https://wa.me/?text=${encodeURIComponent(title + '\n' + url)}`;
   const bar = `<nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a>${MENU}<a href="/?job=${r.id}">Copy / PDF</a><a class="wa" href="${esc(share)}" target="_blank" rel="noopener">WhatsApp</a></nav>` + backBar(LANGS.includes(l) ? l : 'en') + BACK_JS + INST_JS
+    + (r.category === 'guide' && r.details_json?.last_updated ? `<p class="jgupd">${l === 'te' ? 'చివరిసారి నవీకరించబడింది' : l === 'hi' ? 'अंतिम अपडेट' : 'Last updated'}: ${esc(r.details_json.last_updated)}</p>` : '')
     + (closed && r.category !== 'guide' ? `<div class="jgclosed" role="alert"><b class="jgcl">${l === 'te' ? 'ముగిసింది' : l === 'hi' ? 'बंद' : 'CLOSED'}</b> ${esc(CLOSED[l] || CLOSED.en).replace('{d}', esc(r.last_date || r.details_json?.exam_date || ''))} <a href="/latest">${esc(LATEST[l] || LATEST.en)}</a></div>` : '');
   let out = html.replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<\/head>/i, () => head).replace(/<body([^>]*)>/i, (m) => m + '\n' + bar);
   // show the language of this address from the start, without waiting for any script
@@ -470,11 +474,11 @@ export default async function handler(req, res) {
     if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';
     // /job/151 and /job/151-any-words both open post 151; old or short addresses move to the full readable one
-    const asked = String(req.query.slug || req.query.id || ''), id = (asked.match(/^(\d{1,9})(?:-|$)/) || [])[1];
+    const gd = String(req.query.guide || ''), asked = gd ? String(GUIDE_ID[gd] || '') : String(req.query.slug || req.query.id || ''), id = (asked.match(/^(\d{1,9})(?:-|$)/) || [])[1];
     const r = id ? (await rows(`select=*&id=eq.${id}`))[0] : null;
     if (r && KIND[r.category]) {
       const want = pathOf(r, lang);
-      if ('/job/' + asked !== want.replace(/^\/(te|hi)/, '')) { res.setHeader('Location', want); res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(301).end(); }
+      if ((gd ? '/guide/' + gd : '/job/' + asked) !== want.replace(/^\/(te|hi)/, '')) { res.setHeader('Location', want); res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(301).end(); }
     }
     let art = r?.details_json?.article_html || '';
     if (r && !art && /^\/guides\/[\w-]+\.html$/.test(r.details_json?.article_url || '')) {

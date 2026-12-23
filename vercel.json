@@ -1,128 +1,136 @@
 {
- "rewrites": [
-  {
-   "source": "/:name(jobs|results|admit-cards|admissions|how-to-prepare)",
-   "destination": "/api/site?p=tab&name=:name"
-  },
-  {
-   "source": "/job/:slug([0-9][a-z0-9-]*)",
-   "destination": "/api/site?p=job&slug=:slug&l=en"
-  },
-  {
-   "source": "/:l(te|hi)/job/:slug([0-9][a-z0-9-]*)",
-   "destination": "/api/site?p=job&slug=:slug&l=:l"
-  },
-  {
-   "source": "/latest",
-   "destination": "/api/site?p=latest"
-  },
-  {
-   "source": "/sitemap.xml",
-   "destination": "/api/site?p=sitemap"
-  },
-  {
-   "source": "/:name(about|privacy|disclaimer|terms|contact)",
-   "destination": "/api/site?p=page&name=:name"
-  },
-  {
-   "source": "/:name(photo-resizer|age-calculator)",
-   "destination": "/tools/:name.html"
-  },
-  {
-   "source": "/jobs-by-state",
-   "destination": "/api/site?p=states"
-  },
-  {
-   "source": "/:key(telangana-govt-jobs|andhra-pradesh-govt-jobs|central-govt-jobs|answer-keys|10th-pass-jobs|12th-pass-jobs|iti-jobs|diploma-jobs|degree-jobs|btech-jobs|bed-jobs|railway-jobs|bank-jobs|police-jobs|defence-jobs|teaching-jobs|psc-jobs|arunachal-pradesh-govt-jobs|assam-govt-jobs|bihar-govt-jobs|chhattisgarh-govt-jobs|goa-govt-jobs|gujarat-govt-jobs|haryana-govt-jobs|himachal-pradesh-govt-jobs|jharkhand-govt-jobs|karnataka-govt-jobs|kerala-govt-jobs|madhya-pradesh-govt-jobs|maharashtra-govt-jobs|manipur-govt-jobs|meghalaya-govt-jobs|mizoram-govt-jobs|nagaland-govt-jobs|odisha-govt-jobs|punjab-govt-jobs|rajasthan-govt-jobs|sikkim-govt-jobs|tamil-nadu-govt-jobs|tripura-govt-jobs|uttar-pradesh-govt-jobs|uttarakhand-govt-jobs|west-bengal-govt-jobs|andaman-nicobar-govt-jobs|chandigarh-govt-jobs|dadra-nagar-haveli-daman-diu-govt-jobs|delhi-govt-jobs|jammu-kashmir-govt-jobs|ladakh-govt-jobs|lakshadweep-govt-jobs|puducherry-govt-jobs)",
-   "destination": "/api/site?p=topic&key=:key"
-  }
- ],
- "headers": [
-  {
-   "source": "/(.*)",
-   "headers": [
+  "rewrites": [
     {
-     "key": "Content-Security-Policy",
-     "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.clarity.ms https://*.clarity.ms https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com https://translate.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.clarity.ms https://c.bing.com https://xcigmkdfbmwgymerjvxh.supabase.co wss://xcigmkdfbmwgymerjvxh.supabase.co https://api.anthropic.com https://translate.googleapis.com https://translate-pa.googleapis.com https://translate.google.com; frame-src 'self' https:; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      "source": "/:name(jobs|results|admit-cards|admissions|how-to-prepare)",
+      "destination": "/api/site?p=tab&name=:name"
     },
     {
-     "key": "X-Frame-Options",
-     "value": "DENY"
+      "source": "/guide/:g([a-z0-9-]+)",
+      "destination": "/api/site?p=job&guide=:g&l=en"
     },
     {
-     "key": "X-Content-Type-Options",
-     "value": "nosniff"
+      "source": "/:l(te|hi)/guide/:g([a-z0-9-]+)",
+      "destination": "/api/site?p=job&guide=:g&l=:l"
     },
     {
-     "key": "Referrer-Policy",
-     "value": "strict-origin-when-cross-origin"
+      "source": "/job/:slug([0-9][a-z0-9-]*)",
+      "destination": "/api/site?p=job&slug=:slug&l=en"
     },
     {
-     "key": "Permissions-Policy",
-     "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+      "source": "/:l(te|hi)/job/:slug([0-9][a-z0-9-]*)",
+      "destination": "/api/site?p=job&slug=:slug&l=:l"
     },
     {
-     "key": "Strict-Transport-Security",
-     "value": "max-age=63072000; includeSubDomains"
+      "source": "/latest",
+      "destination": "/api/site?p=latest"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/site?p=sitemap"
+    },
+    {
+      "source": "/:name(about|privacy|disclaimer|terms|contact)",
+      "destination": "/api/site?p=page&name=:name"
+    },
+    {
+      "source": "/:name(photo-resizer|age-calculator)",
+      "destination": "/tools/:name.html"
+    },
+    {
+      "source": "/jobs-by-state",
+      "destination": "/api/site?p=states"
+    },
+    {
+      "source": "/:key(telangana-govt-jobs|andhra-pradesh-govt-jobs|central-govt-jobs|answer-keys|10th-pass-jobs|12th-pass-jobs|iti-jobs|diploma-jobs|degree-jobs|btech-jobs|bed-jobs|railway-jobs|bank-jobs|police-jobs|defence-jobs|teaching-jobs|psc-jobs|arunachal-pradesh-govt-jobs|assam-govt-jobs|bihar-govt-jobs|chhattisgarh-govt-jobs|goa-govt-jobs|gujarat-govt-jobs|haryana-govt-jobs|himachal-pradesh-govt-jobs|jharkhand-govt-jobs|karnataka-govt-jobs|kerala-govt-jobs|madhya-pradesh-govt-jobs|maharashtra-govt-jobs|manipur-govt-jobs|meghalaya-govt-jobs|mizoram-govt-jobs|nagaland-govt-jobs|odisha-govt-jobs|punjab-govt-jobs|rajasthan-govt-jobs|sikkim-govt-jobs|tamil-nadu-govt-jobs|tripura-govt-jobs|uttar-pradesh-govt-jobs|uttarakhand-govt-jobs|west-bengal-govt-jobs|andaman-nicobar-govt-jobs|chandigarh-govt-jobs|dadra-nagar-haveli-daman-diu-govt-jobs|delhi-govt-jobs|jammu-kashmir-govt-jobs|ladakh-govt-jobs|lakshadweep-govt-jobs|puducherry-govt-jobs)",
+      "destination": "/api/site?p=topic&key=:key"
     }
-   ]
-  },
-  {
-   "source": "/static/(.*)",
-   "headers": [
+  ],
+  "headers": [
     {
-     "key": "Cache-Control",
-     "value": "public, max-age=31536000, immutable"
-    }
-   ]
-  },
-  {
-   "source": "/(favicon.ico|apple-touch-icon.png|icon-48.png|icon-96.png|icon-192.png|icon-512.png|icon-maskable-192.png|icon-maskable-512.png|og-image.png)",
-   "headers": [
-    {
-     "key": "Cache-Control",
-     "value": "public, max-age=604800"
-    }
-   ]
-  },
-  {
-   "source": "/llms.txt",
-   "headers": [
-    {
-     "key": "Content-Type",
-     "value": "text/plain; charset=utf-8"
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.clarity.ms https://*.clarity.ms https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com https://translate.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.clarity.ms https://c.bing.com https://xcigmkdfbmwgymerjvxh.supabase.co wss://xcigmkdfbmwgymerjvxh.supabase.co https://api.anthropic.com https://translate.googleapis.com https://translate-pa.googleapis.com https://translate.google.com; frame-src 'self' https:; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        }
+      ]
     },
     {
-     "key": "Cache-Control",
-     "value": "public, max-age=86400"
-    }
-   ]
-  },
-  {
-   "source": "/site.webmanifest",
-   "headers": [
-    {
-     "key": "Cache-Control",
-     "value": "public, max-age=3600"
+      "source": "/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
-     "key": "Content-Type",
-     "value": "application/manifest+json"
-    }
-   ]
-  },
-  {
-   "source": "/sw.js",
-   "headers": [
-    {
-     "key": "Cache-Control",
-     "value": "no-cache"
+      "source": "/(favicon.ico|apple-touch-icon.png|icon-48.png|icon-96.png|icon-192.png|icon-512.png|icon-maskable-192.png|icon-maskable-512.png|og-image.png)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
     },
     {
-     "key": "Service-Worker-Allowed",
-     "value": "/"
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/site.webmanifest",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }
