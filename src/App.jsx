@@ -354,9 +354,10 @@ const walkinLine=(job,lang)=>job.lastDate?`${L3(WALKIN_L,lang)}: ${job.lastDate}
 const lastDateLine=(job,lang)=>isWalkin(job)?walkinLine(job,lang):job.lastDate?`${L3(LASTDATE,lang)}: ${job.lastDate}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
 // PREVIEW of friendlier rows (her ask, Dec 23, after comparing with Eenadu): open jobguruworld.com/?newrows=1 to see it,
 // ?newrows=0 to go back. Remembered for this browser tab only. Not live for others until she says yes.
+// LIVE for everyone since Dec 23 (her yes). ?newrows=0 shows the old rows in this browser tab, for checking.
 const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get("newrows");
-  if(q==="1")sessionStorage.setItem("jg_newrows","1");if(q==="0")sessionStorage.removeItem("jg_newrows");
-  return sessionStorage.getItem("jg_newrows")==="1";}catch(e){return false;}})();
+  if(q==="0")sessionStorage.setItem("jg_oldrows","1");if(q==="1")sessionStorage.removeItem("jg_oldrows");
+  return sessionStorage.getItem("jg_oldrows")!=="1";}catch(e){return true;}})();
 // A round badge with the recruiter's short name in its own colour: our own drawing, never a copied logo.
 const BADGE_COLORS=["#1d4ed8","#b3122e","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a","#a16207","#0369a1"];
 const badgeText=x=>{const code=String(x.orgCode||"").trim();
