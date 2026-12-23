@@ -1,20 +1,71 @@
 {
+ "id": "/",
  "name": "JobGuru World",
  "short_name": "JobGuru",
- "start_url": "/",
+ "description": "Latest government jobs, results and hall tickets in English, Hindi and Telugu",
+ "start_url": "/?source=app",
+ "scope": "/",
  "display": "standalone",
- "background_color": "#ffffff",
+ "orientation": "portrait",
+ "background_color": "#f1f5f9",
  "theme_color": "#0f172a",
+ "lang": "en",
  "icons": [
   {
    "src": "/icon-192.png",
    "sizes": "192x192",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
   },
   {
    "src": "/icon-512.png",
    "sizes": "512x512",
-   "type": "image/png"
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-maskable-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Latest Jobs",
+   "url": "/jobs",
+   "icons": [
+    {
+     "src": "/icon-96.png",
+     "sizes": "96x96"
+    }
+   ]
+  },
+  {
+   "name": "Results",
+   "url": "/results",
+   "icons": [
+    {
+     "src": "/icon-96.png",
+     "sizes": "96x96"
+    }
+   ]
+  },
+  {
+   "name": "Hall Tickets",
+   "url": "/admit-cards",
+   "icons": [
+    {
+     "src": "/icon-96.png",
+     "sizes": "96x96"
+    }
+   ]
   }
  ]
 }

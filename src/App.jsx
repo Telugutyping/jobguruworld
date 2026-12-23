@@ -358,6 +358,26 @@ const lastDateLine=(job,lang)=>isWalkin(job)?walkinLine(job,lang):job.lastDate?`
 const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get("newrows");
   if(q==="0")sessionStorage.setItem("jg_oldrows","1");if(q==="1")sessionStorage.removeItem("jg_oldrows");
   return sessionStorage.getItem("jg_oldrows")!=="1";}catch(e){return true;}})();
+// "Install app" button: Android/Chrome uses the browser's own install prompt; iPhone gets a one-line tip.
+// Hidden when the site is already open as the installed app.
+const INSTALL_L={en:"Install app",hi:"ऐप इंस्टॉल करें",te:"యాప్ ఇన్‌స్టాల్ చేయండి"};
+const IOS_TIP={en:"On iPhone: tap Share, then \"Add to Home Screen\".",hi:"iPhone पर: Share दबाएँ, फिर \"Add to Home Screen\" चुनें।",te:"iPhoneలో: Share నొక్కి, \"Add to Home Screen\" ఎంచుకోండి."};
+function InstallApp({lang}){
+  const standalone=typeof window!=="undefined"&&((window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone);
+  const ios=typeof navigator!=="undefined"&&/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const [ev,setEv]=useState(()=>typeof window!=="undefined"?window.__jgInstall||null:null);
+  const [tip,setTip]=useState(false);
+  useEffect(()=>{const f=()=>setEv(window.__jgInstall||null);window.addEventListener("jg-install",f);return()=>window.removeEventListener("jg-install",f);},[]);
+  if(standalone||(!ev&&!ios))return null;
+  const click=async()=>{
+    if(ev){try{ev.prompt();await ev.userChoice;}catch(e){}window.__jgInstall=null;setEv(null);}
+    else setTip(x=>!x);
+  };
+  return(<span style={{position:"relative",flexShrink:0,marginLeft:4}}>
+    <button onClick={click} style={{background:"#16a34a",border:"1px solid #22c55e",padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fff",fontWeight:800,fontSize:13.5,cursor:"pointer"}}>⤓ {L3(INSTALL_L,lang)}</button>
+    {tip&&<span role="status" style={{position:"absolute",top:"110%",left:0,zIndex:50,background:"#fff",color:"#0f172a",border:"1px solid #cbd5e1",borderRadius:8,padding:"8px 10px",fontSize:13,fontWeight:700,width:230,boxShadow:"0 6px 18px rgba(0,0,0,.2)"}}>{L3(IOS_TIP,lang)}</span>}
+  </span>);
+}
 // No round badge on job rows (her choice, Dec 23). ?badge=1 shows it again in this tab only, to compare.
 const NOBADGE=(()=>{try{const q=new URLSearchParams(window.location.search).get("badge");
   if(q==="1")sessionStorage.setItem("jg_badge","1");if(q==="0")sessionStorage.removeItem("jg_badge");
@@ -2399,6 +2419,7 @@ function Site(){
             ))}
             {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
               <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
+            <InstallApp lang={lang}/>
           </div>
 
           <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
