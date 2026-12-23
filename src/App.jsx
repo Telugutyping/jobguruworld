@@ -1441,7 +1441,7 @@ function ToolPromo({lang}){
   const T=o=>L3(o,lang);
   const card=(href,bg,glow,art,title,sub,cta)=>(
     <a href={href} className="jgtool" style={{position:"relative",display:"flex",flexDirection:"column",justifyContent:"space-between",minHeight:210,borderRadius:16,overflow:"hidden",background:bg,color:"#fff",textDecoration:"none",padding:"14px 14px 14px",boxShadow:`0 8px 22px ${glow}`}}>
-      <div style={{position:"absolute",right:-6,top:-4,width:"62%",maxWidth:190,opacity:.97,pointerEvents:"none"}}>{art}</div>
+      <div style={{position:"absolute",right:-6,top:-4,width:"58%",maxWidth:170,opacity:.97,pointerEvents:"none"}}>{art}</div>
       <span style={{alignSelf:"flex-start",background:"rgba(255,255,255,.22)",border:"1px solid rgba(255,255,255,.35)",borderRadius:999,padding:"3px 9px",fontSize:10.5,fontWeight:900,letterSpacing:".04em"}}>{T({en:"FREE TOOL",hi:"फ़्री टूल",te:"ఉచిత టూల్"})}</span>
       <div style={{position:"relative",marginTop:78}}>
         <div style={{fontSize:19,fontWeight:900,lineHeight:1.15,textShadow:"0 2px 6px rgba(0,0,0,.25)"}}>{title}</div>
