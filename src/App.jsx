@@ -319,6 +319,16 @@ const payShort=(s,lang="en",n=42)=>{
 };
 const titleIn=(j,lang)=>lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title;
 const L3=(o,lang)=>o[lang]||o.en;
+// Back button: each in-app step carries its place in history, so Back goes to the page before,
+// or to the front page when the visitor came straight from Google or a shared link.
+try{const H=window.history,P=H.pushState.bind(H),R=H.replaceState.bind(H),idx=()=>(H.state&&H.state.jgIdx)||0;
+  H.pushState=(st,t,u)=>P(Object.assign({},st||{},{jgIdx:idx()+1}),t,u);
+  H.replaceState=(st,t,u)=>R(Object.assign({},st||{},{jgIdx:idx()}),t,u);}catch(e){}
+const goBack=fallback=>{let same=false;try{same=!!document.referrer&&new URL(document.referrer).host===window.location.host;}catch(e){}
+  const n=(window.history.state&&window.history.state.jgIdx)||0;
+  if(n>0||(same&&window.history.length>1))window.history.back();else fallback();};
+const BACK_LABEL={en:"← Back",hi:"← वापस",te:"← వెనక్కి"};
+function BackButton({lang,onClick}){return <button onClick={onClick} style={{display:"inline-flex",alignItems:"center",minHeight:40,padding:"6px 16px",background:C.navy,color:"#fff",border:"none",borderRadius:8,fontSize:15,fontWeight:800,cursor:"pointer",marginRight:"auto"}}>{L3(BACK_LABEL,lang)}</button>;}
 const LASTDATE={en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"};
 const POSTS={en:"posts",hi:"पद",te:"పోస్టులు"};
 
@@ -841,7 +851,7 @@ function ArticleView({job,onBack,onOpen}){
   return(
     <div style={{maxWidth:760,margin:"0 auto",padding:"12px 0 24px"}}>
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 16px",flexWrap:"wrap"}}>
-        <button onClick={onBack} style={{background:"none",border:"none",color:C.blue,fontSize:14,fontWeight:700,cursor:"pointer",padding:"6px 0",marginRight:"auto"}}>{t("back")}</button>
+        <BackButton lang={lang} onClick={()=>goBack(onBack)}/>
         <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareWa")}</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"Download PDF",hi:"PDF डाउनलोड",te:"PDF డౌన్‌లోడ్"}[lang]||"Download PDF"}</a>}
@@ -931,7 +941,7 @@ function OldJobDetailPage({job,onBack}){
     <div>
       <div style={{background:job.color,padding:"16px 20px 0"}}>
         <div style={{maxWidth:1040,margin:"0 auto"}}>
-          <button onClick={onBack} style={{background:"rgba(255,255,255,0.15)",border:"none",color:"#fff",borderRadius:6,padding:"5px 12px",fontSize:12,cursor:"pointer",marginBottom:10}}>← Back to Jobs</button>
+          <button onClick={()=>goBack(onBack)} style={{background:"rgba(255,255,255,0.2)",border:"none",color:"#fff",borderRadius:8,minHeight:40,padding:"6px 16px",fontSize:15,fontWeight:800,cursor:"pointer",marginBottom:10}}>← Back</button>
           <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
             <Tag bg="rgba(255,255,255,0.2)" color="#fff">{job.org}</Tag>
             <Tag bg="rgba(255,255,255,0.2)" color="#fff">{job.type}</Tag>
@@ -2275,6 +2285,7 @@ function Site(){
 
       {/* PAGE CONTENT */}
       <main key={page} style={{animation:"fadeIn 0.2s ease",minHeight:"100vh"}}>
+        {page!=="home"&&page!=="job-detail"&&canSee(page)&&PAGES[page]&&<div style={{maxWidth:1000,margin:"0 auto",padding:"12px 16px 0"}}><BackButton lang={lang} onClick={()=>goBack(()=>setPage("home"))}/></div>}
         {(canSee(page)&&PAGES[page])||PAGES["home"]}
       </main>
 
