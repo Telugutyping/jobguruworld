@@ -28,6 +28,16 @@
 .kv dd{font-weight:700;color:var(--navy)}
 .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:600;color:var(--navy)}
 .chk input{width:20px;height:20px}
+/* date wheels: scroll each column up or down with a finger, like a phone's date picker */
+.dpl{display:grid;grid-template-columns:1fr 1.3fr 1.2fr;gap:6px;font-size:12px;font-weight:700;color:var(--muted);text-align:center;margin-bottom:4px}
+.dp{display:grid;grid-template-columns:1fr 1.3fr 1.2fr;gap:6px;position:relative;height:200px;background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;overflow:hidden;padding:0 6px}
+.dp::before{content:"";position:absolute;left:6px;right:6px;top:80px;height:40px;background:var(--goldbg);border:2px solid var(--gold);border-radius:10px;pointer-events:none}
+.dp::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff 0,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 62%,#fff 100%);z-index:2}
+.wc{position:relative;z-index:1;height:200px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.wc::-webkit-scrollbar{display:none}
+.wc i{display:block;height:80px}
+.wc b{display:block;height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-size:18px;font-weight:700;color:#94a3b8;cursor:pointer;user-select:none}
+.wc b.on{color:var(--navy);font-size:21px;font-weight:900}
 .extra{display:none}
 html{scroll-behavior:smooth}#tool{scroll-margin-top:70px}
 </style>
@@ -61,13 +71,13 @@ html{scroll-behavior:smooth}#tool{scroll-margin-top:70px}
   <div class="crumb"><a href="/" data-i="home">Home</a> › <span data-i="age">Age Calculator</span></div>
   <div class="grid2" style="margin-top:14px">
     <section class="card">
-      <label class="f" for="dob" data-i="dobL">Your date of birth</label>
-      <input id="dob" type="date" max="2026-12-31">
+      <label class="f" data-i="dobL">Your date of birth</label>
+      <input id="dob" type="hidden"><div class="dpl"><span data-i="dD">Day</span><span data-i="dM">Month</span><span data-i="dY">Year</span></div><div class="dp" id="dobW"></div>
       <label class="f" for="exam" data-i="examL">Exam (to check the age limit)</label>
       <select id="exam"></select>
       <div id="custom" class="extra">
-        <label class="f" for="cut" data-i="cutL">Age is counted on (cut-off date)</label>
-        <input id="cut" type="date">
+        <label class="f" data-i="cutL">Age is counted on (cut-off date)</label>
+        <input id="cut" type="hidden"><div class="dpl"><span data-i="dD">Day</span><span data-i="dM">Month</span><span data-i="dY">Year</span></div><div class="dp" id="cutW"></div>
         <div class="row">
           <div><label class="f" for="amin" data-i="minL">Minimum age</label><input id="amin" type="number" inputmode="numeric" min="0" max="80"></div>
           <div><label class="f" for="amax" data-i="maxL">Maximum age</label><input id="amax" type="number" inputmode="numeric" min="0" max="80"></div>
@@ -121,21 +131,21 @@ var EXAMS=[
 var CATS={gen:{en:"General",te:"జనరల్ (OC)",hi:"सामान्य"},ews:{en:"EWS",te:"EWS",hi:"EWS"},obc:{en:"OBC / BC",te:"OBC / BC",hi:"OBC"},sc:{en:"SC",te:"SC",hi:"SC"},st:{en:"ST",te:"ST",hi:"ST"}};
 var TXT={
  en:{eyebrow:"Free for every applicant",start:"🎂 Check my age",t1:"100% free",t2:"Category relaxation",t3:"Exact birth dates allowed",resizerS:"Photo Resizer",h1:"Age Calculator for Government Jobs",lead:"Enter your date of birth to see your exact age on the exam's cut-off date and whether you are within the age limit for your category.",
-  dobL:"Your date of birth",examL:"Exam (to check the age limit)",cutL:"Age is counted on (cut-off date)",minL:"Minimum age",maxL:"Maximum age",relL:"Extra years for your category (from the notification)",
+  dobL:"Your date of birth",dD:"Day",dM:"Month",dY:"Year",examL:"Exam (to check the age limit)",cutL:"Age is counted on (cut-off date)",minL:"Minimum age",maxL:"Maximum age",relL:"Extra years for your category (from the notification)",
   relHint:"Central government jobs usually give SC/ST 5 years, OBC 3 years and PwBD 10 years extra. Use the number in your notification.",catL:"Your category",pwbdL:"Person with benchmark disability (PwBD)",exsmL:"Ex-servicemen",
   ageH:"Your age",ageOn:"Your age on {d}",yrs:"YEARS",mos:"MONTHS",dys:"DAYS",warn:"This is a helper. The notification's own words decide your eligibility, so read the age rules there before you apply.",
   yes:"✓ You are within the age limit ({a} to {b} years) for this exam.",young:"✗ You are under the minimum age of {a} years on the cut-off date.",old:"✗ You are over the age limit of {b} years for your category.",
   limit:"Age limit for you",born:"Born between",total:"Total days lived",next:"Next birthday",inDays:"in {n} days",today:"today! Happy birthday 🎉",extra:"Extra years given",
   need:"Cut-off date",src:"Source",enterDob:"Pick your date of birth to see your age.",yrsW:"years",to:"to"},
  te:{eyebrow:"ప్రతి అభ్యర్థికీ ఉచితం",start:"🎂 నా వయసు చూడు",t1:"పూర్తిగా ఉచితం",t2:"కేటగిరీ సడలింపు",t3:"అనుమతించిన పుట్టిన తేదీలు",resizerS:"ఫోటో రీసైజర్",h1:"ప్రభుత్వ ఉద్యోగాలకు వయసు కాలిక్యులేటర్",lead:"మీ పుట్టిన తేదీ ఇవ్వండి. పరీక్ష కట్-ఆఫ్ తేదీ నాటికి మీ సరైన వయసు, మీ కేటగిరీకి వయోపరిమితిలో ఉన్నారో లేదో చూడండి.",
-  dobL:"మీ పుట్టిన తేదీ",examL:"పరీక్ష (వయోపరిమితి చూడటానికి)",cutL:"వయసు లెక్కించే తేదీ (కట్-ఆఫ్)",minL:"కనిష్ఠ వయసు",maxL:"గరిష్ఠ వయసు",relL:"మీ కేటగిరీకి అదనపు సంవత్సరాలు (నోటిఫికేషన్ ప్రకారం)",
+  dobL:"మీ పుట్టిన తేదీ",dD:"రోజు",dM:"నెల",dY:"సంవత్సరం",examL:"పరీక్ష (వయోపరిమితి చూడటానికి)",cutL:"వయసు లెక్కించే తేదీ (కట్-ఆఫ్)",minL:"కనిష్ఠ వయసు",maxL:"గరిష్ఠ వయసు",relL:"మీ కేటగిరీకి అదనపు సంవత్సరాలు (నోటిఫికేషన్ ప్రకారం)",
   relHint:"కేంద్ర ప్రభుత్వ ఉద్యోగాల్లో సాధారణంగా SC/ST కి 5, OBC కి 3, PwBD కి 10 ఏళ్లు అదనం. మీ నోటిఫికేషన్‌లోని సంఖ్య వాడండి.",catL:"మీ కేటగిరీ",pwbdL:"దివ్యాంగులు (PwBD)",exsmL:"మాజీ సైనికులు",
   ageH:"మీ వయసు",ageOn:"{d} నాటికి మీ వయసు",yrs:"సంవత్సరాలు",mos:"నెలలు",dys:"రోజులు",warn:"ఇది సహాయం కోసం మాత్రమే. మీ అర్హతను నోటిఫికేషన్‌లోని మాటలే నిర్ణయిస్తాయి, దరఖాస్తుకు ముందు అక్కడి వయసు నిబంధనలు చదవండి.",
   yes:"✓ ఈ పరీక్షకు మీరు వయోపరిమితిలో ({a} నుంచి {b} ఏళ్లు) ఉన్నారు.",young:"✗ కట్-ఆఫ్ తేదీ నాటికి మీ వయసు కనిష్ఠ వయసు {a} ఏళ్ల కంటే తక్కువ.",old:"✗ మీ కేటగిరీకి గరిష్ఠ వయసు {b} ఏళ్లు దాటింది.",
   limit:"మీకు వయోపరిమితి",born:"ఈ తేదీల మధ్య పుట్టినవారు",total:"ఇప్పటివరకు గడిచిన రోజులు",next:"తదుపరి పుట్టినరోజు",inDays:"{n} రోజుల్లో",today:"ఈ రోజే! పుట్టినరోజు శుభాకాంక్షలు 🎉",extra:"అదనపు సంవత్సరాలు",
   need:"కట్-ఆఫ్ తేదీ",src:"ఆధారం",enterDob:"మీ వయసు చూడటానికి పుట్టిన తేదీ ఎంచుకోండి.",yrsW:"ఏళ్లు",to:"నుంచి"},
  hi:{eyebrow:"हर आवेदक के लिए फ़्री",start:"🎂 मेरी उम्र देखें",t1:"100% फ़्री",t2:"कैटेगरी छूट",t3:"मान्य जन्म तिथियाँ",resizerS:"फ़ोटो रीसाइज़र",h1:"सरकारी नौकरियों के लिए आयु कैलकुलेटर",lead:"अपनी जन्म तिथि डालें और देखें कि परीक्षा की कट-ऑफ़ तारीख पर आपकी सही उम्र क्या है और आप अपनी कैटेगरी की आयु सीमा में हैं या नहीं।",
-  dobL:"आपकी जन्म तिथि",examL:"परीक्षा (आयु सीमा देखने के लिए)",cutL:"आयु इस तारीख पर गिनी जाती है (कट-ऑफ़)",minL:"न्यूनतम आयु",maxL:"अधिकतम आयु",relL:"आपकी कैटेगरी के लिए अतिरिक्त साल (नोटिफ़िकेशन से)",
+  dobL:"आपकी जन्म तिथि",dD:"दिन",dM:"महीना",dY:"साल",examL:"परीक्षा (आयु सीमा देखने के लिए)",cutL:"आयु इस तारीख पर गिनी जाती है (कट-ऑफ़)",minL:"न्यूनतम आयु",maxL:"अधिकतम आयु",relL:"आपकी कैटेगरी के लिए अतिरिक्त साल (नोटिफ़िकेशन से)",
   relHint:"केंद्र सरकार की नौकरियों में आमतौर पर SC/ST को 5, OBC को 3 और PwBD को 10 साल की छूट मिलती है। अपने नोटिफ़िकेशन की संख्या डालें।",catL:"आपकी कैटेगरी",pwbdL:"दिव्यांग (PwBD)",exsmL:"पूर्व सैनिक",
   ageH:"आपकी उम्र",ageOn:"{d} को आपकी उम्र",yrs:"साल",mos:"महीने",dys:"दिन",warn:"यह सिर्फ़ मदद के लिए है। आपकी पात्रता नोटिफ़िकेशन के शब्द तय करते हैं, आवेदन से पहले वहाँ के आयु नियम पढ़ें।",
   yes:"✓ आप इस परीक्षा की आयु सीमा ({a} से {b} साल) में हैं।",young:"✗ कट-ऑफ़ तारीख पर आपकी उम्र न्यूनतम {a} साल से कम है।",old:"✗ आपकी कैटेगरी की अधिकतम आयु {b} साल से ज़्यादा है।",
@@ -201,9 +211,33 @@ function calc(){
   rows.push([T("next"),dd===0?T("today"):T("inDays",{n:dd})]);
   kv.innerHTML=rows.map(function(x){return"<dt>"+x[0]+"</dt><dd>"+x[1]+"</dd>";}).join("");
 }
-$("exam").addEventListener("change",function(){exam=EXAMS[+this.value];calc();});
-["dob","cut","amin","amax","arel","cat","pwbd","exsm"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc);});
-$("dob").max=iso(todayObj());$("cut").value=iso(todayObj());$("amin").value=18;$("amax").value=32;
+// date wheels: three columns (day, month, year) scrolled with a finger or mouse; no typing
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],IH=40;
+function wheel(box,items,idx,onPick){
+  var c=document.createElement("div");c.className="wc";c.innerHTML="<i></i>"+items.map(function(t){return"<b>"+t+"</b>";}).join("")+"<i></i>";box.appendChild(c);
+  var bs=c.querySelectorAll("b"),cur=-1,tm=null;
+  function mark(i){if(i===cur)return;if(bs[cur])bs[cur].className="";cur=i;if(bs[i])bs[i].className="on";}
+  function at(){return Math.max(0,Math.min(items.length-1,Math.round(c.scrollTop/IH)));}
+  c.addEventListener("scroll",function(){mark(at());clearTimeout(tm);tm=setTimeout(function(){onPick(at());},90);},{passive:true});
+  bs.forEach(function(b,i){b.addEventListener("click",function(){c.scrollTo({top:i*IH,behavior:"smooth"});});});
+  var w={set:function(i,smooth){if(smooth)c.scrollTo({top:i*IH,behavior:"smooth"});else c.scrollTop=i*IH;mark(i);},get:function(){return cur;}};
+  requestAnimationFrame(function(){w.set(idx);});
+  return w;
+}
+function datePicker(boxId,inputId,y0,y1,init){
+  var box=$(boxId),inp=$(inputId),days=[],yrs=[],i;for(i=1;i<=31;i++)days.push(("0"+i).slice(-2));for(i=y1;i>=y0;i--)yrs.push(String(i));
+  var v={d:init.d,m:init.m,y:init.y},dw,mw,yw;
+  function done(){var last=new Date(Date.UTC(v.y,v.m,0)).getUTCDate();if(v.d>last){v.d=last;dw.set(v.d-1,true);}inp.value=iso(v);calc();}
+  dw=wheel(box,days,v.d-1,function(i){v.d=i+1;done();});
+  mw=wheel(box,MON,v.m-1,function(i){v.m=i+1;done();});
+  yw=wheel(box,yrs,y1-v.y,function(i){v.y=y1-i;done();});
+  inp.value=iso(v);
+  return{refresh:function(){dw.set(v.d-1);mw.set(v.m-1);yw.set(y1-v.y);}};
+}
+$("exam").addEventListener("change",function(){exam=EXAMS[+this.value];calc();if(exam.id==="custom"&&cutP)requestAnimationFrame(cutP.refresh);});
+var cutP=null;
+["amin","amax","arel","cat","pwbd","exsm"].forEach(function(id){$(id).addEventListener("input",calc);$(id).addEventListener("change",calc);});
+var TD=todayObj();datePicker("dobW","dob",TD.y-70,TD.y,{y:2000,m:1,d:1});cutP=datePicker("cutW","cut",TD.y-5,TD.y+5,TD);$("amin").value=18;$("amax").value=32;
 fillExams();fillCats();
 JGT.init(TXT,function(){fillExams();fillCats();calc();});
 })();
