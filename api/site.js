@@ -121,9 +121,19 @@ ${CLARITY}</head>`;
     const DL = res ? { en: 'Released', hi: 'जारी', te: 'విడుదల' } : { en: 'Date', hi: 'तारीख', te: 'తేదీ' };
     const PDF = { en: 'Official notice (PDF)', hi: 'आधिकारिक सूचना (PDF)', te: 'అధికారిక నోటీసు (PDF)' };
     const pdf = /^https?:\/\//i.test(d.notification_pdf || '') && d.notification_pdf !== link ? d.notification_pdf : '';
-    const short = x => `<article class="jgshort" id="${x}" style="max-width:720px;margin:16px auto;padding:0 16px;font-family:system-ui,sans-serif"><h1 style="font-size:26px;line-height:1.3;color:#0b1f3a;margin:8px 0 6px">${esc(T[x] || T.en)}</h1>${dt ? `<p style="font-size:14px;font-weight:700;color:#475569;margin:0">${DL[x]}: ${esc(String(dt).replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, (m, y, mo, da) => +da + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[mo - 1] + ' ' + y))}</p>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener nofollow" style="display:block;text-align:center;background:#15803d;color:#fff;font-weight:900;font-size:20px;padding:16px 12px;border-radius:10px;margin:20px 0 12px;text-decoration:none">${B[x]} →</a>${pdf ? `<a href="${esc(pdf)}" target="_blank" rel="noopener nofollow" style="display:block;text-align:center;border:2px solid #0b1f3a;color:#0b1f3a;font-weight:800;font-size:16px;padding:12px;border-radius:10px;text-decoration:none">${PDF[x]}</a>` : ''}</article>`;
+    // a few short lines under the button, from the article's own fact strip and opening (her yes, Dec 23: Google needs some text)
+    const lines = m => {
+      const t = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+      const slip = ((m.match(/<div class="slip">([\s\S]*?)<\/div>\s*<div class="deadline"/) || [])[1] || '');
+      const facts = [...slip.matchAll(/<small>([\s\S]*?)<\/small>\s*<span>([\s\S]*?)<\/span>/g)].map(f => [t(f[1]), t(f[2])]).filter(f => f[0] && f[1] && f[1].length < 90).slice(0, 4);
+      let intro = t((m.match(/<div class="intro[^"]*"[^>]*>([\s\S]*?)<\/div>/) || [])[1]);
+      if (intro.length > 420) { const c = intro.slice(0, 420); intro = c.slice(0, Math.max(c.lastIndexOf('. '), c.lastIndexOf('। ')) + 1) || c; }
+      return (facts.length ? `<ul style="list-style:none;padding:0;margin:14px 0 0;font-size:15px;line-height:1.5">${facts.map(f => `<li style="padding:6px 0;border-bottom:1px solid #e2e8f0"><b>${esc(f[0])}:</b> ${esc(f[1])}</li>`).join('')}</ul>` : '')
+        + (intro ? `<p style="font-size:15.5px;line-height:1.7;color:#334155;margin:12px 0 0">${esc(intro)}</p>` : '');
+    };
+    const short = (x, m = '') => `<article class="jgshort" id="${x}" style="max-width:720px;margin:16px auto;padding:0 16px;font-family:system-ui,sans-serif"><h1 style="font-size:26px;line-height:1.3;color:#0b1f3a;margin:8px 0 6px">${esc(T[x] || T.en)}</h1>${dt ? `<p style="font-size:14px;font-weight:700;color:#475569;margin:0">${DL[x]}: ${esc(String(dt).replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, (m, y, mo, da) => +da + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[mo - 1] + ' ' + y))}</p>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener nofollow" style="display:block;text-align:center;background:#15803d;color:#fff;font-weight:900;font-size:20px;padding:16px 12px;border-radius:10px;margin:20px 0 12px;text-decoration:none">${B[x]} →</a>${pdf ? `<a href="${esc(pdf)}" target="_blank" rel="noopener nofollow" style="display:block;text-align:center;border:2px solid #0b1f3a;color:#0b1f3a;font-weight:800;font-size:16px;padding:12px;border-radius:10px;text-decoration:none">${PDF[x]}</a>` : ''}${lines(m)}</article>`;
     let seen = false;
-    out = out.replace(/<article[^>]*id="(en|hi|te)"[\s\S]*?<\/article>/g, (m, x) => { seen = true; return short(x); });
+    out = out.replace(/<article[^>]*id="(en|hi|te)"[\s\S]*?<\/article>/g, (m, x) => { seen = true; return short(x, m); });
     if (!seen) out = out.replace(/<body([^>]*)>([\s\S]*?)<\/body>/i, (m, a) => `<body${a}>\n${bar}${short(LANGS.includes(l) ? l : 'en')}</body>`);
   }
   // show the language of this address from the start, without waiting for any script
@@ -397,6 +407,8 @@ export function stateLink(r, l) {
   return `<p class="jgend"><a href="/${k}">${esc((MORE[l] || MORE.en)(name))} →</a></p>`;
 }
 export function related(r, list) {
+  // a result or hall ticket page links to the newest other results and hall tickets, so readers come back for the next one
+  if (r.category === 'result' || r.category === 'admit') return list.filter(x => x.id !== r.id && (x.category === 'result' || x.category === 'admit') && shown(x)).sort((a, b) => b.id - a.id).slice(0, 4);
   const rg = regionOf(r), same = x => x.id !== r.id && x.category === 'job' && shown(x) && !isClosed(x);
   let a = rg && rg !== 'All India' ? list.filter(x => same(x) && regionOf(x) === rg) : [];
   if (a.length < 3) a = a.concat(list.filter(x => same(x) && x.sub_category === r.sub_category && !a.includes(x)));
@@ -420,7 +432,8 @@ const toolCards = l => {
     + card('/age-calculator', 'linear-gradient(140deg,#3b82f6 0%,#1d4ed8 55%,#1e3a8a 100%)', 'rgba(29,78,216,.35)', AGE_ART, w[5], w[6], w[7])
     + `</section>`;
 };
-const relatedBlock = (r, a, l) => a.length ? `<div class="jgend"><h2 style="font-size:20px;margin:16px 0 6px">${RELATED[l] || RELATED.en}</h2><ul style="padding-left:20px;margin:0">${a.map(x => `<li style="margin:6px 0"><a href="${pathOf(x, l === 'en' || !(l === 'te' ? x.title_te : x.title_hi) ? 'en' : l)}">${esc(titleOf(x, l))}</a>${x.last_date ? ` <span style="color:#b3122e;font-weight:600;font-size:14px">(${esc(x.last_date)})</span>` : ''}</li>`).join('')}</ul></div>` : '';
+const RELATED_RES = { en: 'Latest results and hall tickets', hi: 'ताज़ा रिजल्ट और एडमिट कार्ड', te: 'తాజా ఫలితాలు, హాల్ టికెట్లు' };
+const relatedBlock = (r, a, l) => a.length ? `<div class="jgend"><h2 style="font-size:20px;margin:16px 0 6px">${(r.category === 'result' || r.category === 'admit' ? RELATED_RES : RELATED)[l] || RELATED.en}</h2><ul style="padding-left:20px;margin:0">${a.map(x => `<li style="margin:6px 0"><a href="${pathOf(x, l === 'en' || !(l === 'te' ? x.title_te : x.title_hi) ? 'en' : l)}">${esc(titleOf(x, l))}</a>${x.last_date ? ` <span style="color:#b3122e;font-weight:600;font-size:14px">(${esc(x.last_date)})</span>` : ''}</li>`).join('')}</ul></div>` : '';
 
 // The five menu pages (/jobs, /results, /admit-cards, /admissions, /how-to-prepare) open the app as before, but the
 // first HTML already has the page's own title, description, main address and a plain list of its posts with links.

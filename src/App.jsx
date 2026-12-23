@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, createContext, useContext, memo, startTransition, useDeferredValue, useCallback } from "react";
+import { useState, useEffect, useRef, createContext, useContext, memo, startTransition, useDeferredValue, useCallback, useMemo } from "react";
 import { supabase } from './supabase';
 
 /* ═══════════════════════════════════════════════════════
@@ -1014,6 +1014,16 @@ function ShortLinkPage({job,onBack}){
   const {lang}=useLang();
   const out=linkOf(job), res=job.category==="result";
   const date=res?job.resultDate:job.examDate;
+  // a few short lines from the article's own fact strip and opening, in the visitor's language
+  const info=useMemo(()=>{try{
+    if(!job.articleHtml)return null;
+    const d=new DOMParser().parseFromString(job.articleHtml,"text/html");
+    const a=d.querySelector(`article#${lang}`)||d.querySelector("article#en")||d.body;
+    const facts=[...a.querySelectorAll(".slip > div")].map(x=>[x.querySelector("small")?.textContent.trim(),x.querySelector("span")?.textContent.trim()]).filter(f=>f[0]&&f[1]&&f[1].length<90).slice(0,4);
+    let intro=(a.querySelector(".intro")?.textContent||"").replace(/\s+/g," ").trim();
+    if(intro.length>420){const c=intro.slice(0,420);intro=c.slice(0,Math.max(c.lastIndexOf(". "),c.lastIndexOf("। "))+1)||c;}
+    return {facts,intro};
+  }catch(e){return null;}},[job.articleHtml,lang]);
   const btn=res?{en:"Check Result",hi:"रिजल्ट देखें",te:"ఫలితం చూడండి"}:{en:"Download Admit Card",hi:"एडमिट कार्ड डाउनलोड करें",te:"హాల్ టికెట్ డౌన్‌లోడ్"};
   return(
     <div style={{maxWidth:760,margin:"0 auto",padding:"16px"}}>
@@ -1022,6 +1032,8 @@ function ShortLinkPage({job,onBack}){
       {date&&<div style={{fontSize:14,color:C.muted,fontWeight:700}}>{L3(res?{en:"Released",hi:"जारी",te:"విడుదల"}:{en:"Date",hi:"तारीख",te:"తేదీ"},lang)}: {fmtDate(date)}</div>}
       <a href={out} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",background:"#15803d",color:"#fff",fontWeight:900,fontSize:20,padding:"16px 12px",borderRadius:10,margin:"20px 0 12px",textDecoration:"none"}}>{L3(btn,lang)} →</a>
       {job.pdfUrl&&job.pdfUrl!==out&&/^https?:\/\//i.test(job.pdfUrl)&&<a href={job.pdfUrl} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",border:`2px solid ${C.navy}`,color:C.navy,fontWeight:800,fontSize:16,padding:"12px",borderRadius:10,textDecoration:"none"}}>{L3({en:"Official notice (PDF)",hi:"आधिकारिक सूचना (PDF)",te:"అధికారిక నోటీసు (PDF)"},lang)}</a>}
+      {info&&info.facts.length>0&&<ul style={{listStyle:"none",padding:0,margin:"14px 0 0",fontSize:15,lineHeight:1.5}}>{info.facts.map((f,i)=><li key={i} style={{padding:"6px 0",borderBottom:`1px solid ${C.border}`}}><b>{f[0]}:</b> {f[1]}</li>)}</ul>}
+      {info&&info.intro&&<p style={{fontSize:15.5,lineHeight:1.7,color:"#334155",margin:"12px 0 0"}}>{info.intro}</p>}
     </div>);
 }
 function JobDetailPage({job,onBack,onOpen}){
@@ -1038,7 +1050,7 @@ function JobDetailPage({job,onBack,onOpen}){
       fetch(job.articleUrl).then(r=>r.ok?r.text():null).then(t=>{if(t)setHtml(t);}).catch(()=>{});
     }
   },[job]);
-  if(linkOf(job)) return <ShortLinkPage job={job} onBack={onBack}/>;
+  if(linkOf(job)) return <ShortLinkPage job={full||job} onBack={onBack}/>;
   if(job?.partial&&!job.articleUrl){
     if(!full) return <div style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center",color:C.muted}}>{LOADING.en}</div>;
     return full.articleHtml?<ArticleView job={full} onBack={onBack} onOpen={onOpen}/>:<OldJobDetailPage job={full} onBack={onBack}/>;
