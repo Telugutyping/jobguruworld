@@ -29,3 +29,12 @@
       paint();}
   };
 })();
+/* the photo resizer's picture: the file size on the phone counts down from 4.8 MB to 42 KB with the 7 s animation */
+(function(){
+  var el=document.getElementById("kb");if(!el)return;
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent="42 KB";return;}
+  var t0=performance.now();
+  (function tick(now){var p=((now-t0)%7000)/7000,v;
+    if(p<0.38)v=4.8*1024;else if(p<0.62){var k=(p-0.38)/0.24;k=k*k*(3-2*k);v=4.8*1024*Math.pow(42/(4.8*1024),k);}else v=42;
+    el.textContent=v>=1024?(v/1024).toFixed(1)+" MB":Math.round(v)+" KB";requestAnimationFrame(tick);})(t0);
+})();
