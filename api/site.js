@@ -73,6 +73,11 @@ export function jobPage(r, html, l) {
   // what people look for first, under the title in Google: last date and pay (English pages of open jobs)
   const pay = String(r.salary || '').trim(), facts = r.category === 'job' && l === 'en' && !closed ? (iso(r.last_date) ? `Last date: ${r.last_date}. ` : '') + (/\d/.test(pay) && pay.length <= 45 ? `Salary: ${pay}. ` : '') : '';
   const desc = cut(facts + textOf(intro || part.replace(/^[\s\S]*?<\/h1>/, '')), 155);
+  // a hand-written Google title and description for a page (details_json.seo[lang]), checked against the notice;
+  // a closed post uses its closed wording, so the link never says "apply" after the last date
+  const seo = d.seo?.[l] || {};
+  const gTitle = (closed && seo.closed_title) || (!closed && seo.title) || '';
+  const gDesc = (closed && seo.closed_desc) || (!closed && seo.desc) || desc;
   const alt = langs.length > 1 ? langs.map(x => `<link rel="alternate" hreflang="${x}" href="${SITE}${pathOf(r, x)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${SITE}${pathOf(r, 'en')}">` : '';
   const data = [{
     '@context': 'https://schema.org', '@type': 'Article', headline: cut(title, 110), description: desc, inLanguage: langs.length > 1 ? l : 'te',
@@ -87,9 +92,9 @@ export function jobPage(r, html, l) {
   if (job) data.push(job);
 
   const draft = !KIND[r.category];
-  const head = `${draft ? '<meta name="robots" content="noindex,nofollow">' : ''}<title>${esc(title)} | JobGuruWorld</title>
-<meta name="description" content="${esc(desc)}"><link rel="canonical" href="${langs.includes(l) ? url : SITE + pathOf(r, langs[0] || 'en')}">${alt}
-<meta property="og:type" content="article"><meta property="og:site_name" content="JobGuruWorld"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  const head = `${draft ? '<meta name="robots" content="noindex,nofollow">' : ''}<title>${esc(gTitle || title + ' | JobGuruWorld')}</title>
+<meta name="description" content="${esc(gDesc)}"><link rel="canonical" href="${langs.includes(l) ? url : SITE + pathOf(r, langs[0] || 'en')}">${alt}
+<meta property="og:type" content="article"><meta property="og:site_name" content="JobGuruWorld"><meta property="og:title" content="${esc(gTitle || title)}"><meta property="og:description" content="${esc(gDesc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${data.map(ld).join('\n')}
 ${BAR_CSS}${BACK_CSS}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>

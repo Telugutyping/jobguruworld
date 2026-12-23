@@ -2132,7 +2132,7 @@ export default function App(){
 // Each main tab has its own address, so it can be shared, bookmarked and found by Google
 const TAB_PATHS={jobs:"/jobs",admissions:"/admissions",admit:"/admit-cards",results:"/results",prepare:"/how-to-prepare"};
 const TAB_PATHS_VALUES=Object.values(TAB_PATHS);
-const HOME_TITLE="JobGuruWorld: Government Jobs, Hall Tickets and Admissions in Telugu, Hindi and English";
+const HOME_TITLE="JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets";
 // same titles as the server's menu pages (api/site.js TABS), keep both alike
 const YR=new Date().getFullYear();
 const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with Last Dates`,results:`Government Exam Results ${YR}: Latest Results and Merit Lists`,admit:`Admit Cards ${YR}: Hall Ticket Download Links and Exam Dates`,admissions:`Admissions ${YR}: Schools, Gurukul and College Admission Notices`,prepare:"How to Prepare: Syllabus, Exam Pattern and Study Plans"};
