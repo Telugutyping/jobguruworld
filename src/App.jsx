@@ -1489,14 +1489,14 @@ function JobSlider({jobs,open}){
 // size cut for the banner; our own drawings in /slides stay as the fallback if a photo does not load.
 const PHOTO={
   railway:["photo-1637995735729-c43250f1ef47","left"],
-  police:["photo-1615482316958-4684ed0899a8","top"],
-  defence:["photo-1737735511398-440b33eda657","faces"],
+  police:["photo-1615482316958-4684ed0899a8","top","0,250,3000,1400"],
+  defence:["photo-1661113248131-6cea31d0fd8b","faces"],
   bank:["photo-1565373679107-344d38dbf734","center"],
   teaching:["photo-1692269725836-fbd72e98883f","faces"],
   psc:["photo-1583608563020-9772ff491a8c","center"],
   job:["photo-1621857768404-fc6a3babee48","right"],
 };
-const photoSrc=(k,w=900)=>{const x=PHOTO[k];return x?`https://images.unsplash.com/${x[0]}?w=${w}&h=${Math.round(w*0.42)}&fit=crop&crop=${x[1]}&q=70&auto=format`:`/slides/${k}.svg`;};
+const photoSrc=(k,w=900)=>{const x=PHOTO[k];return x?`https://images.unsplash.com/${x[0]}?${x[2]?`rect=${x[2]}&`:""}w=${w}&h=${Math.round(w*0.42)}&fit=crop&crop=${x[1]}&q=70&auto=format`:`/slides/${k}.svg`;};
 const photoFallback=k=>e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb="1";im.src=`/slides/${k}.svg`;}};
 
 // Big header for a topic page (a tab such as Central Govt, 10th, Railway, or a state), so readers see a new page.
