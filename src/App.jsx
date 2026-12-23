@@ -125,7 +125,7 @@ const T = {
     searchPh:"Search job, exam, organisation... e.g. UPSC, Railway, Bank",
     searchBtn:"Search", eduFilter:"Filter by Education:",
     latest:"Latest Job Notifications",
-    allJobsTitle:"All Job Notifications", searchJobs:"Search jobs...",
+    allJobsTitle:"All Job Notifications", searchJobs:"Search: UPSC, Railway, Bank, TGPSC...",
     showing:n=>`Showing ${n} notifications · Updated today`,
     posts:"posts", post:"post", seeNotice:"Posts: see notice", qualNotice:"Qualification: see notice", lastDay:"Last day today", noDate:"Last date: see notice", daysLeft:n=>`${n}d left`,
     "Very Hard":"Very Hard", Hard:"Hard", Medium:"Medium", Easy:"Easy",
@@ -144,7 +144,7 @@ const T = {
     searchPh:"नौकरी, परीक्षा या संस्था खोजें... जैसे UPSC, Railway, Bank",
     searchBtn:"खोजें", eduFilter:"शिक्षा के अनुसार:",
     latest:"नई नौकरी अधिसूचनाएं",
-    allJobsTitle:"सभी नौकरी अधिसूचनाएं", searchJobs:"नौकरी खोजें...",
+    allJobsTitle:"सभी नौकरी अधिसूचनाएं", searchJobs:"खोजें: UPSC, रेलवे, बैंक, TGPSC...",
     showing:n=>`${n} अधिसूचनाएं · आज अपडेट`,
     posts:"पद", post:"पद", seeNotice:"पद: अधिसूचना देखें", qualNotice:"योग्यता: अधिसूचना देखें", lastDay:"आज अंतिम दिन", noDate:"अंतिम तिथि: अधिसूचना देखें", daysLeft:n=>`${n} दिन शेष`,
     "Very Hard":"बहुत कठिन", Hard:"कठिन", Medium:"मध्यम", Easy:"आसान",
@@ -166,7 +166,7 @@ const T = {
     searchPh:"ఉద్యోగం, పరీక్ష, సంస్థ వెతకండి... ఉదా. UPSC, Railway, Bank",
     searchBtn:"వెతకండి", eduFilter:"విద్యార్హత ప్రకారం:",
     latest:"తాజా ఉద్యోగ నోటిఫికేషన్లు",
-    allJobsTitle:"అన్ని ఉద్యోగ నోటిఫికేషన్లు", searchJobs:"ఉద్యోగాలు వెతకండి...",
+    allJobsTitle:"అన్ని ఉద్యోగ నోటిఫికేషన్లు", searchJobs:"వెతకండి: UPSC, రైల్వే, బ్యాంక్, TGPSC...",
     showing:n=>`${n} నోటిఫికేషన్లు · ఈరోజు నవీకరించారు`,
     posts:"పోస్టులు", post:"పోస్టు", seeNotice:"పోస్టులు: నోటిఫికేషన్ చూడండి", qualNotice:"అర్హత: నోటిఫికేషన్ చూడండి", lastDay:"ఈరోజే చివరి రోజు", noDate:"చివరి తేదీ: నోటిఫికేషన్ చూడండి", daysLeft:n=>`ఇంకా ${n} రోజులు`,
     "Very Hard":"చాలా కష్టం", Hard:"కష్టం", Medium:"మధ్యస్థం", Easy:"సులభం",
@@ -1806,6 +1806,9 @@ function HomePage({setPage,setSelectedJob}){
   const admits=useLiveAdmitCards()||[];
   const admissions=useLiveAdmissions()||[];
   const keysRaw=useLiveCategory("key",false)||[];
+  // a topic page opens on its Jobs tab (her video report, Dec 23: never mix jobs and results in one list)
+  const [tTab,setTTab]=useState("jobs");
+  useEffect(()=>{setTTab("jobs");},[st]);
   const results=(rawRes||[]).slice().sort((x,y)=>String(y.resultDate||y.createdAt||"").localeCompare(String(x.resultDate||x.createdAt||"")));
   const open=useCallback(j=>{startTransition(()=>{setSelectedJob(j);setPage("job-detail");});},[setSelectedJob,setPage]);
   const isKey=j=>/answer\s*key/i.test(j.title||"");
@@ -1863,8 +1866,15 @@ function HomePage({setPage,setSelectedJob}){
         </Box>);})():!q&&st?(()=>{const g=topicGroup(st),sj=g==="keys"?[]:jobs.filter(j=>inTopic(st,j)),sr=g==="edu"?[]:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i);return(
         <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid}>
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:13,cursor:"pointer"}}>✕ {topicGroup(st)==="state"?L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang):L3({en:"Show all jobs",hi:"सभी नौकरियाँ दिखाएँ",te:"అన్ని ఉద్యోగాలు చూపించు"},lang)}</button></li>
-          {sj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
-          {sr.map(j=><NewsRow key={"n"+j.id} item={j} open={open}/>)}
+          {(()=>{const rr=sr.filter(j=>j.category!=="admit"),aa=sr.filter(j=>j.category==="admit");
+            const tabs=[["jobs",{en:"Jobs",hi:"नौकरियाँ",te:"ఉద్యోగాలు"},sj.length],["results",{en:"Results",hi:"रिजल्ट",te:"ఫలితాలు"},rr.length],["admit",{en:"Admit Cards",hi:"एडमिट कार्ड",te:"హాల్ టికెట్లు"},aa.length]].filter(x=>x[2]>0);
+            const cur=tabs.find(x=>x[0]===tTab)?tTab:(tabs[0]||["jobs"])[0];
+            return(<>
+              {tabs.length>1&&<li style={{listStyle:"none",display:"flex",gap:6,padding:"8px 12px",borderBottom:`1px solid ${C.border}`,flexWrap:"wrap"}}>{tabs.map(([k,l,n])=><button key={k} onClick={()=>setTTab(k)} aria-pressed={cur===k} style={{border:`1px solid ${cur===k?C.navy:C.border}`,background:cur===k?C.navy:"#fff",color:cur===k?"#fff":C.navy,fontWeight:800,fontSize:13.5,padding:"6px 12px",borderRadius:999,cursor:"pointer"}}>{L3(l,lang)} ({n})</button>)}</li>}
+              {cur==="jobs"&&sj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
+              {cur==="results"&&rr.map(j=><NewsRow key={"n"+j.id} item={j} open={open}/>)}
+              {cur==="admit"&&aa.map(j=><NewsRow key={"n"+j.id} item={j} open={open}/>)}
+            </>);})()}
           {!sj.length&&!sr.length&&topicGroup(st)!=="state"&&<li style={{listStyle:"none",padding:12,fontSize:14,color:C.muted}}>{L3({en:"Nothing is open on this topic right now. New posts show here as soon as they are released.",hi:"अभी इस विषय पर कुछ भी खुला नहीं है। नई पोस्ट आते ही यहाँ दिखेंगी।",te:"ప్రస్తుతం ఈ విభాగంలో తెరిచి ఉన్నవి లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
           {!sj.length&&!sr.length&&topicGroup(st)==="state"&&<li style={{listStyle:"none",padding:12,fontSize:14,color:C.muted}}>{L3({en:`No open jobs in ${st[1]} right now. Central Government jobs are open to candidates from every state.`,hi:`अभी ${st[3]} में कोई खुली नौकरी नहीं है। केंद्र सरकार की नौकरियाँ हर राज्य के उम्मीदवारों के लिए खुली हैं।`,te:`ప్రస్తుతం ${st[2]}లో తెరిచి ఉన్న ఉద్యోగాలు లేవు. కేంద్ర ప్రభుత్వ ఉద్యోగాలు అన్ని రాష్ట్రాల వారికీ ఉంటాయి.`},lang)}{st[0]!=="central-govt-jobs"&&<> <a href="/central-govt-jobs" onClick={inApp(()=>pickState(TOPICS.state[0]))} style={{color:C.blue,fontWeight:700}}>{topicName(TOPICS.state[0],lang)}</a></>}</li>}
         </Box>);})():q?(
@@ -1901,6 +1911,7 @@ function HomePage({setPage,setSelectedJob}){
 
 function AllJobsPage({setPage,setSelectedJob}){
   const t=useT();
+  const {lang}=useLang();
   const [search,setSearch]=useState("");
   const [cat,setCat]=useState("All");
   const [type,setType]=useState("All");
@@ -1916,8 +1927,8 @@ function AllJobsPage({setPage,setSelectedJob}){
       <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("searchJobs")} style={{flex:1,minWidth:200,padding:"9px 13px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:13,outline:"none"}}/>
         {[["Category",["All","Central Govt","State PSC","Banking","Railway","Teaching","IT/Software","Defence","Police"],cat,setCat],["Type",["All","Govt","Private"],type,setType],["Education",["All","10th Pass","12th Pass","Diploma","Any Degree","B.Tech","B.Ed"],edu,setEdu]].map(([l,opts,val,setter])=>(
-          <select key={l} value={val} onChange={e=>setter(e.target.value)} style={{padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:13,background:C.card,cursor:"pointer",outline:"none"}}>
-            {opts.map(o=><option key={o} value={o}>{t(o)}</option>)}
+          <select key={l} aria-label={L3(ALL_LBL[l],lang)} value={val} onChange={e=>setter(e.target.value)} style={{padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:13,background:C.card,cursor:"pointer",outline:"none"}}>
+            {opts.map(o=><option key={o} value={o}>{o==="All"?L3(ALL_LBL[l],lang):t(o)}</option>)}
           </select>
         ))}
       </div>
@@ -2342,6 +2353,20 @@ const SocialLinks=()=>(<span style={{display:"inline-flex",gap:10,alignItems:"ce
   <a href={TG_URL} target="_blank" rel="noopener noreferrer" style={{color:"#93c5fd",fontSize:11.5,fontWeight:600,whiteSpace:"nowrap",textDecoration:"underline"}}>Telegram</a>
 </span>);
 
+// How many open posts each menu list has, so an empty list is hidden from the menu instead of showing "(0)" or "coming soon" (fix report, Dec 23). Unknown while loading: everything shows.
+function useMenuCounts(){
+  const jobs=useLiveJobs(), res=useLiveCategory("result",false), adm=useLiveAdmitCards(), admissions=useLiveAdmissions(), keysRaw=useLiveCategory("key",false);
+  // load the career guides list early too, so How to Become opens without a "Loading" line
+  useEffect(()=>{const id=setTimeout(()=>{try{fetchList('guide').catch(()=>{});}catch(e){}},1200);return()=>clearTimeout(id);},[]);
+  return useMemo(()=>{
+    if(!jobs||jobs===JOBS)return null;
+    const txt=j=>`${j.title||""} ${j.teluguTitle||""} ${j.hindiTitle||""}`;
+    const sp=k=>[...jobs,...(k==="scholar"||k==="intern"?(admissions||[]):[])].filter(j=>SPECIAL[k].re.test(txt(j))).length;
+    const isKey=j=>/answer\s*key/i.test(j.title||"");
+    const keys=res&&adm?(keysRaw||[]).length+res.filter(isKey).length+adm.filter(isKey).length:null;
+    return {intern:sp("intern"),apprentice:sp("apprentice"),fresher:sp("fresher"),scholar:sp("scholar"),private:jobs.filter(j=>j.type==="Private").length,walkin:jobs.filter(j=>isWalkin(j)&&(j.daysLeft==null||j.daysLeft>=0)).length,keys};
+  },[jobs,res,adm,admissions,keysRaw]);
+}
 export default function App(){
   const [lang,setLangState]=useState(startLang);
   const setLang=l=>{ if(!isSiteLang(l)) return; setLangState(l); try{localStorage.setItem("jgw_lang",l);}catch(e){} };
@@ -2363,6 +2388,8 @@ const HOME_TITLE="JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets
 const YR=new Date().getFullYear();
 const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with Last Dates`,results:`Government Exam Results ${YR}: Latest Results and Merit Lists`,admit:`Admit Cards ${YR}: Hall Ticket Download Links and Exam Dates`,admissions:`Admissions ${YR}: Schools, Gurukul and College Admission Notices`,prepare:"How to Become: Career Guides, Syllabus and Study Plans"};
 // The menu: real links. Answer Keys is a server page (/answer-keys), the rest open inside the app.
+// clear names for the Jobs page filters instead of three plain "All" boxes (her video report, Dec 23)
+const ALL_LBL={Category:{en:"All Sectors",hi:"सभी क्षेत्र",te:"అన్ని రంగాలు"},Type:{en:"Govt and Private",hi:"सरकारी और प्राइवेट",te:"ప్రభుత్వ, ప్రైవేట్"},Education:{en:"All Education",hi:"सभी शिक्षा",te:"అన్ని విద్యార్హతలు"}};
 const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["prepare","/how-to-prepare"]];
 const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};
 
@@ -2379,16 +2406,18 @@ function Site(){
   // "State" button in the second menu row: a list of every state opens just below it; a tap shows that state's posts on the front page
   const [stMenu,setStMenu]=useState(()=>{try{return new URLSearchParams(window.location.search).has("states");}catch(e){return false;}});
   const [moreMenu,setMoreMenu]=useState(false);
+  const menuCounts=useMenuCounts();
   // the topic links of the second menu row; in the phone panel they show as tiles
+  const has=k=>!menuCounts||menuCounts[k]==null||menuCounts[k]>0;
   const menuLinks=(tile)=>{const go=f=>()=>{setMoreMenu(false);f();};
     const tileSt=on=>({display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",minHeight:40,padding:"6px",background:on?C.gold:"#eef2f8",borderRadius:7,color:C.navy,fontSize:13.5,fontWeight:700,border:"none",cursor:"pointer"});
     const items=[...[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>{const on=page==="home"&&curTopic===x[0];
         return <a key={x[0]} href={"/"+x[0]} onClick={inApp(go(()=>chooseState(x)))} aria-current={on?"page":undefined} style={tile?tileSt(on):on?{color:"#1e1b4b",background:C.gold,fontWeight:900,fontSize:12,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4}:{color:"#e2e8f0",fontSize:12,whiteSpace:"nowrap",padding:"6px 6px",borderRadius:3}}>{topicName(x,lang)}</a>;}),
-      ...["intern","apprentice","fresher","scholar"].map(k=>{const on=page==="home"&&curTopic===k;
+      ...["intern","apprentice","fresher","scholar"].filter(has).map(k=>{const on=page==="home"&&curTopic===k;
         return <button key={k} onClick={go(()=>chooseState(k))} aria-pressed={on} style={tile?tileSt(on):on?{background:C.gold,color:"#1e1b4b",border:"none",fontWeight:900,fontSize:12,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}:{background:"none",color:"#e2e8f0",border:"none",fontWeight:700,fontSize:12,whiteSpace:"nowrap",padding:"6px 6px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3(SPECIAL[k].name,lang)}</button>;}),
-      <button key="walkin" onClick={go(()=>chooseState("walkin"))} style={tile?{...tileSt(false),background:"#be185d",color:"#fff"}:{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>,
-      <button key="private" onClick={go(()=>chooseState("private"))} style={tile?{...tileSt(false),background:"#0f766e",color:"#fff"}:{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</button>];
-    return items;};
+      has("walkin")&&<button key="walkin" onClick={go(()=>chooseState("walkin"))} style={tile?{...tileSt(false),background:"#be185d",color:"#fff"}:{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>,
+      has("private")&&<button key="private" onClick={go(()=>chooseState("private"))} style={tile?{...tileSt(false),background:"#0f766e",color:"#fff"}:{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:12,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</button>];
+    return items.filter(Boolean);};
 
   const [curTopic,setCurTopic]=useState(()=>{const x=topicFromPath();return x?x[0]:null;});
   useEffect(()=>{const f=e=>startTransition(()=>setCurTopic(e.detail));window.addEventListener("jgw-topic",f);return()=>window.removeEventListener("jgw-topic",f);},[]);
@@ -2478,7 +2507,7 @@ function Site(){
 
           {/* DESKTOP NAV */}
           <div className="jgtabs" style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
-            {MAIN_NAV.map(([id,href])=>(
+            {MAIN_NAV.filter(([id])=>id!=="answer-keys"||!menuCounts||menuCounts.keys==null||menuCounts.keys>0).map(([id,href])=>(
               <a key={id} href={href} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:13,flexShrink:0}}>
                 {t(id)}
               </a>
@@ -2522,7 +2551,7 @@ function Site(){
           </div>
           <p style={{margin:"8px 2px 0",fontSize:12,color:C.muted,lineHeight:1.45}}>{L3({en:"English, Hindi and Telugu are written by us. Other languages are a free Google translation and may have mistakes.",hi:"अंग्रेज़ी, हिंदी और तेलुगु हमारी लिखी हैं। बाकी भाषाएँ Google का मुफ़्त अनुवाद हैं, इनमें गलतियाँ हो सकती हैं।",te:"ఇంగ్లీష్, హిందీ, తెలుగు మేమే రాస్తాము. మిగతా భాషలు Google ఉచిత అనువాదం, తప్పులు ఉండవచ్చు."},lang)}</p>
         </div>}
-  {stMenu&&<div aria-label="States" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
+  {stMenu&&<div aria-label="States" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"min(400px,70vh)",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:6}}>
             {TOPICS.state.map(x=>(<a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>chooseState(x))} style={{display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",minHeight:38,padding:"6px 6px",background:"#eef2f8",borderRadius:7,color:C.navy,fontSize:13.5,fontWeight:700,lineHeight:1.25}}>{topicName(x,lang)}</a>))}
           </div>
