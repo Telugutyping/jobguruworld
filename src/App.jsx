@@ -352,9 +352,75 @@ const WALKIN_L={en:"Walk-in",hi:"वॉक-इन",te:"వాక్-ఇన్"};
 // walk-in interviews: the date is the interview day, shown with the place
 const walkinLine=(job,lang)=>job.lastDate?`${L3(WALKIN_L,lang)}: ${job.lastDate}${job.state&&!job.place?` · ${job.state}`:""}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
 const lastDateLine=(job,lang)=>isWalkin(job)?walkinLine(job,lang):job.lastDate?`${L3(LASTDATE,lang)}: ${job.lastDate}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
+// PREVIEW of friendlier rows (her ask, Dec 23, after comparing with Eenadu): open jobguruworld.com/?newrows=1 to see it,
+// ?newrows=0 to go back. Remembered for this browser tab only. Not live for others until she says yes.
+const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get("newrows");
+  if(q==="1")sessionStorage.setItem("jg_newrows","1");if(q==="0")sessionStorage.removeItem("jg_newrows");
+  return sessionStorage.getItem("jg_newrows")==="1";}catch(e){return false;}})();
+// A round badge with the recruiter's short name in its own colour: our own drawing, never a copied logo.
+const BADGE_COLORS=["#1d4ed8","#b3122e","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a","#a16207","#0369a1"];
+const badgeText=x=>{const code=String(x.orgCode||"").trim();
+  if(code&&code.length<=6&&!/\s/.test(code))return code.toUpperCase();
+  const w=String(code||x.org||x.title||"").replace(/[^A-Za-z0-9 &-]/g," ").split(/\s+/).filter(v=>v&&!/^(of|and|the|for|in|&|-)$/i.test(v));
+  const caps=w.map(v=>/^[A-Z0-9]{2,6}$/.test(v)?v:v[0].toUpperCase());
+  const one=caps.find(v=>v.length>=2&&v.length<=6);return (one||caps.join("").slice(0,4)||"JOB");};
+const badgeColor=t=>{let h=0;for(const ch of t)h=(h*31+ch.charCodeAt(0))>>>0;return BADGE_COLORS[h%BADGE_COLORS.length];};
+function OrgBadge({item}){const t=badgeText(item),bg=badgeColor(t);
+  return <div aria-hidden="true" style={{width:46,height:46,borderRadius:"50%",background:bg,color:"#fff",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:t.length<=3?14:t.length<=4?12:10.5,letterSpacing:"-.02em",boxShadow:`0 0 0 3px ${bg}22`,lineHeight:1,textAlign:"center",padding:2}}>{t}</div>;}
+const MONTHS={en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],hi:["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"],te:["జనవరి","ఫిబ్రవరి","మార్చి","ఏప్రిల్","మే","జూన్","జులై","ఆగస్టు","సెప్టెంబర్","అక్టోబర్","నవంబర్","డిసెంబర్"]};
+const dateParts=(d,lang)=>{const m=String(d||"").match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*,?\s+(\d{4})$/)||String(d||"").match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return null;
+  let day,mi,y;if(/^\d{4}$/.test(m[1])){y=m[1];mi=+m[2]-1;day=+m[3];}else{day=+m[1];mi=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[2].toLowerCase());y=m[3];}
+  if(mi<0)return null;return {day,mon:(MONTHS[lang]||MONTHS.en)[mi],year:y};};
+// The last date as a big block on the right: day large, month, year (like Eenadu), with days left under it
+function DateBlock({date,label,daysLeft,lang,t,job}){const p=dateParts(date,lang);
+  const col=daysLeft==null?"#334155":urgColor(daysLeft), bg=daysLeft==null?"#f1f5f9":urgBg(daysLeft);
+  return <div style={{flexShrink:0,width:74,textAlign:"center",borderRadius:10,overflow:"hidden",border:`1px solid ${C.border}`,background:"#fff",alignSelf:"flex-start"}}>
+    {label&&<div style={{background:C.navy,color:"#fff",fontSize:10,fontWeight:800,padding:"3px 2px",lineHeight:1.2}}>{label}</div>}
+    {p?<div style={{padding:"5px 2px 4px"}}><div style={{fontSize:24,fontWeight:900,color:"#b3122e",lineHeight:1}}>{p.day}</div><div style={{fontSize:12.5,fontWeight:800,color:C.navy,marginTop:3,lineHeight:1.15}}>{p.mon}</div><div style={{fontSize:12,fontWeight:700,color:"#475569",lineHeight:1.2}}>{p.year}</div></div>
+      :<div style={{padding:"8px 4px",fontSize:11.5,fontWeight:700,color:"#475569",lineHeight:1.3}}>{date||"—"}</div>}
+    {job&&<div style={{background:bg,color:col,fontSize:10.5,fontWeight:800,padding:"3px 2px",lineHeight:1.2}}>{daysText(job,t,lang)}</div>}
+  </div>;}
+// short qualification words for a chip, from the post's own qualification text
+const QUAL_WORDS=[["10th","10th"],["matric|sslc","10th"],["12th|intermediate|\\binter\\b|10\\s*\\+\\s*2|hsc|puc","12th"],["\\biti\\b","ITI"],["diploma","Diploma"],["b\\.?\\s?tech|b\\.?e\\.?\\b|engineering degree","B.Tech"],["m\\.?\\s?tech|m\\.?e\\.?\\b","M.Tech"],["mbbs","MBBS"],["\\bmd\\b|\\bms\\b|\\bdnb\\b","MD/MS"],["\\bdm\\b|mch","DM/MCh"],["b\\.?\\s?ed","B.Ed"],["b\\.?\\s?sc","B.Sc"],["m\\.?\\s?sc","M.Sc"],["\\bmba\\b|pgdm","MBA"],["\\bca\\b|chartered accountant","CA"],["ph\\.?\\s?d","PhD"],["nursing|gnm|anm","Nursing"],["any degree|graduat|bachelor","Degree"],["post\\s?graduat|master","PG"]];
+const qualChip=q=>{const s=String(q||"");if(!s||/^as per/i.test(s))return null;const out=[];
+  for(const [re,label] of QUAL_WORDS){if(new RegExp(re,"i").test(s)&&!out.includes(label))out.push(label);if(out.length>=3)break;}
+  return out.length?out.join(", "):shortText(s,28);};
+const Chip=({children,strong})=><span style={{display:"inline-block",background:strong?"#eef2ff":"#f1f5f9",border:`1px solid ${strong?"#c7d2fe":"#e2e8f0"}`,color:"#1e293b",fontSize:12.5,fontWeight:700,padding:"3px 8px",borderRadius:6,lineHeight:1.35,maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{children}</span>;
+const QUAL_L={en:"Qualification",hi:"योग्यता",te:"అర్హత"};
+function JobRowNew({job,open,lang,t}){
+  const pay=payShort(job.salary,lang), q=qualChip(job.qual), walk=isWalkin(job);
+  const posts=job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null;
+  return(
+    <li className="jgrow jgrow2" onClick={rowTap(()=>open(job))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"14px 12px",display:"flex",gap:11,alignItems:"flex-start",cursor:"pointer"}}>
+      <OrgBadge item={job}/>
+      <div style={{flex:1,minWidth:0}}>
+        <a href={jobPath(job,lang==="en"||!(lang==="te"?job.teluguTitle:job.hindiTitle)?"en":lang)} onClick={inApp(()=>open(job))} style={{fontSize:15.5,fontWeight:800,color:"#0f2a5c",lineHeight:1.38,display:"block"}}>
+          {job.hot&&<span style={{background:"#c2410c",color:"#fff",fontSize:10,fontWeight:800,padding:"1px 6px",borderRadius:4,marginRight:6,verticalAlign:"2px"}}>HOT</span>}{titleIn(job,lang)}
+        </a>
+        <div style={{display:"flex",flexWrap:"wrap",gap:5,marginTop:7}}>
+          {job.place&&<Chip strong>{job.place}</Chip>}
+          {q&&<Chip>{L3(QUAL_L,lang)}: {q}</Chip>}
+          {posts&&<Chip>{posts}</Chip>}
+        </div>
+        <div style={{fontSize:13,color:"#334155",fontWeight:600,marginTop:6,lineHeight:1.45}}>{[job.org,pay].filter(Boolean).join(" · ")}</div>
+      </div>
+      <DateBlock date={job.lastDate} label={walk?L3({en:"Walk-in",hi:"वॉक-इन",te:"వాక్-ఇన్"},lang):L3({en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"},lang)} daysLeft={job.daysLeft} lang={lang} t={t} job={job.lastDate?job:null}/>
+    </li>);
+}
+function NewsRowNew({item,open,note,lang}){
+  return(
+    <li onClick={rowTap(()=>open(item))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"13px 12px",display:"flex",gap:11,alignItems:"flex-start",cursor:"pointer"}}>
+      <OrgBadge item={item}/>
+      <div style={{flex:1,minWidth:0}}>
+        <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:15.5,fontWeight:800,color:"#0f2a5c",lineHeight:1.38,display:"block"}}>{titleIn(item,lang)}</a>
+        {note&&<div style={{marginTop:6}}><Chip>{note}</Chip></div>}
+      </div>
+    </li>);
+}
 const JobRow=memo(function JobRow({job,open}){
   const {lang}=useLang();
   const t=useT();
+  if(NEWROWS) return <JobRowNew job={job} open={open} lang={lang} t={t}/>;
   const meta=[job.org,job.place?null:job.state,job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null,payShort(job.salary,lang)].filter(Boolean);
   return(
     <li className="jgrow" onClick={rowTap(()=>open(job))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",display:"flex",gap:10,alignItems:"flex-start",cursor:"pointer"}}>
@@ -376,6 +442,7 @@ const JobRow=memo(function JobRow({job,open}){
 // One line for a result, hall ticket, admission or guide
 const NewsRow=memo(function NewsRow({item,open,note}){
   const {lang}=useLang();
+  if(NEWROWS) return <NewsRowNew item={item} open={open} note={note} lang={lang}/>;
   return(
     <li onClick={rowTap(()=>open(item))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",cursor:"pointer"}}>
       <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:15,fontWeight:800,color:C.navy,lineHeight:1.35,display:"block"}}>{titleIn(item,lang)}</a>
@@ -1469,6 +1536,22 @@ function Box({title,href,onAll,color,children,allLabel,minH}){
 // Pictures are our own drawings: a colour and a simple icon for each sector, never logos or other sites' images.
 const SLIDE_ON=true;
 // Big picture cards for the two free tools (her ask, Dec 23: big, eye-catching, easy to click)
+// Small tool cards at the side of the banner (her ask, Dec 23: the big tool cards took the whole page; small, on one side)
+function ToolSide({lang}){
+  const T=o=>L3(o,lang);
+  const card=(href,bg,icon,title,cta)=>(<a href={href} className="jgtoolmini" style={{position:"relative",display:"flex",alignItems:"center",gap:10,background:bg,color:"#fff",borderRadius:12,padding:"10px 12px",textDecoration:"none",boxShadow:"0 2px 8px rgba(15,23,42,.18)",overflow:"hidden",minWidth:0}}>
+    <span aria-hidden="true" style={{width:38,height:38,borderRadius:10,background:"rgba(255,255,255,.22)",display:"inline-flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{icon}</span>
+    <span style={{minWidth:0}}><span style={{display:"block",fontSize:10,fontWeight:900,letterSpacing:".05em",opacity:.9}}>{T({en:"FREE TOOL",hi:"फ़्री टूल",te:"ఉచిత టూల్"})}</span>
+      <span style={{display:"block",fontSize:14,fontWeight:900,lineHeight:1.2}}>{title}</span>
+      <span style={{display:"block",fontSize:11.5,fontWeight:800,marginTop:2,opacity:.95}}>{cta} →</span></span></a>);
+  const cam=<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>;
+  const cal=<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>;
+  return(<aside aria-label={T({en:"Free tools",hi:"फ़्री टूल्स",te:"ఉచిత టూల్స్"})} className="jgtoolside">
+    {card("/photo-resizer","linear-gradient(135deg,#f59e0b,#ea580c)",cam,T({en:"Photo & Signature Resizer",hi:"फ़ोटो-सिग्नेचर रीसाइज़र",te:"ఫోటో & సంతకం రీసైజర్"}),T({en:"Resize free",hi:"फ़्री रीसाइज़",te:"ఉచితంగా రీసైజ్"}))}
+    {card("/age-calculator","linear-gradient(135deg,#3b82f6,#1d4ed8)",cal,T({en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}),T({en:"Check my age",hi:"उम्र देखें",te:"వయసు చూడండి"}))}
+  </aside>);
+}
+const TOP2_CSS=".jgtop2{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:12px;margin-bottom:12px;align-items:stretch}.jgtop2 .jgslider{margin-bottom:0!important}.jgtoolside{display:flex;flex-direction:column;gap:10px}.jgtoolside a{flex:1}@media (max-width:760px){.jgtop2{grid-template-columns:1fr}.jgtoolside{flex-direction:row}.jgtoolside a{flex:1 1 0}}";
 function ToolPromo({lang}){
   const T=o=>L3(o,lang);
   const card=(href,bg,glow,art,title,sub,cta)=>(
@@ -1677,8 +1760,9 @@ function HomePage({setPage,setSelectedJob}){
   return(
     <div style={{maxWidth:1200,margin:"0 auto",padding:"10px 12px 24px"}}>
       {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>startTransition(()=>setSt(null))}/>;})()}
-      {SLIDE_ON&&!q&&!st&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0",marginBottom:12}}/>:<JobSlider jobs={jobs} open={open}/>)}
-      {!q&&!st&&<ToolPromo lang={lang}/>}
+      {NEWROWS&&!q&&!st?<div className="jgtop2"><style>{TOP2_CSS}</style>{SLIDE_ON&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0"}}/>:<JobSlider jobs={jobs} open={open}/>)}<ToolSide lang={lang}/></div>
+      :SLIDE_ON&&!q&&!st&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0",marginBottom:12}}/>:<JobSlider jobs={jobs} open={open}/>)}
+      {!q&&!st&&!NEWROWS&&<ToolPromo lang={lang}/>}
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
         {!isTopic(st)&&<h1 style={{fontSize:18,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TSPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TSPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:14,outline:"none",background:"#fff"}}/>
@@ -1691,7 +1775,9 @@ function HomePage({setPage,setSelectedJob}){
         {count(soon.length,h.closing,"/jobs","jobs")}
       </div>}
       {(loading||hot.length>0)&&!q&&!isTopic(st)&&<div className={loading?"jghot jghotload":"jghot"} style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
-        {hot.map((j,i)=>(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8],color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0}}>{shortText(titleIn(j,lang),55)}</a>))}
+        {hot.map((j,i)=>{const col=["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8];return NEWROWS
+          ?(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:"#fff",color:"#0f2a5c",border:`1px solid ${C.border}`,borderLeft:`4px solid ${col}`,fontSize:13,fontWeight:800,padding:"7px 11px",borderRadius:8,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0,boxShadow:"0 1px 2px rgba(15,23,42,.06)"}}>{j.posts?<span style={{color:col,marginRight:6}}>{j.posts.toLocaleString("en-IN")}</span>:null}{shortText(titleIn(j,lang),48)}</a>)
+          :(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:col,color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0}}>{shortText(titleIn(j,lang),55)}</a>);})}
       </div>}
       {!q&&st==="walkin"?(
         <Box title={`${L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)} (${walkins.length})`} color="#be185d">
