@@ -41,6 +41,14 @@ table.sz th{background:var(--navy);color:#fff;font-size:12px}
 .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;font-weight:600;color:var(--navy)}
 .chk input{width:20px;height:20px}
 </style>
+<style>
+.mode{display:flex;gap:8px;margin:0 0 14px}
+.mode button{flex:1;border:2px solid #cbd5e1;background:#fff;border-radius:10px;padding:11px 8px;font-weight:800;font-size:14px;color:var(--navy);cursor:pointer;min-height:48px;line-height:1.25}
+.mode button small{display:block;font-weight:600;font-size:11.5px;color:#64748b;margin-top:2px}
+.mode button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.mode button[aria-pressed=true] small{color:#fcd34d}
+.hint{font-size:12.5px;color:#64748b;margin:6px 0 0}
+</style>
 </head>
 <body>
 <header class="tb"><div class="in">
@@ -86,11 +94,17 @@ table.sz th{background:var(--navy);color:#fff;font-size:12px}
   <div class="safe" style="margin-top:0">🔒 <span data-i="safe">Your photo stays on your phone or computer. Nothing is uploaded to our server.</span></div>
   <div class="grid2" style="margin-top:14px">
     <section class="card">
-      <div class="step"><i>1</i><span data-i="s1">Choose your exam and document</span></div>
+      <div class="mode" role="group" aria-label="Mode">
+        <button type="button" id="mExam" aria-pressed="true"><span data-i="mExam">For an exam</span><small data-i="mExamS">Exam sizes ready</small></button>
+        <button type="button" id="mPlain" aria-pressed="false"><span data-i="mPlain">Just resize</span><small data-i="mPlainS">No exam, your own size</small></button>
+      </div>
+      <div class="step"><i>1</i><span id="s1t" data-i="s1">Choose your exam and document</span></div>
+      <div id="examBox">
       <label class="f" for="exam" data-i="examL">Exam</label>
       <select id="exam"></select>
       <label class="f" data-i="docL">Document</label>
       <div class="chips" id="docs"></div>
+      </div>
       <div id="custom" class="extra">
         <div class="row">
           <div><label class="f" for="cw" data-i="cw">Width</label><input id="cw" type="number" inputmode="decimal" value="200" min="1"></div>
@@ -102,6 +116,7 @@ table.sz th{background:var(--navy);color:#fff;font-size:12px}
           <div><label class="f" for="cmax" data-i="cmax">Max KB</label><input id="cmax" type="number" inputmode="numeric" value="50" min="1"></div>
           <div><label class="f" for="cdpi">DPI</label><input id="cdpi" type="number" inputmode="numeric" value="200" min="72"></div>
         </div>
+        <p class="hint" id="plainHint" style="display:none" data-i="plainHint">Leave a box empty to keep it as it is. Example: fill only Max KB to make the file smaller without changing its size.</p>
       </div>
       <div class="need" id="need"></div>
       <label class="chk" id="bandRow"><input type="checkbox" id="band"> <span data-i="bandL">Add name and date below the photo</span></label>
@@ -191,12 +206,13 @@ var EXAMS=[
   note:{en:"Telangana Police wants your photo and signature together in ONE file. Add the photo first, then the signature.",te:"తెలంగాణ పోలీస్‌కు ఫోటో, సంతకం రెండూ ఒకే ఫైల్‌లో కావాలి. ముందు ఫోటో, తర్వాత సంతకం జోడించండి.",hi:"तेलंगाना पुलिस को फ़ोटो और सिग्नेचर एक ही फ़ाइल में चाहिए। पहले फ़ोटो, फिर सिग्नेचर जोड़ें।"}},
  {id:"custom",n:"Custom size (any other exam)",ok:null,src:"",d:{photo:null,sign:null}}
 ];
+var PLAIN={id:"plain",n:"",ok:null,src:"",d:{photo:null}},plain=false;
 var DOCN={photo:"photoD",sign:"signD",thumb:"thumbD",decl:"declD",combo:"comboD"};
 
 var TXT={
  en:{eyebrow:"Free for every applicant",start:"📷 Start resizing",t1:"100% free",t2:"Nothing uploaded",t3:"Works on any phone",resizerS:"Photo Resizer",h1:"Photo & Signature Resizer for Government Exams",lead:"Pick your exam, add your photo or signature, and download a file with the exact size and KB the form asks for.",
   safe:"Your photo stays on your phone or computer. Nothing is uploaded to our server.",s1:"Choose your exam and document",examL:"Exam",docL:"Document",
-  photoD:"Photo",signD:"Signature",thumbD:"Left thumb",declD:"Declaration",comboD:"Photo + signature",cw:"Width",chh:"Height",cu:"Unit",cmin:"Min KB",cmax:"Max KB",
+  photoD:"Photo",signD:"Signature",thumbD:"Left thumb",declD:"Declaration",comboD:"Photo + signature",cw:"Width",chh:"Height",cu:"Unit",cmin:"Min KB",cmax:"Max KB",mExam:"For an exam",mExamS:"Exam sizes ready",mPlain:"Just resize",mPlainS:"No exam, your own size",s1p:"Set the size you want",plainHint:"Leave a box empty to keep it as it is. Example: fill only Max KB to make the file smaller without changing its size.",keep:"same as photo",anyKb:"any size",ePlain:"Fill at least one box: width, height or Max KB. Min KB must be smaller than Max KB.",
   s2:"Add your photo",s2sign:"Add your signature",s2thumb:"Add your thumb impression",s2decl:"Add your handwritten declaration",pick:"Tap to choose a photo or take one",pickS:"JPG, PNG or WebP. You can also drag a file here.",
   pick2:"Now add your signature",pick2S:"Sign in black ink on white paper and take a clear photo.",pick2ok:"Signature added. Tap to change it.",
   drag:"Drag the box to move it. Drag the gold circle to make it bigger or smaller.",rot:"↻ Rotate",fit:"⤢ Reset box",ink:"✂ Cut to signature",again:"Change photo",
@@ -212,7 +228,7 @@ var TXT={
   eCustom:"Enter a width, height and KB limits greater than zero.",okFit:"Fits the limit",yourFile:"Your file"},
  te:{eyebrow:"ప్రతి అభ్యర్థికీ ఉచితం",start:"📷 రీసైజ్ మొదలుపెట్టండి",t1:"పూర్తిగా ఉచితం",t2:"ఏదీ అప్‌లోడ్ కాదు",t3:"ఏ ఫోన్‌లోనైనా పనిచేస్తుంది",resizerS:"ఫోటో రీసైజర్",h1:"ప్రభుత్వ పరీక్షలకు ఫోటో & సంతకం రీసైజర్",lead:"మీ పరీక్ష ఎంచుకోండి, ఫోటో లేదా సంతకం జోడించండి, ఫారమ్ అడిగిన సరైన సైజు, KB తో ఫైల్ డౌన్‌లోడ్ చేసుకోండి.",
   safe:"మీ ఫోటో మీ ఫోన్ లేదా కంప్యూటర్‌లోనే ఉంటుంది. మా సర్వర్‌కు ఏదీ అప్‌లోడ్ కాదు.",s1:"పరీక్ష, డాక్యుమెంట్ ఎంచుకోండి",examL:"పరీక్ష",docL:"డాక్యుమెంట్",
-  photoD:"ఫోటో",signD:"సంతకం",thumbD:"ఎడమ బొటనవేలు ముద్ర",declD:"డిక్లరేషన్",comboD:"ఫోటో + సంతకం",cw:"వెడల్పు",chh:"ఎత్తు",cu:"యూనిట్",cmin:"కనిష్ఠ KB",cmax:"గరిష్ఠ KB",
+  photoD:"ఫోటో",signD:"సంతకం",thumbD:"ఎడమ బొటనవేలు ముద్ర",declD:"డిక్లరేషన్",comboD:"ఫోటో + సంతకం",cw:"వెడల్పు",chh:"ఎత్తు",cu:"యూనిట్",cmin:"కనిష్ఠ KB",cmax:"గరిష్ఠ KB",mExam:"పరీక్ష కోసం",mExamS:"పరీక్ష సైజులు సిద్ధం",mPlain:"సాధారణ రీసైజ్",mPlainS:"పరీక్ష లేదు, మీకు కావాల్సిన సైజు",s1p:"మీకు కావాల్సిన సైజు ఇవ్వండి",plainHint:"ఏ బాక్స్ ఖాళీగా వదిలితే అది ఉన్నట్టే ఉంటుంది. ఉదాహరణ: సైజు మార్చకుండా ఫైల్ చిన్నది కావాలంటే గరిష్ఠ KB మాత్రమే ఇవ్వండి.",keep:"ఫోటో లాగే",anyKb:"ఏ సైజైనా",ePlain:"కనీసం ఒక బాక్స్ నింపండి: వెడల్పు, ఎత్తు లేదా గరిష్ఠ KB. కనిష్ఠ KB గరిష్ఠ KB కంటే తక్కువ ఉండాలి.",
   s2:"మీ ఫోటో జోడించండి",s2sign:"మీ సంతకం జోడించండి",s2thumb:"బొటనవేలు ముద్ర జోడించండి",s2decl:"చేతిరాత డిక్లరేషన్ జోడించండి",pick:"ఫోటో ఎంచుకోవడానికి లేదా తీయడానికి ఇక్కడ నొక్కండి",pickS:"JPG, PNG లేదా WebP. ఫైల్‌ను ఇక్కడికి లాగి వదలవచ్చు కూడా.",
   pick2:"ఇప్పుడు మీ సంతకం జోడించండి",pick2S:"తెల్ల కాగితంపై నల్ల ఇంకుతో సంతకం చేసి స్పష్టమైన ఫోటో తీయండి.",pick2ok:"సంతకం జోడించబడింది. మార్చడానికి నొక్కండి.",
   drag:"బాక్స్‌ను జరపడానికి లాగండి. పెద్దది లేదా చిన్నది చేయడానికి బంగారు రంగు వృత్తాన్ని లాగండి.",rot:"↻ తిప్పు",fit:"⤢ బాక్స్ రీసెట్",ink:"✂ సంతకం వరకు కత్తిరించు",again:"ఫోటో మార్చు",
@@ -228,7 +244,7 @@ var TXT={
   eCustom:"వెడల్పు, ఎత్తు, KB పరిమితులు సున్నా కంటే ఎక్కువగా ఇవ్వండి.",okFit:"పరిమితిలో ఉంది",yourFile:"మీ ఫైల్"},
  hi:{eyebrow:"हर आवेदक के लिए फ़्री",start:"📷 रीसाइज़ शुरू करें",t1:"100% फ़्री",t2:"कुछ भी अपलोड नहीं",t3:"हर फ़ोन पर चलता है",resizerS:"फ़ोटो रीसाइज़र",h1:"सरकारी परीक्षाओं के लिए फ़ोटो और सिग्नेचर रीसाइज़र",lead:"अपनी परीक्षा चुनें, फ़ोटो या सिग्नेचर जोड़ें, और फ़ॉर्म के मांगे सही साइज़ और KB वाली फ़ाइल डाउनलोड करें।",
   safe:"आपकी फ़ोटो आपके फ़ोन या कंप्यूटर में ही रहती है। हमारे सर्वर पर कुछ भी अपलोड नहीं होता।",s1:"परीक्षा और दस्तावेज़ चुनें",examL:"परीक्षा",docL:"दस्तावेज़",
-  photoD:"फ़ोटो",signD:"सिग्नेचर",thumbD:"बाएँ अंगूठे का निशान",declD:"डिक्लेरेशन",comboD:"फ़ोटो + सिग्नेचर",cw:"चौड़ाई",chh:"ऊँचाई",cu:"इकाई",cmin:"न्यूनतम KB",cmax:"अधिकतम KB",
+  photoD:"फ़ोटो",signD:"सिग्नेचर",thumbD:"बाएँ अंगूठे का निशान",declD:"डिक्लेरेशन",comboD:"फ़ोटो + सिग्नेचर",cw:"चौड़ाई",chh:"ऊँचाई",cu:"इकाई",cmin:"न्यूनतम KB",cmax:"अधिकतम KB",mExam:"परीक्षा के लिए",mExamS:"परीक्षा साइज़ तैयार",mPlain:"सिर्फ़ रीसाइज़",mPlainS:"कोई परीक्षा नहीं, अपना साइज़",s1p:"अपना साइज़ डालें",plainHint:"जो बॉक्स खाली छोड़ेंगे, वह जैसा है वैसा रहेगा। उदाहरण: साइज़ बदले बिना फ़ाइल छोटी करनी हो तो सिर्फ़ अधिकतम KB भरें।",keep:"फ़ोटो जैसा",anyKb:"कोई भी साइज़",ePlain:"कम से कम एक बॉक्स भरें: चौड़ाई, ऊँचाई या अधिकतम KB। न्यूनतम KB अधिकतम KB से कम होना चाहिए।",
   s2:"अपनी फ़ोटो जोड़ें",s2sign:"अपना सिग्नेचर जोड़ें",s2thumb:"अंगूठे का निशान जोड़ें",s2decl:"हाथ से लिखा डिक्लेरेशन जोड़ें",pick:"फ़ोटो चुनने या खींचने के लिए यहाँ दबाएँ",pickS:"JPG, PNG या WebP. आप फ़ाइल यहाँ खींचकर भी छोड़ सकते हैं।",
   pick2:"अब अपना सिग्नेचर जोड़ें",pick2S:"सफ़ेद कागज़ पर काली स्याही से साइन करें और साफ़ फ़ोटो लें।",pick2ok:"सिग्नेचर जुड़ गया। बदलने के लिए दबाएँ।",
   drag:"बॉक्स को खिसकाने के लिए खींचें। बड़ा या छोटा करने के लिए सुनहरा गोला खींचें।",rot:"↻ घुमाएँ",fit:"⤢ बॉक्स रीसेट",ink:"✂ सिग्नेचर तक काटें",again:"फ़ोटो बदलें",
@@ -251,13 +267,24 @@ var exam=EXAMS[1],doc="photo",src=null,sign=null,cur=null; // src/sign: canvases
 var view=$("view"),vx=view.getContext("2d"),box=$("box"),scale=1,crop={x:0,y:0,w:100};
 var lastUrl=null;
 
+function plainSpec(){ // empty box = keep it as it is
+  var u=$("cu").value,dpi=+$("cdpi").value||0,f=u==="cm"?(dpi||200)/2.54:u==="mm"?(dpi||200)/25.4:1;
+  var w=Math.round((+$("cw").value||0)*f),h=Math.round((+$("ch").value||0)*f),min=+$("cmin").value||0,max=+$("cmax").value||0;
+  var a=src?(w&&h?w/h:(cropAsp||src.width/src.height)):(w&&h?w/h:1);
+  if(src&&!w&&!h){var r=cropSrc();w=Math.round(r.w);h=Math.round(r.h);var big=Math.max(w,h);if(big>4000){w=Math.round(w*4000/big);h=Math.round(h*4000/big);}}
+  else if(w&&!h)h=Math.max(1,Math.round(w/a));else if(h&&!w)w=Math.max(1,Math.round(h*a));
+  return {w:w,h:h,min:min,max:max,dpi:dpi||null,plain:true,a:a,setW:!!(+$("cw").value),setH:!!(+$("ch").value)};
+}
+var cropAsp=null;
 function spec(){
+  if(plain)return plainSpec();
   if(exam.id!=="custom")return exam.d[doc];
   var u=$("cu").value,dpi=+$("cdpi").value||200,f=u==="cm"?dpi/2.54:u==="mm"?dpi/25.4:1;
   return {w:Math.round(+$("cw").value*f),h:Math.round(+$("ch").value*f),min:+$("cmin").value||0,max:+$("cmax").value,dpi:dpi};
 }
-function bandOn(){return (doc==="photo")&&$("band").checked;}
+function bandOn(){return (doc==="photo")&&!plain&&$("band").checked;}
 function photoAspect(){ // width/height of the part of the output that the crop box fills
+  if(plain){var u=$("cu").value,w=+$("cw").value||0,h=+$("ch").value||0;if(w&&h)return w/h;return src?src.width/src.height:1;}
   var s=spec();if(!s||!s.w||!s.h)return 1;
   var h=s.h;if(doc==="combo")h=Math.round(s.h*0.77);else if(bandOn())h=s.h-Math.round(s.h*0.18);
   return s.w/h;
@@ -271,17 +298,22 @@ function fillDocs(){
   keys.forEach(function(k){var b=document.createElement("button");b.type="button";b.textContent=T(DOCN[k]);b.setAttribute("aria-pressed",k===doc?"true":"false");
     b.onclick=function(){doc=k;fillDocs();changed();};c.appendChild(b);});
 }
-function kbText(s){return (s.min?s.min+" – ":"≤ ")+s.max+" KB";}
+function kbText(s){if(!s.max)return s.min?"≥ "+s.min+" KB":T("anyKb");return (s.min?s.min+" – ":"≤ ")+s.max+" KB";}
 function showNeed(){
   var s=spec(),n=$("need");
-  if(exam.id==="custom"){n.innerHTML="<b>"+T("need")+":</b> "+(s.w||"?")+" × "+(s.h||"?")+" px · "+(s.min||0)+" – "+(s.max||"?")+" KB · JPG";}
+  if(plain){var sz=(s.setW||s.setH)?(src||(s.setW&&s.setH)?s.w+" × "+s.h+" px":(s.setW?s.w:"?")+" × "+(s.setH?s.h:"?")+" px"):(src?s.w+" × "+s.h+" px ("+T("keep")+")":T("keep"));n.innerHTML="<b>"+T("need")+":</b> "+sz+" · "+kbText(s)+" · JPG";}
+  else if(exam.id==="custom"){n.innerHTML="<b>"+T("need")+":</b> "+(s.w||"?")+" × "+(s.h||"?")+" px · "+(s.min||0)+" – "+(s.max||"?")+" KB · JPG";}
   else{
     var badge=exam.ok?'<span class="pill ok">✓ '+T("official")+'</span>':'<span class="pill warn">'+T("checkN")+'</span>';
     var note=exam.note?'<div class="small" style="margin-top:6px">'+exam.note[JGT.lang()]+'</div>':"";
     n.innerHTML="<b>"+T("need")+":</b> "+s.w+" × "+s.h+" px · "+kbText(s)+" · JPG "+badge+'<div class="small" style="margin-top:4px">'+T("src")+": "+exam.src+"</div>"+note;
   }
-  $("custom").style.display=exam.id==="custom"?"block":"none";
-  $("bandRow").style.display=doc==="photo"?"flex":"none";
+  $("custom").style.display=(plain||exam.id==="custom")?"block":"none";
+  $("plainHint").style.display=plain?"block":"none";
+  $("examBox").style.display=plain?"none":"block";
+  $("s1t").textContent=T(plain?"s1p":"s1");
+  $("mExam").setAttribute("aria-pressed",plain?"false":"true");$("mPlain").setAttribute("aria-pressed",plain?"true":"false");
+  $("bandRow").style.display=(doc==="photo"&&!plain)?"flex":"none";
   $("bandBox").style.display=bandOn()?"flex":"none";
   $("cleanRow").style.display=(doc==="photo")?"none":"flex";
   $("signPick").style.display=doc==="combo"?"block":"none";
@@ -314,7 +346,7 @@ function draw(){
   vx.drawImage(src,0,0,view.width,view.height);
 }
 function fitBox(){
-  if(!src)return;var a=photoAspect(),W=view.width,H=view.height,w=W*0.9,h=w/a;if(h>H*0.9){h=H*0.9;w=h*a;}
+  if(!src)return;var a=photoAspect(),W=view.width,H=view.height,k=(plain&&!(+$("cw").value&&+$("ch").value))?1:0.9,w=W*k,h=w/a;if(h>H*k){h=H*k;w=h*a;}
   crop={x:(W-w)/2,y:(H-h)/2,w:w};place();
 }
 function place(){
@@ -400,20 +432,25 @@ function pad(u,target){
 }
 async function encode(c,s){
   // safe limits that pass whether the form counts 1 KB as 1000 or 1024 bytes
-  var maxB=s.max*1000-300,minB=s.min?s.min*1024+300:0,best=null,q,u;
+  var maxB=s.max?s.max*1000-300:Infinity,minB=s.min?s.min*1024+300:0,best=null,q,u;
   u=await blob(c,0.92);
   if(u.length<=maxB){best=u;if(u.length<minB){var u2=await blob(c,1);if(u2.length<=maxB)best=u2;}}
   else{var lo=0.05,hi=0.92;for(var i=0;i<9;i++){q=(lo+hi)/2;u=await blob(c,q);if(u.length<=maxB){best=u;lo=q;}else hi=q;}
     if(!best){u=await blob(c,0.03);if(u.length<=maxB)best=u;}}
   if(!best)return null;
   best=setDpi(best,s.dpi||(s.w<=320?100:200));
-  if(best.length<minB)best=pad(best,Math.min(maxB,minB+Math.round((maxB-minB)*0.25)));
+  if(best.length<minB)best=pad(best,maxB===Infinity?minB:Math.min(maxB,minB+Math.round((maxB-minB)*0.25)));
   return best;
 }
 async function go(){
   err("");var s=spec();
+  if(plain){
+    if(!src){err(T("eNoFile"));return;}
+    if(!(s.setW||s.setH||s.max>0||s.min>0)||(s.max&&s.min>=s.max)||!(s.w>0&&s.h>0)){err(T("ePlain"));return;}
+  }else{
   if(!s||!(s.w>0&&s.h>0&&s.max>0)||s.min>=s.max){err(T("eCustom"));return;}
   if(!src){err(T("eNoFile"));return;}
+  }
   if(doc==="combo"&&!sign){err(T("eNoSign"));return;}
   var b=$("go");b.disabled=true;b.textContent=T("working");
   try{
@@ -424,7 +461,7 @@ async function go(){
     $("res").src=lastUrl;$("res").style.width=Math.min(s.w,320)+"px";
     var kb=(u.length/1024).toFixed(1);
     $("facts").innerHTML='<span class="pill ok">✓ '+s.w+' × '+s.h+' px</span><span class="pill ok">✓ '+kb+' KB · '+T("okFit")+' ('+kbText(s)+')</span><span class="pill ok">✓ JPG</span>';
-    var name=(exam.id+"-"+doc+"-"+s.w+"x"+s.h+".jpg");$("dl").href=lastUrl;$("dl").setAttribute("download",name);
+    var name=plain?("photo-"+s.w+"x"+s.h+".jpg"):(exam.id+"-"+doc+"-"+s.w+"x"+s.h+".jpg");$("dl").href=lastUrl;$("dl").setAttribute("download",name);
     $("out").style.display="block";$("out").scrollIntoView({behavior:"smooth",block:"center"});
   }finally{b.disabled=false;b.textContent=T("go");}
 }
@@ -440,6 +477,13 @@ function pickInto(input,drop,cb){
 pickInto($("file"),$("drop"),setSource);
 pickInto($("file2"),$("drop2"),function(c){sign=c;$("drop2").querySelector("b").textContent=T("pick2ok");$("drop2").style.borderColor="#16a34a";$("out").style.display="none";});
 $("exam").addEventListener("change",function(){exam=EXAMS[+this.value];fillDocs();changed();});
+function setMode(p){
+  if(p===plain)return;plain=p;
+  if(plain){doc="photo";["cw","ch","cmin","cmax"].forEach(function(id){$(id).value="";});$("cu").value="px";$("cdpi").value="";}
+  else{exam=EXAMS[+$("exam").value];$("cw").value=200;$("ch").value=230;$("cmin").value=20;$("cmax").value=50;$("cdpi").value=200;fillDocs();}
+  changed();
+}
+$("mExam").onclick=function(){setMode(false);};$("mPlain").onclick=function(){setMode(true);};
 ["cw","ch","cu","cmin","cmax","cdpi"].forEach(function(id){$(id).addEventListener("input",changed);});
 $("band").addEventListener("change",changed);
 $("clean").addEventListener("change",function(){$("out").style.display="none";});
@@ -448,7 +492,7 @@ $("again").onclick=function(){$("file").click();};
 $("go").onclick=go;
 var d=new Date();$("bdate").value=("0"+d.getDate()).slice(-2)+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+d.getFullYear();
 // ?exam=ibps&doc=sign opens with that choice (for links from job pages)
-(function(){var q=new URLSearchParams(location.search),e=q.get("exam"),k=q.get("doc");EXAMS.forEach(function(x,i){if(x.id===e){exam=x;}});if(k)doc=k;})();
+(function(){var q=new URLSearchParams(location.search),e=q.get("exam"),k=q.get("doc");if(q.get("mode")==="plain")setTimeout(function(){setMode(true);},0);EXAMS.forEach(function(x,i){if(x.id===e){exam=x;}});if(k)doc=k;})();
 fillExams();$("exam").value=EXAMS.indexOf(exam);
 JGT.init(TXT,function(){fillDocs();showNeed();table();if(!$("out").style.display||$("out").style.display==="none")$("go").textContent=T("go");});
 })();
