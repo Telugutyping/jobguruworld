@@ -1530,7 +1530,7 @@ const GUIDE_SLIDES=[
   {key:"g52",href:{en:"/te/job/52-telangana-police-constable-2026-complete-preparation-guide",hi:"/te/job/52-telangana-police-constable-2026-complete-preparation-guide",te:"/te/job/52-telangana-police-constable-2026-complete-preparation-guide"},
    photo:"police",
    badge:{en:"Police guide",hi:"पुलिस गाइड",te:"పోలీస్ గైడ్"},
-   title:{en:"Telangana Police Constable 2026: Complete Preparation Guide",hi:"तेलंगाना पुलिस कांस्टेबल 2026: पूरी तैयारी गाइड",te:"తెలంగాణ పోలీస్ కానిస్టేబుల్ 2026: పూర్తి ప్రిపరేషన్ గైడ్"},
+   title:{en:"Telangana Police Constable 2026 Preparation Guide",hi:"तेलंगाना पुलिस कांस्टेबल 2026 तैयारी गाइड",te:"తెలంగాణ పోలీస్ కానిస్టేబుల్ 2026 ప్రిపరేషన్ గైడ్"},
    sub:{en:"Exam pattern, syllabus, physical test and study plan (in Telugu)",hi:"परीक्षा पैटर्न, सिलेबस, शारीरिक परीक्षा और स्टडी प्लान (तेलुगु में)",te:"పరీక్ష విధానం, సిలబస్, ఫిజికల్ టెస్ట్, స్టడీ ప్లాన్"}},
 ];
 function GuideSlide({g,lang,active}){
