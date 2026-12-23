@@ -373,28 +373,28 @@ const dateParts=(d,lang)=>{const m=String(d||"").match(/^(\d{1,2})\s+([A-Za-z]{3
   if(mi<0)return null;return {day,mon:(MONTHS[lang]||MONTHS.en)[mi],year:y};};
 // The last date as a big block on the right: day large, month, year (like Eenadu), with days left under it
 function DateBlock({date,label,daysLeft,lang,t,job}){const p=dateParts(date,lang);
-  const col=daysLeft==null?"#334155":urgColor(daysLeft), bg=daysLeft==null?"#f1f5f9":urgBg(daysLeft);
-  return <div style={{flexShrink:0,width:74,textAlign:"center",borderRadius:10,overflow:"hidden",border:`1px solid ${C.border}`,background:"#fff",alignSelf:"flex-start"}}>
-    {label&&<div style={{background:C.navy,color:"#fff",fontSize:10,fontWeight:800,padding:"3px 2px",lineHeight:1.2}}>{label}</div>}
-    {p?<div style={{padding:"5px 2px 4px"}}><div style={{fontSize:24,fontWeight:900,color:"#b3122e",lineHeight:1}}>{p.day}</div><div style={{fontSize:12.5,fontWeight:800,color:C.navy,marginTop:3,lineHeight:1.15}}>{p.mon}</div><div style={{fontSize:12,fontWeight:700,color:"#475569",lineHeight:1.2}}>{p.year}</div></div>
+  const col=daysLeft==null?"#334155":urgColor(daysLeft), bg=daysLeft==null?"#e2e8f0":urgBg(daysLeft), line="1px solid #d5dce6";
+  return <div style={{flexShrink:0,width:78,textAlign:"center",background:"#eaeef4",alignSelf:"stretch",display:"flex",flexDirection:"column",justifyContent:"center",borderLeft:"1px solid #dde3ec"}}>
+    {label&&<div style={{fontSize:10,fontWeight:800,color:"#475569",padding:"5px 2px 3px",lineHeight:1.2}}>{label}</div>}
+    {p?<><div style={{fontSize:24,fontWeight:900,color:"#0f2a5c",lineHeight:1.15,padding:"2px 0 3px"}}>{p.day}</div><div style={{fontSize:12.5,fontWeight:800,color:"#1e40af",borderTop:line,padding:"4px 2px",lineHeight:1.15}}>{p.mon}</div><div style={{fontSize:13,fontWeight:800,color:"#334155",borderTop:line,padding:"4px 2px",lineHeight:1.15}}>{p.year}</div></>
       :<div style={{padding:"8px 4px",fontSize:11.5,fontWeight:700,color:"#475569",lineHeight:1.3}}>{date||"—"}</div>}
-    {job&&<div style={{background:bg,color:col,fontSize:10.5,fontWeight:800,padding:"3px 2px",lineHeight:1.2}}>{daysText(job,t,lang)}</div>}
+    {job&&<div style={{margin:"4px 6px 6px",background:bg,color:col,fontSize:10.5,fontWeight:800,padding:"2px 2px",borderRadius:5,lineHeight:1.25}}>{daysText(job,t,lang)}</div>}
   </div>;}
 // short qualification words for a chip, from the post's own qualification text
 const QUAL_WORDS=[["10th","10th"],["matric|sslc","10th"],["12th|intermediate|\\binter\\b|10\\s*\\+\\s*2|hsc|puc","12th"],["\\biti\\b","ITI"],["diploma","Diploma"],["b\\.?\\s?tech|b\\.?e\\.?\\b|engineering degree","B.Tech"],["m\\.?\\s?tech|m\\.?e\\.?\\b","M.Tech"],["mbbs","MBBS"],["\\bmd\\b|\\bms\\b|\\bdnb\\b","MD/MS"],["\\bdm\\b|mch","DM/MCh"],["b\\.?\\s?ed","B.Ed"],["b\\.?\\s?sc","B.Sc"],["m\\.?\\s?sc","M.Sc"],["\\bmba\\b|pgdm","MBA"],["\\bca\\b|chartered accountant","CA"],["ph\\.?\\s?d","PhD"],["nursing|gnm|anm","Nursing"],["any degree|graduat|bachelor","Degree"],["post\\s?graduat|master","PG"]];
 const qualChip=q=>{const s=String(q||"");if(!s||/^as per/i.test(s))return null;const out=[];
   for(const [re,label] of QUAL_WORDS){if(new RegExp(re,"i").test(s)&&!out.includes(label))out.push(label);if(out.length>=3)break;}
   return out.length?out.join(", "):shortText(s,28);};
-const Chip=({children,strong})=><span style={{display:"inline-block",background:strong?"#eef2ff":"#f1f5f9",border:`1px solid ${strong?"#c7d2fe":"#e2e8f0"}`,color:"#1e293b",fontSize:12.5,fontWeight:700,padding:"3px 8px",borderRadius:6,lineHeight:1.35,maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{children}</span>;
+const Chip=({children,strong})=><span style={{display:"inline-block",background:"#e6ebf2",border:"1px solid #c9d2df",color:"#1e293b",fontSize:12.5,fontWeight:strong?800:700,padding:"3px 8px",borderRadius:3,lineHeight:1.35,maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{children}</span>;
 const QUAL_L={en:"Qualification",hi:"योग्यता",te:"అర్హత"};
 function JobRowNew({job,open,lang,t}){
   const pay=payShort(job.salary,lang), q=qualChip(job.qual), walk=isWalkin(job);
   const posts=job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null;
   return(
-    <li className="jgrow jgrow2" onClick={rowTap(()=>open(job))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"14px 12px",display:"flex",gap:11,alignItems:"flex-start",cursor:"pointer"}}>
-      <OrgBadge item={job}/>
-      <div style={{flex:1,minWidth:0}}>
-        <a href={jobPath(job,lang==="en"||!(lang==="te"?job.teluguTitle:job.hindiTitle)?"en":lang)} onClick={inApp(()=>open(job))} style={{fontSize:15.5,fontWeight:800,color:"#0f2a5c",lineHeight:1.38,display:"block"}}>
+    <li className="jgrow jgrow2" onClick={rowTap(()=>open(job))} style={{listStyle:"none",background:C.card,borderBottom:"1px solid #dde3ec",padding:"0 0 0 12px",display:"flex",gap:11,alignItems:"stretch",cursor:"pointer"}}>
+      <div style={{padding:"14px 0"}}><OrgBadge item={job}/></div>
+      <div style={{flex:1,minWidth:0,padding:"13px 0"}}>
+        <a href={jobPath(job,lang==="en"||!(lang==="te"?job.teluguTitle:job.hindiTitle)?"en":lang)} onClick={inApp(()=>open(job))} style={{fontSize:15.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>
           {job.hot&&<span style={{background:"#c2410c",color:"#fff",fontSize:10,fontWeight:800,padding:"1px 6px",borderRadius:4,marginRight:6,verticalAlign:"2px"}}>HOT</span>}{titleIn(job,lang)}
         </a>
         <div style={{display:"flex",flexWrap:"wrap",gap:5,marginTop:7}}>
@@ -412,7 +412,7 @@ function NewsRowNew({item,open,note,lang}){
     <li onClick={rowTap(()=>open(item))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"13px 12px",display:"flex",gap:11,alignItems:"flex-start",cursor:"pointer"}}>
       <OrgBadge item={item}/>
       <div style={{flex:1,minWidth:0}}>
-        <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:15.5,fontWeight:800,color:"#0f2a5c",lineHeight:1.38,display:"block"}}>{titleIn(item,lang)}</a>
+        <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:15.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>{titleIn(item,lang)}</a>
         {note&&<div style={{marginTop:6}}><Chip>{note}</Chip></div>}
       </div>
     </li>);
