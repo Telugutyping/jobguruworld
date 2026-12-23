@@ -309,7 +309,13 @@ const payShort=(s,lang="en",n=42)=>{
   if(!x||/as per notif|not specified|see notice|not given|decided by/i.test(x)) return "";
   const sc=x.match(/(\d{1,2},?\d{3})\s*-\s*\d{3,5}\s*\/\s*\d/);
   if(sc) return `${PAY_FROM[lang]||PAY_FROM.en} ₹${Number(sc[1].replace(/,/g,"")).toLocaleString("en-IN")}`;
-  return shortText(x.replace(/\b(Rs|INR)\.?\s*/gi,"₹").replace(/\/-/g,"").replace(/₹\s+/g,"₹"),n);
+  const y=x.replace(/\b(Rs|INR)\.?\s*/gi,"₹").replace(/\/-/g,"").replace(/₹\s+/g,"₹").replace(/\s*\((total|consolidated)[^)]*\)/gi,"");
+  if(y.length<=n) return y;
+  // too long for a card: the first amount (or range) with its unit, else the first short clause; never a cut sentence with …
+  const m=y.match(/₹\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s*(?:-|–|to)\s*₹?\d(?:[\d,]*\d)?)?(?:\s*(?:per month|per lecture|per day|\/month|\/day|a month|monthly|\+\s*HRA))?/i);
+  if(m&&m[0].length<=n) return m[0].trim();
+  const c=y.split(/\s*[;(]\s*|,\s+|\.\s+/)[0].trim();
+  return c.length<=n&&/\d/.test(c)?c:"";
 };
 const titleIn=(j,lang)=>lang==="te"&&j.teluguTitle?j.teluguTitle:lang==="hi"&&j.hindiTitle?j.hindiTitle:j.title;
 const L3=(o,lang)=>o[lang]||o.en;
@@ -1224,11 +1230,17 @@ function OldJobDetailPage({job,onBack}){
 /* ═══════════════════════════════════════════════════════
    PAGES
 ═══════════════════════════════════════════════════════ */
+// Institutes and offices that work in one city: the card shows that place (central bodies elsewhere stay "All India")
+const PLACE=[[/\b(University of Hyderabad|UoH|EFLU|NIPER Hyderabad|IIT Hyderabad|IIMR|ECIL|NIMS|PJTAU|Hyderabad)\b/,"Hyderabad (TG)"],[/\bAIIMS Bibinagar\b/,"Bibinagar (TG)"],[/\bNIT Warangal\b/,"Warangal (TG)"],
+  [/\b(Naval Dockyard Visakhapatnam|Visakhapatnam)\b/,"Visakhapatnam (AP)"],[/\bSPA Vijayawada\b/,"Vijayawada (AP)"],[/\bIIIT Sri City\b/,"Sri City (AP)"],[/\bANGRAU\b/,"Guntur (AP)"],
+  [/\bCSIR-CBRI\b/,"Roorkee (Uttarakhand)"],[/\bRLBCAU\b/,"Jhansi (UP)"],[/\bESIC Medical College and Hospital Ranchi\b/,"Ranchi (Jharkhand)"],[/\bPDUNIPPD\b/,"New Delhi"]];
 // Where the job is: "All India" only for central bodies, otherwise the state or district from the data
 const stateOf = db => {
   if(db.details_json?.state) return db.details_json.state;
   const sub=db.sub_category||"";
   const txt=`${db.title_en||""} ${db.organization||""}`;
+  const city=PLACE.find(([re])=>re.test(txt));
+  if(city) return city[1];
   if(/^(Central Govt|Banking|Railway|Defence)$/.test(sub)) return "All India";
   const d=txt.match(/\b(Annamayya|Nizamabad|Vikarabad|Kamareddy|Suryapet|Adilabad|Karimnagar|Khammam|Nalgonda|Warangal|Medak|Mahabubnagar|Sangareddy|Siddipet|Jagtial|Guntur|Krishna|Kurnool|Anantapur|Chittoor|Kadapa|Nellore|Prakasam|Srikakulam|Vizianagaram|Visakhapatnam|Tirupati|Eluru|Kakinada)\b(?=[^.]*\b(District|DM&HO|DMHO|DEO|Collectorate|RTA)\b)|\b(DM&HO|DMHO|DEO|RTA)\s+([A-Z][a-z]+)/);
   const dist=d?(d[1]||d[4]):null;
@@ -1243,6 +1255,15 @@ const stateOf = db => {
 const ORG_FULL={"CEPI":"Custodian of Enemy Property for India","DGCD & HG":"Fire Services, Civil Defence & Home Guards","DM&HO Annamayya":"Annamayya District Medical & Health Office","DMHO Nizamabad":"Nizamabad District Medical & Health Office","Dr.YSRHU":"Dr. YSR Horticultural University","ICG":"Indian Coast Guard","NESTS":"National Education Society for Tribal Students","PDUNIPPD":"National Institute for Persons with Physical Disabilities","PJTAU":"Prof. Jayashankar Telangana Agricultural University","ANGRAU":"Acharya N.G. Ranga Agricultural University","NIMS":"Nizam's Institute of Medical Sciences","RRC ER":"Railway Recruitment Cell, Eastern Railway","RTA Kamareddy":"Kamareddy Regional Transport Authority","TGPRB":"Telangana Police Recruitment Board","TSLPRB":"Telangana Police Recruitment Board","NTA":"National Testing Agency","KGBV/URS Telangana":"Telangana KGBV & Urban Residential Schools","TGCET":"Telangana Gurukulam Entrance Test","APSRTC":"AP State Road Transport Corporation","SSC NER":"SSC North Eastern Region","APPSC":"Andhra Pradesh PSC","DEO Vikarabad":"Vikarabad District Education Office"};
 
 // Lists load only the fields the cards need; the long article text is fetched when a card is opened.
+// End of the last date in India time (23:59:59 IST) for "22 Dec 2026", "2026-12-22" or "22-12-2026"; null when unclear
+const MON=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const istEnd=d=>{const s=String(d||"").trim();let y,m,dd,a;
+  if((a=s.match(/^(\d{4})-(\d\d)-(\d\d)$/))){y=+a[1];m=+a[2];dd=+a[3];}
+  else if((a=s.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*,?\s+(\d{4})$/))){y=+a[3];m=MON.indexOf(a[2].toLowerCase())+1;dd=+a[1];}
+  else if((a=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/))){y=+a[3];m=+a[2];dd=+a[1];}
+  else return null;
+  if(!m||!dd) return null;
+  return Date.UTC(y,m-1,dd,23,59,59)-5.5*3600000;};
 const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,'+
   'title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,'+
   'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,hide:details_json->>hide_from_lists';
@@ -1277,7 +1298,7 @@ const mapJob = db => ({
           salary: db.salary || "As per notification",
           lastDate: db.last_date || null,
           resultDate: db.details_json?.result_date || null,
-          daysLeft: (()=>{const t=Date.parse(db.last_date);return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/86400000));})(),
+          daysLeft: (()=>{const e=istEnd(db.last_date);if(e!=null)return Math.max(0,Math.floor((e-Date.now())/86400000));const t=Date.parse(db.last_date);return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/86400000));})(),
           diff: null,
           color: "#1a6b3c",
           hot: db.is_hot || false,
@@ -1298,6 +1319,8 @@ const mapJob = db => ({
 // Understands "22 Dec 2026", "2026-12-22" and "22-12-2026" / "22/12/2026". Unclear dates ("Coming Soon") stay visible.
 const isExpired = lastDate => {
   if(!lastDate) return false;
+  const e=istEnd(lastDate);
+  if(e!=null) return Date.now()>e; // closed once the last date has ended in India (11:59 pm IST)
   const s=String(lastDate).trim();
   let t=NaN;
   const m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
@@ -1343,6 +1366,8 @@ const inState=(key,name,j)=>{
   const cat=j.cat||"", txt=`${j.title||""} ${j.orgCode||""} ${j.org||""}`.replace(NOT_STATE," ");
   if(key==="central-govt-jobs") return cat==="Central Govt"||(/^(Railway|Banking|Defence)$/.test(cat)&&(!j.state||j.state==="All India"));
   if(j.state===name) return true;
+  // a city or district label such as "Hyderabad (TG)" or "Roorkee (Uttarakhand)" belongs to its state
+  if(j.state&&j.state.endsWith(`(${({"telangana-govt-jobs":"TG","andhra-pradesh-govt-jobs":"AP","uttar-pradesh-govt-jobs":"UP"})[key]||name})`)) return true;
   if(key==="telangana-govt-jobs"&&/^Telangana/.test(cat)) return true;
   if(key==="andhra-pradesh-govt-jobs"&&(cat==="AP Govt"||/\b(Visakhapatnam|Vizag|Tirupati|Guntur|Nellore|Kakinada|Kurnool|Anantapur|Rajahmundry)\b/i.test(txt))) return true;
   const w=STATE_WORDS[key];
@@ -1380,6 +1405,9 @@ function HomePage({setPage,setSelectedJob}){
   const day=Date.now()-86400000, isNew=j=>j.createdAt&&Date.parse(j.createdAt)>day;
   const soon=jobs.filter(j=>j.daysLeft!=null&&j.daysLeft<=7).sort((a,b)=>a.daysLeft-b.daysLeft);
   const walkins=jobs.filter(j=>isWalkin(j)&&(j.daysLeft==null||j.daysLeft>=0)).sort((a,b)=>(a.daysLeft??99)-(b.daysLeft??99));
+  // each job shows in one front-page box only: Walk-in Interviews, else Closing Soon (3 days or less), else Latest Jobs
+  const soon3=soon.filter(j=>j.daysLeft<=3&&!isWalkin(j));
+  const latest=jobs.filter(j=>!isWalkin(j)&&!soon3.includes(j));
   const hot=[...jobs.filter(j=>j.hot||(j.posts||0)>=100)].slice(0,8);
   // While the first lists load, keep their space so the page does not jump when they arrive.
   const loading=jobs.length===0&&rawRes===null;
@@ -1427,13 +1455,13 @@ function HomePage({setPage,setSelectedJob}){
         </Box>
       ):(<>
         <div className="jghome" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:12,marginBottom:12}}>
-          <Box title={h.jobs} color="#b3122e" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all} minH={loading?900:0}>{jobs.slice(0,15).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>
+          <Box title={h.jobs} color="#b3122e" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all} minH={loading?900:0}>{latest.slice(0,15).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>
           <Box title={h.results} color="#15803d" href="/results" onAll={()=>setPage("results")} allLabel={h.all} minH={loading?900:0}>{results.slice(0,15).map(j=><NewsRow key={j.id} item={j} open={open} note={resNote(j)}/>)}</Box>
           <Box title={h.admit} color="#1d4ed8" href="/admit-cards" onAll={()=>setPage("admit")} allLabel={h.all} minH={loading?900:0}>{admits.slice(0,15).map(j=><NewsRow key={j.id} item={j} open={open} note={admNote(j)}/>)}</Box>
         </div>
         <div className="jghome" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:12,marginBottom:12}}>
           {walkins.length>0&&<Box title={L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)} color="#be185d" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{walkins.slice(0,10).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>}
-          <Box title={h.soon} color="#c2410c" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{soon.slice(0,10).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>
+          {soon3.length>0&&<Box title={h.soon} color="#c2410c" href="/jobs" onAll={()=>setPage("jobs")} allLabel={h.all}>{soon3.slice(0,10).map(j=><JobRow key={j.id} job={j} open={open}/>)}</Box>}
           {keys.length>0&&<Box title={h.keys} color="#7c3aed" href="/answer-keys" allLabel={h.all}>{keys.slice(0,10).map(j=><NewsRow key={j.id} item={j} open={open}/>)}</Box>}
           {admissions.length>0&&<Box title={h.admissions} color="#0f766e" href="/admissions" onAll={()=>setPage("admissions")} allLabel={h.all}>{admissions.slice(0,10).map(j=><NewsRow key={j.id} item={j} open={open} note={j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:null}/>)}</Box>}
         </div>
@@ -1898,6 +1926,9 @@ export default function App(){
 
 // Each main tab has its own address, so it can be shared, bookmarked and found by Google
 const TAB_PATHS={jobs:"/jobs",admissions:"/admissions",admit:"/admit-cards",results:"/results",prepare:"/how-to-prepare"};
+// same titles as the server's menu pages (api/site.js TABS), keep both alike
+const YR=new Date().getFullYear();
+const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with Last Dates`,results:`Government Exam Results ${YR}: Latest Results and Merit Lists`,admit:`Admit Cards ${YR}: Hall Ticket Download Links and Exam Dates`,admissions:`Admissions ${YR}: Schools, Gurukul and College Admission Notices`,prepare:"How to Prepare: Syllabus, Exam Pattern and Study Plans"};
 // The menu: real links. Answer Keys is a server page (/answer-keys), the rest open inside the app.
 const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["prepare","/how-to-prepare"]];
 const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};
@@ -1942,7 +1973,7 @@ function Site(){
       if(!c){c=document.createElement("link");c.rel="canonical";document.head.appendChild(c);}
       c.href="https://www.jobguruworld.com"+(art?jobPath(selectedJob,selectedJob.articleUrl?"te":"en"):(TAB_PATHS[page]||"/"));
       if(!window.__jgTitle) window.__jgTitle=document.title;
-      document.title=art?`${selectedJob.title} | JobGuruWorld`:TAB_PATHS[page]?`${t(page)} | JobGuruWorld`:window.__jgTitle;
+      document.title=art?`${selectedJob.title} | JobGuruWorld`:TAB_PATHS[page]?`${TAB_TITLES[page]||t(page)} | JobGuruWorld`:window.__jgTitle;
     }catch(e){}
   },[page,selectedJob]);
 
@@ -2065,10 +2096,9 @@ function Site(){
           <div style={{borderTop:"1px solid rgba(255,255,255,0.08)",paddingTop:12,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}>
             <div style={{fontSize:11,color:"#94a3b8"}}>© {new Date().getFullYear()} JobGuruWorld.com</div>
             <a href="/latest" style={{fontSize:12,color:"#cbd5e1"}}>Latest jobs list / తాజా ప్రకటనలు</a>
-            <TelegramLink/>
           </div>
           <div style={{display:"flex",flexWrap:"wrap",gap:"6px 16px",marginTop:10}}>
-            {[["/about","About"],["/contact","Contact"],["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"]].map(([h,l])=><a key={h} href={h} style={{fontSize:12,color:"#cbd5e1",display:"inline-block",padding:"5px 2px"}}>{l}</a>)}
+            {[["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"]].map(([h,l])=><a key={h} href={h} style={{fontSize:12,color:"#cbd5e1",display:"inline-block",padding:"5px 2px"}}>{l}</a>)}
           </div>
         </div>
       </footer>

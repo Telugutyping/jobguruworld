@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/:name(jobs|results|admit-cards|admissions|how-to-prepare)",
+      "destination": "/api/site?p=tab&name=:name"
+    },
+    {
       "source": "/job/:slug([0-9][a-z0-9-]*)",
       "destination": "/api/site?p=job&slug=:slug&l=en"
     },

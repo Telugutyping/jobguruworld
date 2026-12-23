@@ -95,6 +95,12 @@ ${CLARITY}</head>`;
   let out = html.replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<\/head>/i, () => head).replace(/<body([^>]*)>/i, (m) => m + '\n' + bar);
   // show the language of this address from the start, without waiting for any script
   if (langs.length > 1) {
+    // Each address carries only its own language, so Google sees three different pages, not one page three times.
+    // The language buttons at the top of the article open the other language's own address.
+    for (const x of LANGS) if (x !== l) out = out.replace(new RegExp(`<article[^>]*id="${x}"[\\s\\S]*?</article>`), '');
+    const to = Object.fromEntries(langs.map(x => [x, pathOf(r, x)]));
+    const go = `<script>(function(){var u=${JSON.stringify(to)},c=${JSON.stringify(l)};document.addEventListener("click",function(e){var b=e.target&&e.target.closest&&e.target.closest(".lang button[data-l]");if(!b)return;var x=b.getAttribute("data-l");if(x===c)return;e.preventDefault();e.stopImmediatePropagation();if(!u[x])return;try{localStorage.setItem("jgw_lang",x);}catch(t){}location.href=u[x];},true);})();</script>`;
+    out = out.replace(/<\/body>/i, () => go + '</body>');
     out = out.replace(/<html[^>]*>/i, `<html lang="${l}">`)
       .replace(/<article([^>]*)>/g, (m, a) => { const id = (a.match(/id="(en|te|hi)"/) || [])[1]; return id ? `<article${a.replace(/\s+hidden(="")?/g, '')}${id === l ? '' : ' hidden'}>` : m; })
       .replace(/(data-l="(\w+)" aria-pressed=")(true|false)"/g, (m, a, x) => `${a}${x === l}"`)
@@ -285,6 +291,31 @@ export function related(r, list) {
 const RELATED = { en: 'Related jobs', hi: 'मिलती-जुलती नौकरियाँ', te: 'ఇలాంటి ఉద్యోగాలు' };
 const relatedBlock = (r, a, l) => a.length ? `<div class="jgend"><h2 style="font-size:20px;margin:16px 0 6px">${RELATED[l] || RELATED.en}</h2><ul style="padding-left:20px;margin:0">${a.map(x => `<li style="margin:6px 0"><a href="${pathOf(x, l === 'en' || !(l === 'te' ? x.title_te : x.title_hi) ? 'en' : l)}">${esc(titleOf(x, l))}</a>${x.last_date ? ` <span style="color:#b3122e;font-weight:600;font-size:14px">(${esc(x.last_date)})</span>` : ''}</li>`).join('')}</ul></div>` : '';
 
+// The five menu pages (/jobs, /results, /admit-cards, /admissions, /how-to-prepare) open the app as before, but the
+// first HTML already has the page's own title, description, main address and a plain list of its posts with links.
+// The app draws over it when it starts, so readers see the same page; Google no longer sees a copy of the home page.
+export const TABS = {
+  jobs: { kind: 'job', title: Y => `Latest Government Jobs ${Y}: Open Notifications with Last Dates`, h1: 'Latest government jobs', desc: 'Open government job notifications from all over India, with posts, qualification, pay, last date and the official link. In English, Telugu and Hindi.' },
+  results: { kind: 'result', title: Y => `Government Exam Results ${Y}: Latest Results and Merit Lists`, h1: 'Latest government exam results', desc: 'Latest results, merit lists and selection lists of government exams, with the date released and the official link.' },
+  'admit-cards': { kind: 'admit', title: Y => `Admit Cards ${Y}: Hall Ticket Download Links and Exam Dates`, h1: 'Admit cards and hall tickets', desc: 'Admit cards (hall tickets) of government exams, with the exam date and the official download link.' },
+  admissions: { kind: 'admission', title: Y => `Admissions ${Y}: Schools, Gurukul and College Admission Notices`, h1: 'Admissions open now', desc: 'Open admission notices for government schools, gurukuls and colleges, with eligibility, last date and the official link.' },
+  'how-to-prepare': { kind: 'guide', title: () => 'How to Prepare: Syllabus, Exam Pattern and Study Plans', h1: 'How to prepare for government exams', desc: 'Preparation guides for government exams: syllabus, exam pattern, important topics and study plans.' },
+};
+let shellHtml = null;
+export function tabPage(name, list, base) {
+  const g = TABS[name], Y = new Date().getFullYear(), url = SITE + '/' + name;
+  const a = list.filter(r => shown(r) && r.category === g.kind && (g.kind === 'result' || g.kind === 'guide' || !isClosed(r))).slice(0, g.kind === 'result' ? 40 : 200);
+  const title = `${g.title(Y)} | JobGuruWorld`;
+  const body = `<main style="max-width:760px;margin:0 auto;padding:24px 20px;line-height:1.6"><h1 style="font-size:26px">${esc(g.h1)}</h1><p style="margin:12px 0">${esc(g.desc)}</p>${a.length ? `<ul style="list-style:none">${a.map(li).join('')}</ul>` : '<p>Nothing is open here right now. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}</main>`;
+  const set = (h, re, v) => re.test(h) ? h.replace(re, v) : h.replace(/<\/head>/i, v + '</head>');
+  let h = base;
+  h = set(h, /<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`);
+  h = set(h, /<meta name="description"[^>]*>/i, `<meta name="description" content="${esc(g.desc)}">`);
+  h = set(h, /<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${url}">`);
+  h = h.replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${url}">`).replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${esc(title)}">`).replace(/<meta property="og:description"[^>]*>/i, `<meta property="og:description" content="${esc(g.desc)}">`);
+  return h.replace(/<div id="root">[\s\S]*<\/div>(\s*<\/body>)/i, (m, end) => `<div id="root">${body}</div>${end}`);
+}
+
 export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
   const open = list.filter(r => KIND[r.category] && shown(r) && !isClosed(r)); // drafts (category "preview") are never listed
@@ -294,7 +325,7 @@ export function sitemap(list) {
 
 export default async function handler(req, res) {
   const { p, l } = req.query;
-  const html = (code, body, age = 300) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=3600` : 'no-store'); res.status(code).send(body); };
+  const html = (code, body, age = 300) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=600` : 'no-store'); res.status(code).send(body); };
   try {
     if (p === 'sitemap') {
       const x = sitemap(await rows(LIST));
@@ -303,6 +334,13 @@ export default async function handler(req, res) {
     }
     if (p === 'latest') return html(200, latestPage(await rows(LIST)));
     if (p === 'states') return html(200, statesPage());
+    if (p === 'tab' && TABS[req.query.name]) {
+      const list = await rows(LIST);
+      if (!shellHtml) { try { const b = await fetch(SITE + '/index.html'); const t = b.ok ? await b.text() : ''; if (/<div id="root">/.test(t) && /<script/.test(t)) shellHtml = t; } catch (e) { console.error(e); } }
+      // if the app's page could not be read, the same list is served as a plain page, so the address never fails
+      if (!shellHtml) { const g = TABS[req.query.name]; return html(200, shell(`${g.title(new Date().getFullYear())} | JobGuruWorld`, g.desc, SITE + '/' + req.query.name, tabPage(req.query.name, list, '<div id="root"></div></body>').replace(/^<div id="root">|<\/div><\/body>$/g, '')), 60); }
+      return html(200, tabPage(req.query.name, list, shellHtml));
+    }
     if (p === 'topic' && LANDING[req.query.key]) return html(200, landingPage(req.query.key, await rows(LIST)));
     if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';
