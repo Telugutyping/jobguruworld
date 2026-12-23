@@ -1862,7 +1862,7 @@ function HomePage({setPage,setSelectedJob}){
       </div>}
       {(loading||hot.length>0)&&!q&&!isTopic(st)&&<div className={loading?"jghot jghotload":"jghot"} style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
         {hot.map((j,i)=>{const col=["#b3122e","#1d4ed8","#15803d","#7c3aed","#c2410c","#0f766e","#be185d","#1e3a8a"][i%8];return NEWROWS
-          ?(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:"#fff",color:"#0f2a5c",border:`1px solid ${C.border}`,borderLeft:`4px solid ${col}`,fontSize:13,fontWeight:800,padding:"7px 11px",borderRadius:8,lineHeight:1.3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"min(380px,100%)",boxSizing:"border-box",boxShadow:"0 1px 2px rgba(15,23,42,.06)"}} title={titleIn(j,lang)}>{pillText(j,lang)}</a>)
+          ?(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:"#fff",color:"#0f2a5c",border:`1px solid ${C.border}`,borderLeft:`4px solid ${col}`,fontSize:13,fontWeight:800,padding:"7px 11px",borderRadius:8,lineHeight:1.3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:"min(380px,88vw)",flexShrink:0,boxSizing:"border-box",boxShadow:"0 1px 2px rgba(15,23,42,.06)"}} title={titleIn(j,lang)}>{pillText(j,lang)}</a>)
           :(<a key={j.id} href={jobPath(j)} onClick={inApp(()=>open(j))} style={{background:col,color:"#fff",fontSize:13,fontWeight:800,padding:"6px 10px",borderRadius:6,lineHeight:1.3,whiteSpace:"nowrap",flexShrink:0}}>{shortText(titleIn(j,lang),55)}</a>);})}
       </div>}
       {!q&&st==="walkin"?(
