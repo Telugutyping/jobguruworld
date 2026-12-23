@@ -1434,7 +1434,7 @@ function Box({title,href,onAll,color,children,allLabel,minH}){
 
 // Sliding banner of the biggest open jobs (preview: only shown with ?slider=1 in the address, until she says yes).
 // Pictures are our own drawings: a colour and a simple icon for each sector, never logos or other sites' images.
-const SLIDE_ON=(()=>{try{if(/[?&]slider=1\b/.test(window.location.search))sessionStorage.setItem("jgw_slider","1");return sessionStorage.getItem("jgw_slider")==="1";}catch(e){return false;}})();
+const SLIDE_ON=true;
 const SLIDE_LOOK={
   Railway:{img:"railway",en:"Railway",hi:"रेलवे",te:"రైల్వే"},
   Banking:{img:"bank",en:"Bank",hi:"बैंक",te:"బ్యాంకు"},
