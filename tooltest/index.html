@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Tools for Government Job Applicants: Photo and Signature Resizer, Age Calculator | JobGuruWorld</title>
+<meta name="claude:search" content="Preview of free tools pages for a government job website: a photo and signature resizer with exam presets and an age calculator with category relaxation. Navy and gold design with an animated 3D phone showing a photo being resized.">
+<meta name="description" content="Free tools for government job forms: resize your photo and signature to the exact size and KB for IBPS, SSC, UPSC, RRB, APPSC and Telangana Police, and check your age on the exam cut-off date. Works on your phone, nothing uploaded.">
+<link rel="canonical" href="https://www.jobguruworld.com/tools">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free Tools for Government Job Applicants | JobGuruWorld">
+<meta property="og:description" content="Photo and signature resizer with exam presets, and an age calculator with category relaxation. Free and private.">
+<meta property="og:url" content="https://www.jobguruworld.com/tools">
+<meta property="og:image" content="https://www.jobguruworld.com/og-image.png">
+<link rel="stylesheet" href="tools.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is my photo uploaded to your server?","acceptedAnswer":{"@type":"Answer","text":"No. The resizer works inside your own browser. Your photo and signature never leave your phone or computer."}},{"@type":"Question","name":"Which exams does the photo resizer support?","acceptedAnswer":{"@type":"Answer","text":"IBPS, SBI, SSC, UPSC, Railway RRB, APPSC, TGPSC and Telangana Police, plus a custom size for any other exam."}},{"@type":"Question","name":"Are these tools free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Both tools are completely free with no sign-up and no limit."}}]}</script>
+<style>
+/* ---------- hero ---------- */
+.hero{background:radial-gradient(1200px 500px at 85% 10%,rgba(245,158,11,.22),transparent 60%),radial-gradient(800px 400px at 0% 100%,rgba(37,99,235,.35),transparent 60%),linear-gradient(160deg,#0a1f3d 0%,#102a52 55%,#0a1f3d 100%);color:#fff;overflow:hidden;position:relative}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(180deg,#000 30%,transparent);-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent)}
+.hero .in{position:relative;max-width:1100px;margin:0 auto;padding:34px 16px 30px;display:grid;gap:22px;align-items:center;grid-template-columns:1fr}
+@media(min-width:900px){.hero .in{grid-template-columns:1.05fr .95fr;padding:56px 16px 50px}}
+.eyebrow{display:inline-flex;gap:6px;align-items:center;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:#fcd34d;font-size:12px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:5px 12px;text-transform:uppercase}
+.hero h1{color:#fff;font-size:clamp(28px,6.4vw,50px);line-height:1.08;margin:14px 0 12px;letter-spacing:-.01em}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,#fcd34d,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{color:#cbd5e1;font-size:clamp(15px,3.6vw,18px);max-width:560px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.cta .btn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5)}
+.trust{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px;font-size:13px;color:#cbd5e1}
+.trust span{display:flex;align-items:center;gap:6px}
+.trust b{color:#86efac}
+
+/* ---------- 3D scene: a photo flies in, gets cropped and shrinks to the right KB ---------- */
+.scene{height:420px;perspective:1100px;display:grid;place-items:center;position:relative}
+.rig{position:relative;width:230px;height:400px;transform-style:preserve-3d;animation:sway 9s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotateY(-22deg) rotateX(10deg)}50%{transform:rotateY(-12deg) rotateX(6deg)}}
+.phone{position:absolute;inset:0;border-radius:34px;background:linear-gradient(145deg,#1e293b,#0b1220);box-shadow:0 40px 70px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.08);transform:translateZ(0);padding:12px}
+.phone::after{content:"";position:absolute;left:-7px;top:22px;bottom:22px;width:7px;border-radius:6px 0 0 6px;background:linear-gradient(180deg,#334155,#0f172a);transform:rotateY(-90deg);transform-origin:right}
+.screen{position:relative;height:100%;border-radius:24px;background:#f8fafc;overflow:hidden}
+.notch{position:absolute;top:7px;left:50%;width:70px;height:16px;margin-left:-35px;background:#0b1220;border-radius:10px;z-index:3}
+.sbar{background:#0a1f3d;color:#fff;font-size:11px;font-weight:800;padding:30px 12px 9px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #f59e0b}
+.sbar i{font-style:normal;background:#f59e0b;color:#0a1f3d;border-radius:4px;padding:1px 5px;font-size:10px}
+.well{position:relative;margin:14px auto 0;width:150px;height:172px;border-radius:12px;background:#e2e8f0;overflow:hidden}
+.shot{position:absolute;inset:0;opacity:0;transform-origin:50% 45%;animation:shot 7s ease-in-out infinite}
+.shot svg,.fly svg{width:100%;height:100%;display:block}
+@keyframes shot{0%,22%{opacity:0;transform:scale(1.25)}26%{opacity:1;transform:scale(1.25)}42%{transform:scale(1.25)}58%,100%{opacity:1;transform:scale(1)}}
+.frame{position:absolute;left:18px;right:18px;top:10px;bottom:12px;border:2.5px dashed #f59e0b;border-radius:6px;box-shadow:0 0 0 999px rgba(2,6,23,.38);opacity:0;animation:frame 7s ease-in-out infinite}
+@keyframes frame{0%,28%{opacity:0;inset:2px}36%{opacity:1;inset:2px}52%{opacity:1;left:18px;right:18px;top:10px;bottom:12px}60%,100%{opacity:0;left:18px;right:18px;top:10px;bottom:12px}}
+.meta{margin:12px 14px 0;font-size:11px;color:#334155}
+.meta .r{display:flex;justify-content:space-between;margin-bottom:5px}
+.meta b{color:#0a1f3d}
+.kb{font-variant-numeric:tabular-nums;color:#b5122f!important}
+.bar{height:7px;border-radius:9px;background:#e2e8f0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#16a34a);animation:bar 7s ease-in-out infinite}
+@keyframes bar{0%,38%{width:0}62%,100%{width:100%}}
+.done{margin:12px 14px 0;background:#16a34a;color:#fff;border-radius:9px;font-size:11.5px;font-weight:800;text-align:center;padding:8px 4px;opacity:0;transform:translateY(8px);animation:done 7s ease-in-out infinite}
+@keyframes done{0%,62%{opacity:0;transform:translateY(8px)}68%,94%{opacity:1;transform:none}100%{opacity:0}}
+.fly{position:absolute;left:40px;top:72px;width:150px;height:172px;border-radius:12px;overflow:hidden;box-shadow:0 30px 50px rgba(0,0,0,.45);border:4px solid #fff;animation:fly 7s cubic-bezier(.2,.7,.2,1) infinite;opacity:0}
+@keyframes fly{0%{opacity:0;transform:translate3d(-190px,-150px,220px) rotate(-16deg) scale(1.2)}6%{opacity:1}22%{opacity:1;transform:translate3d(0,0,30px) rotate(0) scale(1)}27%,100%{opacity:0;transform:translate3d(0,0,0) scale(1)}}
+.flo{position:absolute;background:#fff;color:#0a1f3d;border-radius:14px;padding:10px 12px;box-shadow:0 22px 40px rgba(0,0,0,.35);font-size:12px;font-weight:800;white-space:nowrap}
+.flo small{display:block;font-size:10px;color:#64748b;font-weight:700;letter-spacing:.04em}
+.f1{right:-118px;top:70px;transform:translateZ(90px);animation:bob 5s ease-in-out infinite}
+.f2{left:-112px;bottom:96px;transform:translateZ(120px);animation:bob 6s ease-in-out -2s infinite}
+.f3{right:-92px;bottom:30px;transform:translateZ(60px);animation:bob 5.5s ease-in-out -1s infinite;background:#f59e0b;color:#1f1300}
+.f3 small{color:#5b3a00}
+@keyframes bob{0%,100%{margin-top:0}50%{margin-top:-10px}}
+.sig path{stroke-dasharray:260;stroke-dashoffset:260;animation:sig 4s ease-in-out infinite}
+@keyframes sig{0%{stroke-dashoffset:260}55%,100%{stroke-dashoffset:0}}
+@media(max-width:520px){.scene{height:380px}.rig{transform:scale(.86)}.f1{right:-84px}.f2{left:-82px}.f3{right:-64px}}
+@media(prefers-reduced-motion:reduce){.shot,.frame,.done{opacity:1}.bar i{width:100%}.fly{display:none}}
+
+/* ---------- tool cards ---------- */
+.sec{max-width:1100px;margin:0 auto;padding:30px 16px 0}
+.sec h2{font-size:clamp(20px,4.6vw,28px);text-align:center;margin-bottom:4px}
+.sec .sl{text-align:center;color:var(--muted);margin-bottom:18px}
+.tc{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:820px){.tc{grid-template-columns:1fr 1fr}}
+.tool{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 10px 30px rgba(10,31,61,.08);text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:12px;transition:transform .2s,box-shadow .2s;overflow:hidden}
+.tool:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(10,31,61,.14)}
+.tool::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.18),transparent 70%)}
+.ic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#0a1f3d,#1a3c6e);box-shadow:0 10px 20px rgba(10,31,61,.25)}
+.tool h3{font-size:21px;color:var(--navy)}
+.tool p{color:var(--muted);font-size:14.5px}
+.tool ul{list-style:none;display:grid;gap:6px;font-size:14px}
+.tool li::before{content:"✓";color:var(--green);font-weight:900;margin-right:8px}
+.tool .btn{margin-top:auto;align-self:flex-start}
+.tag{position:absolute;top:18px;right:18px;background:var(--goldbg);color:#92400e;border:1px solid #fde68a;font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;z-index:1}
+.why{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:820px){.why{grid-template-columns:repeat(4,1fr)}}
+.why div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.why b{display:block;font-size:26px;margin-bottom:6px}
+.why strong{display:block;color:var(--navy);font-size:15px}
+.why span{font-size:13px;color:var(--muted)}
+.ex{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ex a{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;text-decoration:none;color:var(--navy);font-weight:800;font-size:14px;display:flex;flex-direction:column;align-items:center;min-width:120px}
+.ex a small{font-weight:600;color:var(--muted);font-size:11.5px}
+.ex a:hover{border-color:var(--gold)}
+details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+summary{font-weight:800;color:var(--navy);cursor:pointer}
+details p{margin-top:8px;color:var(--muted);font-size:14.5px}
+</style>
+</head>
+<body>
+<header class="tb"><div class="in">
+  <a class="logo" href="/"><b>JG</b><span>JobGuru<small>WORLD.COM</small></span></a>
+  <div class="lg" role="group" aria-label="Language"><button data-l="en">English</button><button data-l="hi">हिन्दी</button><button data-l="te">తెలుగు</button></div>
+  <nav class="nav"><a href="/" data-i="home">Home</a><a href="/jobs" data-i="jobs">Jobs</a><a href="/results" data-i="results">Results</a><a href="/admit-cards" data-i="admit">Admit Cards</a><a href="index.html" class="on" data-i="tools">Free Tools</a></nav>
+</div></header>
+
+<section class="hero"><div class="in">
+  <div>
+    <span class="eyebrow">★ <span data-i="eyebrow">Free for every applicant</span></span>
+    <h1 data-ih="h1">Your photo, signature and age, <em>ready for the form</em> in seconds</h1>
+    <p class="sub" data-i="sub">Resize to the exact pixels and KB your exam asks for, and check your age on the cut-off date. It all happens on your phone, so your photo stays with you.</p>
+    <div class="cta">
+      <a class="btn gold" href="photo-resizer.html" data-i="cta1">📷 Resize photo & signature</a>
+      <a class="btn ghost" href="age-calculator.html" data-i="cta2">🎂 Check my age</a>
+    </div>
+    <div class="trust"><span><b>✓</b> <span data-i="t1">100% free</span></span><span><b>✓</b> <span data-i="t2">No upload, no sign-up</span></span><span><b>✓</b> <span data-i="t3">Works on any phone</span></span></div>
+  </div>
+  <div class="scene" aria-hidden="true">
+    <div class="rig">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="sbar"><span>Photo Resizer</span><i>IBPS</i></div>
+        <div class="well">
+          <div class="shot"><svg viewBox="0 0 150 172"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef4ff"/><stop offset="1" stop-color="#dbe7fb"/></linearGradient><linearGradient id="sk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9a27a"/><stop offset="1" stop-color="#b97d57"/></linearGradient><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#0a1f3d"/></linearGradient></defs><rect width="150" height="172" fill="url(#bg1)"/><path d="M18 172c4-34 26-50 57-50s53 16 57 50z" fill="url(#sh)"/><path d="M64 104h22v20c0 6-22 6-22 0z" fill="#b97d57"/><path d="M60 128l15 16 15-16" fill="none" stroke="#fff" stroke-width="5"/><ellipse cx="75" cy="76" rx="26" ry="31" fill="url(#sk)"/><path d="M48 72c-2-24 12-38 28-38 18 0 30 12 28 36-4-10-10-16-18-18-10 6-26 8-38 20z" fill="#1f160f"/><ellipse cx="65" cy="80" rx="3" ry="3.4" fill="#2a1d14"/><ellipse cx="85" cy="80" rx="3" ry="3.4" fill="#2a1d14"/><path d="M68 94c4 4 10 4 14 0" fill="none" stroke="#7a3f2a" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+          <div class="frame"></div>
+        </div>
+        <div class="meta">
+          <div class="r"><span>Size</span><b>200 × 230 px</b></div>
+          <div class="r"><span>File</span><b class="kb" id="kb">4.8 MB</b></div>
+          <div class="bar"><i></i></div>
+        </div>
+        <div class="done">✓ Ready · 42 KB · JPG</div>
+      </div></div>
+      <div class="fly"><svg viewBox="0 0 150 172"><rect width="150" height="172" fill="#eef4ff"/><path d="M18 172c4-34 26-50 57-50s53 16 57 50z" fill="#1e3a8a"/><path d="M64 104h22v20c0 6-22 6-22 0z" fill="#b97d57"/><ellipse cx="75" cy="76" rx="26" ry="31" fill="#c99068"/><path d="M48 72c-2-24 12-38 28-38 18 0 30 12 28 36-4-10-10-16-18-18-10 6-26 8-38 20z" fill="#1f160f"/><ellipse cx="65" cy="80" rx="3" ry="3.4" fill="#2a1d14"/><ellipse cx="85" cy="80" rx="3" ry="3.4" fill="#2a1d14"/><path d="M68 94c4 4 10 4 14 0" fill="none" stroke="#7a3f2a" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+      <div class="flo f1"><small>SIGNATURE</small><svg class="sig" width="110" height="34" viewBox="0 0 110 34"><path d="M4 24c8-14 14-20 18-12s-6 18 2 14 10-18 16-16-2 16 6 12 8-10 14-8 2 10 10 6 14-12 20-10 6 8 16 2" fill="none" stroke="#0a1f3d" stroke-width="2.6" stroke-linecap="round"/></svg><small>140 × 60 · 10–20 KB</small></div>
+      <div class="flo f2"><small>AGE ON 01 JUL 2026</small>24 y · 3 m · 10 d<br><span style="color:#16a34a">✓ Eligible</span></div>
+      <div class="flo f3"><small>NOT UPLOADED</small>🔒 Stays on phone</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec">
+  <h2 data-i="toolsH">Choose a tool</h2>
+  <p class="sl" data-i="toolsS">Made for Indian government job forms. Free, fast and private.</p>
+  <div class="tc">
+    <a class="tool" href="photo-resizer.html">
+      <span class="tag" data-i="pop">Most used</span>
+      <div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg></div>
+      <h3 data-i="r1">Photo & Signature Resizer</h3>
+      <p data-i="r2">Pick your exam and get your photo, signature, thumb impression or declaration in the exact pixel size and KB range.</p>
+      <ul><li data-i="r3">IBPS, SBI, SSC, UPSC, RRB, APPSC, TGPSC, TG Police</li><li data-i="r4">Crop box, rotate, white paper for signatures</li><li data-i="r5">Name and date under the photo, if your form asks</li></ul>
+      <span class="btn gold" data-i="open1">Open resizer →</span>
+    </a>
+    <a class="tool" href="age-calculator.html">
+      <span class="tag" data-i="new">New</span>
+      <div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M9 15l2 2 4-4"/></svg></div>
+      <h3 data-i="a1">Age Calculator</h3>
+      <p data-i="a2">See your exact age on the exam's cut-off date and whether you are within the age limit for your category.</p>
+      <ul><li data-i="a3">Years, months and days on any date</li><li data-i="a4">SC, ST, OBC, EWS, PwBD and ex-servicemen relaxation</li><li data-i="a5">Shows the birth dates allowed for you</li></ul>
+      <span class="btn navy" data-i="open2">Open calculator →</span>
+    </a>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="why">
+    <div><b>🔒</b><strong data-i="w1">Private</strong><span data-i="w1s">Your photo never leaves your phone</span></div>
+    <div><b>🎯</b><strong data-i="w2">Exact size</strong><span data-i="w2s">Pixels and KB the form accepts</span></div>
+    <div><b>⚡</b><strong data-i="w3">Fast</strong><span data-i="w3s">Ready in a few seconds</span></div>
+    <div><b>₹0</b><strong data-i="w4">Free forever</strong><span data-i="w4s">No sign-up, no limit</span></div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2 data-i="exH">Open the resizer for your exam</h2>
+  <p class="sl" data-i="exS">One tap opens the right size.</p>
+  <div class="ex">
+    <a href="photo-resizer.html?exam=ibps">IBPS<small>200×230 · 20–50 KB</small></a>
+    <a href="photo-resizer.html?exam=sbi">SBI<small>200×230 · 20–50 KB</small></a>
+    <a href="photo-resizer.html?exam=ssc&amp;doc=sign">SSC<small>Signature 10–20 KB</small></a>
+    <a href="photo-resizer.html?exam=upsc">UPSC<small>20–300 KB</small></a>
+    <a href="photo-resizer.html?exam=rrb&amp;doc=sign">Railway RRB<small>Signature 30–49 KB</small></a>
+    <a href="photo-resizer.html?exam=appsc">APPSC<small>Photo 50–100 KB</small></a>
+    <a href="photo-resizer.html?exam=tgpsc">TGPSC<small>200×230 · ≤50 KB</small></a>
+    <a href="photo-resizer.html?exam=tgpolice&amp;doc=combo">TG Police<small>Photo + sign · 30–100 KB</small></a>
+    <a href="photo-resizer.html?exam=custom">Custom<small data-i="anysz">Any size</small></a>
+  </div>
+</section>
+
+<section class="sec">
+  <h2 data-i="faqH">Questions</h2>
+  <div style="max-width:760px;margin:12px auto 0">
+    <details><summary data-i="q1">Is my photo uploaded to your server?</summary><p data-i="a1x">No. The resizer works inside your own browser. Your photo and signature never leave your phone or computer.</p></details>
+    <details><summary data-i="q2">Will the form accept the file?</summary><p data-i="a2x">The file is made to the size and KB in the exam's rules. Notifications sometimes change the size, so check yours. Exams marked “Official” were checked in the official notice.</p></details>
+    <details><summary data-i="q3">Are these tools free?</summary><p data-i="a3x">Yes. Both tools are completely free with no sign-up and no limit.</p></details>
+  </div>
+</section>
+
+<footer class="ft"><div class="in">
+  <a href="/" data-i="home">Home</a><a href="photo-resizer.html" data-i="resizer">Photo & Signature Resizer</a><a href="age-calculator.html" data-i="age">Age Calculator</a><a href="/about" data-i="about">About</a><a href="/contact" data-i="contact">Contact</a><a href="/privacy" data-i="privacy">Privacy Policy</a><a href="/disclaimer" data-i="disclaimer">Disclaimer</a>
+  <div class="c" data-i="copy"></div>
+</div></footer>
+
+<script src="tools.js"></script>
+<script>
+(function(){
+var TXT={
+ en:{eyebrow:"Free for every applicant",h1:"Your photo, signature and age, <em>ready for the form</em> in seconds",sub:"Resize to the exact pixels and KB your exam asks for, and check your age on the cut-off date. It all happens on your phone, so your photo stays with you.",
+  cta1:"📷 Resize photo & signature",cta2:"🎂 Check my age",t1:"100% free",t2:"No upload, no sign-up",t3:"Works on any phone",toolsH:"Choose a tool",toolsS:"Made for Indian government job forms. Free, fast and private.",
+  pop:"Most used",new:"New",r1:"Photo & Signature Resizer",r2:"Pick your exam and get your photo, signature, thumb impression or declaration in the exact pixel size and KB range.",r3:"IBPS, SBI, SSC, UPSC, RRB, APPSC, TGPSC, TG Police",r4:"Crop box, rotate, white paper for signatures",r5:"Name and date under the photo, if your form asks",open1:"Open resizer →",
+  a1:"Age Calculator",a2:"See your exact age on the exam's cut-off date and whether you are within the age limit for your category.",a3:"Years, months and days on any date",a4:"SC, ST, OBC, EWS, PwBD and ex-servicemen relaxation",a5:"Shows the birth dates allowed for you",open2:"Open calculator →",
+  w1:"Private",w1s:"Your photo never leaves your phone",w2:"Exact size",w2s:"Pixels and KB the form accepts",w3:"Fast",w3s:"Ready in a few seconds",w4:"Free forever",w4s:"No sign-up, no limit",
+  exH:"Open the resizer for your exam",exS:"One tap opens the right size.",anysz:"Any size",faqH:"Questions",q1:"Is my photo uploaded to your server?",a1x:"No. The resizer works inside your own browser. Your photo and signature never leave your phone or computer.",
+  q2:"Will the form accept the file?",a2x:"The file is made to the size and KB in the exam's rules. Notifications sometimes change the size, so check yours. Exams marked “Official” were checked in the official notice.",q3:"Are these tools free?",a3x:"Yes. Both tools are completely free with no sign-up and no limit."},
+ te:{eyebrow:"ప్రతి అభ్యర్థికీ ఉచితం",h1:"మీ ఫోటో, సంతకం, వయసు <em>ఫారమ్‌కు సిద్ధం</em>, క్షణాల్లో",sub:"మీ పరీక్ష అడిగిన సరైన పిక్సెల్స్, KB కి రీసైజ్ చేయండి, కట్-ఆఫ్ తేదీ నాటికి మీ వయసు చూసుకోండి. అంతా మీ ఫోన్‌లోనే జరుగుతుంది, మీ ఫోటో మీ దగ్గరే ఉంటుంది.",
+  cta1:"📷 ఫోటో & సంతకం రీసైజ్",cta2:"🎂 నా వయసు చూడు",t1:"పూర్తిగా ఉచితం",t2:"అప్‌లోడ్ లేదు, సైన్-అప్ లేదు",t3:"ఏ ఫోన్‌లోనైనా పనిచేస్తుంది",toolsH:"టూల్ ఎంచుకోండి",toolsS:"భారత ప్రభుత్వ ఉద్యోగ ఫారమ్‌ల కోసం. ఉచితం, వేగం, సురక్షితం.",
+  pop:"ఎక్కువగా వాడేది",new:"కొత్తది",r1:"ఫోటో & సంతకం రీసైజర్",r2:"మీ పరీక్ష ఎంచుకోండి, ఫోటో, సంతకం, బొటనవేలు ముద్ర లేదా డిక్లరేషన్‌ను సరైన పిక్సెల్ సైజు, KB లో పొందండి.",r3:"IBPS, SBI, SSC, UPSC, RRB, APPSC, TGPSC, TG పోలీస్",r4:"క్రాప్ బాక్స్, తిప్పడం, సంతకానికి తెల్ల కాగితం",r5:"ఫారమ్ అడిగితే ఫోటో కింద పేరు, తేదీ",open1:"రీసైజర్ తెరవండి →",
+  a1:"వయసు కాలిక్యులేటర్",a2:"పరీక్ష కట్-ఆఫ్ తేదీ నాటికి మీ సరైన వయసు, మీ కేటగిరీకి వయోపరిమితిలో ఉన్నారో లేదో చూడండి.",a3:"ఏ తేదీకైనా సంవత్సరాలు, నెలలు, రోజులు",a4:"SC, ST, OBC, EWS, PwBD, మాజీ సైనికుల సడలింపు",a5:"మీకు అనుమతించిన పుట్టిన తేదీలు చూపిస్తుంది",open2:"కాలిక్యులేటర్ తెరవండి →",
+  w1:"సురక్షితం",w1s:"మీ ఫోటో మీ ఫోన్ దాటి వెళ్లదు",w2:"సరైన సైజు",w2s:"ఫారమ్ అంగీకరించే పిక్సెల్స్, KB",w3:"వేగం",w3s:"కొన్ని సెకన్లలో సిద్ధం",w4:"ఎప్పటికీ ఉచితం",w4s:"సైన్-అప్ లేదు, పరిమితి లేదు",
+  exH:"మీ పరీక్షకు రీసైజర్ తెరవండి",exS:"ఒక్క టచ్‌తో సరైన సైజు తెరుచుకుంటుంది.",anysz:"ఏ సైజైనా",faqH:"ప్రశ్నలు",q1:"నా ఫోటో మీ సర్వర్‌కు అప్‌లోడ్ అవుతుందా?",a1x:"లేదు. రీసైజర్ మీ బ్రౌజర్‌లోనే పనిచేస్తుంది. మీ ఫోటో, సంతకం మీ ఫోన్ లేదా కంప్యూటర్ దాటి వెళ్లవు.",
+  q2:"ఫారమ్ ఈ ఫైల్‌ను అంగీకరిస్తుందా?",a2x:"పరీక్ష నిబంధనల్లోని సైజు, KB ప్రకారం ఫైల్ తయారవుతుంది. నోటిఫికేషన్‌లలో సైజు అప్పుడప్పుడు మారుతుంది, మీది చూసుకోండి. “అధికారికం” అని ఉన్నవి అధికారిక నోటీసులో తనిఖీ చేశాం.",q3:"ఈ టూల్స్ ఉచితమేనా?",a3x:"అవును. రెండు టూల్స్ పూర్తిగా ఉచితం, సైన్-అప్ లేదు, పరిమితి లేదు."},
+ hi:{eyebrow:"हर आवेदक के लिए फ़्री",h1:"आपकी फ़ोटो, सिग्नेचर और उम्र, <em>फ़ॉर्म के लिए तैयार</em>, कुछ सेकंड में",sub:"अपनी परीक्षा के मांगे सही पिक्सेल और KB में रीसाइज़ करें, और कट-ऑफ़ तारीख पर अपनी उम्र देखें। सब कुछ आपके फ़ोन में होता है, आपकी फ़ोटो आपके पास रहती है।",
+  cta1:"📷 फ़ोटो और सिग्नेचर रीसाइज़",cta2:"🎂 मेरी उम्र देखें",t1:"100% फ़्री",t2:"न अपलोड, न साइन-अप",t3:"हर फ़ोन पर चलता है",toolsH:"टूल चुनें",toolsS:"भारतीय सरकारी नौकरी के फ़ॉर्म के लिए। फ़्री, तेज़ और सुरक्षित।",
+  pop:"सबसे ज़्यादा इस्तेमाल",new:"नया",r1:"फ़ोटो और सिग्नेचर रीसाइज़र",r2:"अपनी परीक्षा चुनें और फ़ोटो, सिग्नेचर, अंगूठे का निशान या डिक्लेरेशन सही पिक्सेल और KB में पाएँ।",r3:"IBPS, SBI, SSC, UPSC, RRB, APPSC, TGPSC, TG पुलिस",r4:"क्रॉप बॉक्स, घुमाना, सिग्नेचर के लिए सफ़ेद कागज़",r5:"फ़ॉर्म मांगे तो फ़ोटो के नीचे नाम और तारीख",open1:"रीसाइज़र खोलें →",
+  a1:"आयु कैलकुलेटर",a2:"परीक्षा की कट-ऑफ़ तारीख पर अपनी सही उम्र देखें और जानें कि आप अपनी कैटेगरी की आयु सीमा में हैं या नहीं।",a3:"किसी भी तारीख पर साल, महीने और दिन",a4:"SC, ST, OBC, EWS, PwBD और पूर्व सैनिक छूट",a5:"आपके लिए मान्य जन्म तिथियाँ दिखाता है",open2:"कैलकुलेटर खोलें →",
+  w1:"सुरक्षित",w1s:"आपकी फ़ोटो फ़ोन से बाहर नहीं जाती",w2:"सही साइज़",w2s:"फ़ॉर्म जो पिक्सेल और KB माने",w3:"तेज़",w3s:"कुछ सेकंड में तैयार",w4:"हमेशा फ़्री",w4s:"न साइन-अप, न सीमा",
+  exH:"अपनी परीक्षा के लिए रीसाइज़र खोलें",exS:"एक टैप में सही साइज़ खुलता है।",anysz:"कोई भी साइज़",faqH:"सवाल",q1:"क्या मेरी फ़ोटो आपके सर्वर पर अपलोड होती है?",a1x:"नहीं। रीसाइज़र आपके अपने ब्राउज़र में चलता है। आपकी फ़ोटो और सिग्नेचर आपके फ़ोन या कंप्यूटर से बाहर नहीं जाते।",
+  q2:"क्या फ़ॉर्म यह फ़ाइल स्वीकार करेगा?",a2x:"फ़ाइल परीक्षा के नियमों के साइज़ और KB में बनती है। नोटिफ़िकेशन में साइज़ कभी-कभी बदलता है, अपना देख लें। “आधिकारिक” वाले आधिकारिक नोटिस में जाँचे गए हैं।",q3:"क्या ये टूल्स फ़्री हैं?",a3x:"हाँ। दोनों टूल्स पूरी तरह फ़्री हैं, न साइन-अप, न कोई सीमा।"}
+};
+JGT.init(TXT);
+// the file size in the phone counts down from 4.8 MB to 42 KB, in step with the animation (7 s loop)
+var el=document.getElementById("kb"),t0=performance.now();
+if(!window.matchMedia||!matchMedia("(prefers-reduced-motion: reduce)").matches){
+  (function tick(now){var p=((now-t0)%7000)/7000,v;
+    if(p<0.38)v=4.8*1024;else if(p<0.62){var k=(p-0.38)/0.24;k=k*k*(3-2*k);v=4.8*1024*Math.pow(42/(4.8*1024),k);}else v=42;
+    el.textContent=v>=1024?(v/1024).toFixed(1)+" MB":Math.round(v)+" KB";requestAnimationFrame(tick);})(t0);
+}else el.textContent="42 KB";
+})();
+</script>
+</body>
+</html>
