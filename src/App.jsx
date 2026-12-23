@@ -363,7 +363,7 @@ const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get(
 const INSTALL_L={en:"Install app",hi:"ऐप इंस्टॉल करें",te:"యాప్ ఇన్‌స్టాల్ చేయండి"};
 const IOS_TIP={en:"On iPhone: tap Share, then \"Add to Home Screen\".",hi:"iPhone पर: Share दबाएँ, फिर \"Add to Home Screen\" चुनें।",te:"iPhoneలో: Share నొక్కి, \"Add to Home Screen\" ఎంచుకోండి."};
 const ANDROID_TIP={en:"Tap the ⋮ menu at the top right of your browser, then \"Install app\" or \"Add to Home screen\".",hi:"ब्राउज़र में ऊपर दाईं ओर ⋮ मेनू दबाएँ, फिर \"Install app\" या \"Add to Home screen\" चुनें।",te:"బ్రౌజర్‌లో పైన కుడివైపు ⋮ మెనూ నొక్కి, \"Install app\" లేదా \"Add to Home screen\" ఎంచుకోండి."};
-function InstallApp({lang}){
+function InstallApp({lang,big}){
   const standalone=typeof window!=="undefined"&&((window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone);
   const ios=typeof navigator!=="undefined"&&/iphone|ipad|ipod/i.test(navigator.userAgent);
   const [ev,setEv]=useState(()=>typeof window!=="undefined"?window.__jgInstall||null:null);
@@ -375,7 +375,7 @@ function InstallApp({lang}){
     else setTip(x=>!x);
   };
   return(<span style={{position:"relative",flexShrink:0,marginRight:4}}>
-    <button onClick={click} style={{background:"#16a34a",border:"1px solid #22c55e",padding:"4px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fff",fontWeight:800,fontSize:12.5,cursor:"pointer"}}>⤓ {L3(INSTALL_L,lang)}</button>
+    <button onClick={click} style={big?{background:"#16a34a",border:"none",padding:"8px 14px",borderRadius:6,whiteSpace:"nowrap",color:"#fff",fontWeight:700,fontSize:13,cursor:"pointer"}:{background:"#16a34a",border:"1px solid #22c55e",padding:"4px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fff",fontWeight:800,fontSize:12.5,cursor:"pointer"}}>⤓ {L3(INSTALL_L,lang)}</button>
     {tip&&<span role="status" onClick={()=>setTip(false)} style={{position:"fixed",left:12,right:12,top:12,zIndex:1000,background:"#fff",color:"#0f172a",border:"2px solid #16a34a",borderRadius:10,padding:"12px 14px",fontSize:14.5,fontWeight:700,lineHeight:1.45,boxShadow:"0 10px 30px rgba(0,0,0,.35)",display:"block"}}>📲 {L3(ios?IOS_TIP:ANDROID_TIP,lang)} <span style={{color:"#16a34a",fontWeight:900,marginLeft:6}}>OK</span></span>}
   </span>);
 }
@@ -964,7 +964,8 @@ function ArticleView({job,onBack,onOpen}){
         <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareWa")}</a>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"Download PDF",hi:"PDF डाउनलोड",te:"PDF డౌన్‌లోడ్"}[lang]||"Download PDF"}</a>}
-        {[["short",shortCopyText,t("waCopy")],["full",fullCopyText,t("copy")]].map(([k,make,label])=>(
+        <InstallApp lang={lang} big/>
+        {[["full",fullCopyText,t("copy")]].map(([k,make,label])=>(
           <button key={k} onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(make(job,d,lang)).then(ok=>{if(ok){setCopied(k);setTimeout(()=>setCopied(""),2500);}});}} style={{background:copied===k?"#1f9e54":"#fff",color:copied===k?"#fff":C.navy,border:`2px solid ${copied===k?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied===k?t("copied"):label}</button>
         ))}
       </div>
