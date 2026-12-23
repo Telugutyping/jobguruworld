@@ -31,8 +31,11 @@
     <script type="text/javascript">
         (function(c,l,a,r,i,t,y){
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            /* started after the page has loaded and the phone is free, so it does not slow the first taps */
+            var go=function(){t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);};
+            var idle=function(){(c.requestIdleCallback||function(f){setTimeout(f,1500)})(go,{timeout:4000});};
+            if(l.readyState==="complete")idle();else c.addEventListener("load",idle);
         })(window, document, "clarity", "script", "zwvqgbe804");
     </script>
   <link rel="preconnect" href="https://images.unsplash.com" crossorigin>

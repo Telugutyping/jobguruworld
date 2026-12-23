@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, createContext, useContext } from "react";
+import { useState, useEffect, useRef, createContext, useContext, memo, startTransition, useDeferredValue, useCallback } from "react";
 import { supabase } from './supabase';
 
 /* ═══════════════════════════════════════════════════════
@@ -301,6 +301,8 @@ const slugOf = t => String(t||'').toLowerCase().normalize('NFKD').replace(/[^\x0
   .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').split('-').filter(Boolean).slice(0,9).join('-').slice(0,70).replace(/-+$/,'');
 const jobPath = (job,l="en") => { const s=slugOf(job.title); return `${l==="te"||l==="hi"?"/"+l:""}/job/${job.id}${s?"-"+s:""}`; };
 // A real link that Google can follow; a plain click stays inside the app (no page reload)
+// a tap anywhere on a list row (date, place, days left) opens the post, like a tap on its title
+const rowTap = fn => e => { if(e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return; if(e.target.closest&&e.target.closest("a,button,input")) return; try{if(String(window.getSelection())) return;}catch(x){} fn(); };
 const inApp = fn => e => { if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return; e.preventDefault(); fn(); };
 // Pay in a few words: a long bank scale like "48480-2000/7-62480..." becomes "Pay starts ₹48,480"
 const PAY_FROM={en:"Pay starts",hi:"वेतन शुरू",te:"జీతం మొదలు"};
@@ -341,12 +343,12 @@ const WALKIN_L={en:"Walk-in",hi:"वॉक-इन",te:"వాక్-ఇన్"};
 // walk-in interviews: the date is the interview day, shown with the place
 const walkinLine=(job,lang)=>job.lastDate?`${L3(WALKIN_L,lang)}: ${job.lastDate}${job.state&&!job.place?` · ${job.state}`:""}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
 const lastDateLine=(job,lang)=>isWalkin(job)?walkinLine(job,lang):job.lastDate?`${L3(LASTDATE,lang)}: ${job.lastDate}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
-function JobRow({job,open}){
+const JobRow=memo(function JobRow({job,open}){
   const {lang}=useLang();
   const t=useT();
   const meta=[job.org,job.place?null:job.state,job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null,payShort(job.salary,lang)].filter(Boolean);
   return(
-    <li className="jgrow" style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",display:"flex",gap:10,alignItems:"flex-start"}}>
+    <li className="jgrow" onClick={rowTap(()=>open(job))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",display:"flex",gap:10,alignItems:"flex-start",cursor:"pointer"}}>
       <div style={{flex:1,minWidth:0}}>
         <a href={jobPath(job,lang==="en"||!(lang==="te"?job.teluguTitle:job.hindiTitle)?"en":lang)} onClick={inApp(()=>open(job))} style={{fontSize:15,fontWeight:800,color:C.navy,lineHeight:1.35,display:"block"}}>
           {job.hot&&<span style={{background:"#c2410c",color:"#fff",fontSize:10,fontWeight:800,padding:"1px 6px",borderRadius:4,marginRight:6,verticalAlign:"2px"}}>HOT</span>}{titleIn(job,lang)}
@@ -361,17 +363,17 @@ function JobRow({job,open}){
       </div>
     </li>
   );
-}
+},(a,b)=>a.job===b.job);
 // One line for a result, hall ticket, admission or guide
-function NewsRow({item,open,note}){
+const NewsRow=memo(function NewsRow({item,open,note}){
   const {lang}=useLang();
   return(
-    <li style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px"}}>
+    <li onClick={rowTap(()=>open(item))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",cursor:"pointer"}}>
       <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:15,fontWeight:800,color:C.navy,lineHeight:1.35,display:"block"}}>{titleIn(item,lang)}</a>
       {note&&<div style={{fontSize:12,color:C.muted,marginTop:3}}>{note}</div>}
     </li>
   );
-}
+},(a,b)=>a.item===b.item&&a.note===b.note);
 
 function JobCard({job,onClick,compact}){
   const {lang}=useLang();
@@ -847,7 +849,11 @@ function ArticleView({job,onBack,onOpen}){
   // Keep the article's own language buttons in step with the site switch
   useEffect(()=>{try{ref.current&&ref.current.contentWindow&&ref.current.contentWindow.postMessage({jgwLang:lang},"*");}catch(e){}},[lang]);
   const fit=()=>{try{const d=ref.current.contentDocument;setH(d.documentElement.scrollHeight+8);}catch(e){}};
-  useEffect(()=>{const t=setInterval(fit,800);return()=>clearInterval(t);},[]);
+  const watch=useRef(null);
+  const loaded=()=>{fit();try{watch.current&&watch.current.disconnect();const w=ref.current.contentWindow,d=ref.current.contentDocument;
+    if(w&&w.ResizeObserver){watch.current=new w.ResizeObserver(()=>fit());watch.current.observe(d.body||d.documentElement);}}catch(e){}};
+  // fallback for very old phones without ResizeObserver: a slow check
+  useEffect(()=>{const t=setInterval(()=>{if(!watch.current)fit();},2500);return()=>{clearInterval(t);try{watch.current&&watch.current.disconnect();}catch(e){}};},[]);
   return(
     <div style={{maxWidth:760,margin:"0 auto",padding:"12px 0 24px"}}>
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 16px",flexWrap:"wrap"}}>
@@ -860,7 +866,7 @@ function ArticleView({job,onBack,onOpen}){
         ))}
       </div>
       {job.category!=="guide"&&isExpired(job.lastDate)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
-      <iframe ref={ref} title={job.title} srcDoc={gtLang()&&job.articleHtml?job.articleHtml.replace(/<\/body>/i,GT_SCRIPT+"</body>"):job.articleHtml} onLoad={fit} style={{width:"100%",height:h,border:"none",display:"block"}}/>
+      <iframe ref={ref} title={job.title} srcDoc={gtLang()&&job.articleHtml?job.articleHtml.replace(/<\/body>/i,GT_SCRIPT+"</body>"):job.articleHtml} onLoad={loaded} style={{width:"100%",height:h,border:"none",display:"block"}}/>
       {job.category!=="guide"&&<div style={{padding:"16px 16px 0"}}><ToolPromo lang={lang}/></div>}
       {job.category!=="guide"&&<RelatedJobs job={job} onOpen={onOpen}/>}
     </div>
@@ -1314,8 +1320,17 @@ const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,no
 // The last list is kept on the visitor's phone, so the next visit shows it at once while fresh data loads.
 const CACHE_KEY=c=>'jg_list_v1_'+c;
 const readCache=c=>{try{const x=JSON.parse(localStorage.getItem(CACHE_KEY(c))||'null');return Array.isArray(x)?x:null;}catch(e){return null;}};
-const fetchList=c=>supabase.from('updates').select(LIST_COLS).eq('category',c).order('created_at',{ascending:false})
-  .then(({data})=>{if(data){try{localStorage.setItem(CACHE_KEY(c),JSON.stringify(data));}catch(e){}}return data;});
+// Taps stay quick: each list is read, mapped and downloaded once and kept in memory while the visitor moves between pages.
+const LIST_MEM={}, LIST_RUN={}, LIST_AGE=5*60000;
+const later=f=>{try{(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);}catch(e){setTimeout(f,200);}};
+const fetchList=c=>{const m=LIST_MEM[c];if(m&&Date.now()-m.at<LIST_AGE)return Promise.resolve(m.data);
+  if(LIST_RUN[c])return LIST_RUN[c];
+  return LIST_RUN[c]=supabase.from('updates').select(LIST_COLS).eq('category',c).order('created_at',{ascending:false})
+  .then(({data})=>{LIST_RUN[c]=null;if(data){LIST_MEM[c]={at:Date.now(),data};later(()=>{try{localStorage.setItem(CACHE_KEY(c),JSON.stringify(data));}catch(e){}});}return data;},e=>{LIST_RUN[c]=null;return null;});};
+// the mapped list for one page: same object while the data is the same, so rows do not redraw
+const MAPPED=new Map();
+const mapped=(c,data,keep)=>{let m=MAPPED.get(keep);if(!m)MAPPED.set(keep,m=new Map());const hit=m.get(c);if(hit&&hit.data===data)return hit.out;const out=keep(data);m.set(c,{data,out});return out;};
+const startData=c=>{const m=LIST_MEM[c];if(m)return m.data;const x=readCache(c);if(x)LIST_MEM[c]={at:0,data:x};return x;};
 const LOADING={en:"Loading…",hi:"लोड हो रहा है…",te:"లోడ్ అవుతోంది…"};
 
 const mapJob = db => ({
@@ -1372,18 +1387,13 @@ const isExpired = lastDate => {
   return Date.now() >= t + 86400000; // hide from the day after the last date
 };
 
+function keepJobs(data){return [...data.map(listRow).map(mapJob).filter(j=>!j.hidden&&!isExpired(j.lastDate)),...JOBS];}
 function useLiveJobs(){
-  const [liveJobs, setLiveJobs] = useState(()=>{const c=readCache('job');return c&&c.length?[...c.map(listRow).map(mapJob).filter(j=>!j.hidden&&!isExpired(j.lastDate)),...JOBS]:JOBS;});
+  const [liveJobs, setLiveJobs] = useState(()=>{const c=startData('job');return c&&c.length?mapped('job',c,keepJobs):JOBS;});
   useEffect(() => {
-    async function fetchLiveJobs() {
-      const data = await fetchList('job');
-
-      if (data && data.length > 0) {
-        const formattedJobs = data.map(listRow).map(mapJob).filter(j=>!j.hidden&&!isExpired(j.lastDate));
-        setLiveJobs([...formattedJobs, ...JOBS]);
-      }
-    }
-    fetchLiveJobs();
+    let live=true;
+    fetchList('job').then(data=>{if(live&&data&&data.length>0){const v=mapped('job',data,keepJobs);setLiveJobs(x=>x===v?x:v);}});
+    return()=>{live=false;};
   }, []);
   return liveJobs;
 }
@@ -1404,6 +1414,7 @@ const TOPICS={
 // Which state a post belongs to, for the front-page state strip (same rules as the state pages in api/site.js)
 const STATE_WORDS={"arunachal-pradesh-govt-jobs": "Itanagar", "assam-govt-jobs": "Guwahati", "bihar-govt-jobs": "BPSC|BSSC|Patna", "chhattisgarh-govt-jobs": "CGPSC|Raipur", "goa-govt-jobs": "Panaji", "gujarat-govt-jobs": "GPSC|GSSSB|Ahmedabad|Gandhinagar", "haryana-govt-jobs": "HPSC|HSSC|Gurugram", "himachal-pradesh-govt-jobs": "HPPSC|Shimla", "jharkhand-govt-jobs": "JPSC|JSSC|Ranchi", "karnataka-govt-jobs": "Bengaluru|Bangalore|Mysuru", "kerala-govt-jobs": "Thiruvananthapuram|Kochi|Kozhikode", "madhya-pradesh-govt-jobs": "MPPSC|MPESB|Bhopal|Indore", "maharashtra-govt-jobs": "MPSC|Mumbai|Pune|Nagpur", "manipur-govt-jobs": "Imphal", "meghalaya-govt-jobs": "Shillong", "mizoram-govt-jobs": "Aizawl", "nagaland-govt-jobs": "Kohima", "odisha-govt-jobs": "Orissa|OPSC|OSSC|Bhubaneswar", "punjab-govt-jobs": "PSSSB|Ludhiana|Amritsar", "rajasthan-govt-jobs": "RPSC|RSMSSB|RSSB|Jaipur", "sikkim-govt-jobs": "Gangtok", "tamil-nadu-govt-jobs": "Tamilnadu|TNPSC|Chennai|Madurai|Coimbatore", "tripura-govt-jobs": "Agartala", "uttar-pradesh-govt-jobs": "UPPSC|UPSSSC|UPPRPB|Lucknow|Prayagraj", "uttarakhand-govt-jobs": "UKPSC|UKSSSC|Dehradun", "west-bengal-govt-jobs": "WBPSC|WBSSC|Kolkata", "andaman-nicobar-govt-jobs": "Andaman|Nicobar|A&N|Port Blair", "dadra-nagar-haveli-daman-diu-govt-jobs": "Dadra|Daman|Diu|DNH", "delhi-govt-jobs": "DSSSB", "jammu-kashmir-govt-jobs": "Jammu|Kashmir|J&K|JKSSB|Srinagar", "ladakh-govt-jobs": "Leh|Kargil", "lakshadweep-govt-jobs": "Kavaratti", "puducherry-govt-jobs": "Pondicherry"};
 const NOT_STATE=/\b(Bank of Maharashtra|Punjab (?:&|and) Sind Bank|Punjab National Bank|Assam Rifles|State Bank of India)\b/gi;
+const STATE_RE={};
 const inState=(key,name,j)=>{
   const cat=j.cat||"", txt=`${j.title||""} ${j.orgCode||""} ${j.org||""}`.replace(NOT_STATE," ");
   if(key==="central-govt-jobs") return cat==="Central Govt"||(/^(Railway|Banking|Defence)$/.test(cat)&&(!j.state||j.state==="All India"));
@@ -1412,8 +1423,9 @@ const inState=(key,name,j)=>{
   if(j.state&&j.state.endsWith(`(${({"telangana-govt-jobs":"TG","andhra-pradesh-govt-jobs":"AP","uttar-pradesh-govt-jobs":"UP"})[key]||name})`)) return true;
   if(key==="telangana-govt-jobs"&&/^Telangana/.test(cat)) return true;
   if(key==="andhra-pradesh-govt-jobs"&&(cat==="AP Govt"||/\b(Visakhapatnam|Vizag|Tirupati|Guntur|Nellore|Kakinada|Kurnool|Anantapur|Rajahmundry)\b/i.test(txt))) return true;
-  const w=STATE_WORDS[key];
-  return new RegExp(`(?:^|[^A-Za-z&])(?:${name.replace(/ and /," (?:and|&) ")}${w?"|"+w:""})(?![A-Za-z])`,"i").test(txt);
+  let re=STATE_RE[key];
+  if(!re){const w=STATE_WORDS[key];re=STATE_RE[key]=new RegExp(`(?:^|[^A-Za-z&])(?:${name.replace(/ and /," (?:and|&) ")}${w?"|"+w:""})(?![A-Za-z])`,"i");}
+  return re.test(txt);
 };
 const topicName=(x,lang)=>lang==="te"?x[2]:lang==="hi"?x[3]:x[1];
 // Topic pages (/telangana-govt-jobs, /10th-pass-jobs, /railway-jobs ...) open inside the front page, in its own style.
@@ -1435,7 +1447,7 @@ const inTopic=(x,j)=>{const g=topicGroup(x),w=`${j.title||""} ${j.orgCode||""} $
 function Box({title,href,onAll,color,children,allLabel,minH}){
   return(
     <section style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden",display:"flex",flexDirection:"column"}}>
-      <h2 style={{margin:0,background:color,color:"#fff",fontSize:16,fontWeight:800,padding:"9px 12px"}}>{title}</h2>
+      <h2 style={{margin:0,background:color,color:"#fff",fontSize:16,fontWeight:800,padding:"9px 12px"}}>{href?<a href={href} onClick={onAll?inApp(onAll):undefined} style={{color:"#fff",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>{title}<span aria-hidden="true" style={{fontSize:14,opacity:.85}}>→</span></a>:title}</h2>
       <ul style={{margin:0,padding:0,flex:1,minHeight:minH||undefined}}>{children}</ul>
       {href&&<a href={href} onClick={onAll?inApp(onAll):undefined} style={{display:"block",textAlign:"center",padding:"9px",fontSize:13,fontWeight:800,color:color,borderTop:`1px solid ${C.border}`}}>{allLabel} →</a>}
     </section>
@@ -1535,8 +1547,8 @@ function JobSlider({jobs,open}){
             </div>
           </a>);})}
       </div>
-      {n>1&&<div style={{position:"absolute",bottom:8,right:14,display:"flex",gap:5}}>
-        {slides.map((j,k)=><button key={j.id} onClick={()=>{setI(k);setHold(true);}} aria-label={`${k+1}`} style={{width:k===at?18:7,height:7,borderRadius:4,border:"none",padding:0,background:k===at?"#fff":"rgba(255,255,255,.5)",cursor:"pointer",transition:"width .3s"}}/>)}
+      {n>1&&<div style={{position:"absolute",bottom:8,right:14,display:"flex",gap:2,alignItems:"center"}}>
+        {slides.map((j,k)=><button key={j.id} onClick={()=>{setI(k);setHold(true);}} aria-label={`${k+1}`} style={{padding:"10px 3px",margin:"-10px 0",background:"none",border:"none",cursor:"pointer",lineHeight:0}}><span style={{display:"block",width:k===at?18:7,height:7,borderRadius:4,background:k===at?"#fff":"rgba(255,255,255,.5)",transition:"width .3s"}}/></button>)}
       </div>}
     </div>);
 }
@@ -1592,15 +1604,15 @@ function HomePage({setPage,setSelectedJob}){
     if(isTopic(st)){c.href="https://www.jobguruworld.com/"+st[0];const srv=window.__jgTopic&&window.__jgTopic.path==="/"+st[0]?window.__jgTopic.title:null;document.title=srv||`${st[1]} ${topicGroup(st)==="keys"?"":"Jobs "}${new Date().getFullYear()} | JobGuruWorld`;}
     else if(window.location.pathname==="/"){c.href="https://www.jobguruworld.com/";document.title=HOME_TITLE;}
   }catch(e){}},[st]);
-  useEffect(()=>{const f=e=>{setSt(e.detail);setSearch("");window.__jgwState=null;};window.addEventListener("jgw-state",f);return()=>window.removeEventListener("jgw-state",f);},[]);
-  const pickState=x=>{setSt(x);setSearch("");try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}};
+  useEffect(()=>{const f=e=>{startTransition(()=>{setSt(e.detail);setSearch("");});window.__jgwState=null;};window.addEventListener("jgw-state",f);return()=>window.removeEventListener("jgw-state",f);},[]);
+  const pickState=x=>{startTransition(()=>{setSt(x);setSearch("");});try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}};
   const jobs=useLiveJobs();
   const rawRes=useLiveCategory("result",false);
   const admits=useLiveAdmitCards()||[];
   const admissions=useLiveAdmissions()||[];
   const keysRaw=useLiveCategory("key",false)||[];
   const results=(rawRes||[]).slice().sort((x,y)=>String(y.resultDate||y.createdAt||"").localeCompare(String(x.resultDate||x.createdAt||"")));
-  const open=j=>{setSelectedJob(j);setPage("job-detail");};
+  const open=useCallback(j=>{startTransition(()=>{setSelectedJob(j);setPage("job-detail");});},[setSelectedJob,setPage]);
   const isKey=j=>/answer\s*key/i.test(j.title||"");
   const keys=[...keysRaw,...results.filter(isKey),...admits.filter(isKey)];
   const day=Date.now()-86400000, isNew=j=>j.createdAt&&Date.parse(j.createdAt)>day;
@@ -1612,7 +1624,7 @@ function HomePage({setPage,setSelectedJob}){
   const hot=[...jobs.filter(j=>j.hot||(j.posts||0)>=100)].slice(0,8);
   // While the first lists load, keep their space so the page does not jump when they arrive.
   const loading=jobs.length===0&&rawRes===null;
-  const q=search.trim().toLowerCase();
+  const q=useDeferredValue(search).trim().toLowerCase();
   const match=j=>[j.title,j.org,j.orgCode,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q));
   const found=q?[...jobs,...results,...admits,...admissions].filter(match):[];
   const resNote=j=>j.resultDate?`${h.released}: ${fmtDate(j.resultDate)}`:null;
@@ -1620,7 +1632,7 @@ function HomePage({setPage,setSelectedJob}){
   const count=(n,label,href,pid)=>(<a href={href} onClick={pid?inApp(()=>setPage(pid)):undefined} style={{color:"#fff",fontWeight:800,whiteSpace:"nowrap"}}><span style={{color:C.gold}}>{n}</span> {label}</a>);
   return(
     <div style={{maxWidth:1200,margin:"0 auto",padding:"10px 12px 24px"}}>
-      {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>setSt(null)}/>;})()}
+      {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>startTransition(()=>setSt(null))}/>;})()}
       {SLIDE_ON&&!q&&!st&&(loading?<div style={{height:200,borderRadius:12,background:"#e2e8f0",marginBottom:12}}/>:<JobSlider jobs={jobs} open={open}/>)}
       {!q&&!st&&<ToolPromo lang={lang}/>}
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
@@ -1717,14 +1729,16 @@ function AllJobsPage({setPage,setSelectedJob}){
   );
 }
 
+function keepAdmit(data){return data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)&&!isExpired(j.examDate));}
 function useLiveAdmitCards(){
-  const keep = data => data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate)&&!isExpired(j.examDate));
-  const [items, setItems] = useState(()=>{const c=readCache('admit');return c?keep(c):null;});
+  const [items, setItems] = useState(()=>{const c=startData('admit');return c?mapped('admit',c,keepAdmit):null;});
   useEffect(() => {
-    fetchList('admit').then(data => {
+    let live=true;
+    fetchList('admit').then(data => {if(!live)return;
         // A hall ticket is hidden the day after its download last date OR the day after its exam (it stays saved in the database).
-        setItems(data ? keep(data) : (x=>x||[]));
+        if(data){const v=mapped('admit',data,keepAdmit);setItems(x=>x===v?x:v);}else setItems(x=>x||[]);
       });
+    return()=>{live=false;};
   }, []);
   return items;
 }
@@ -1746,13 +1760,17 @@ function AdmitCardsPage({setPage,setSelectedJob}){
   );
 }
 
+function keepAll(data){return data.map(listRow).map(mapJob);}
+function keepOpen(data){return data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate));}
 function useLiveCategory(category, dropExpired){
-  const keep = data => data.map(listRow).map(mapJob).filter(j=>!dropExpired||!isExpired(j.lastDate));
-  const [items, setItems] = useState(()=>{const c=readCache(category);return c?keep(c):null;});
+  const keep = dropExpired?keepOpen:keepAll;
+  const [items, setItems] = useState(()=>{const c=startData(category);return c?mapped(category,c,keep):null;});
   useEffect(() => {
-    fetchList(category).then(data => {
-        setItems(data ? keep(data) : (x=>x||[]));
+    let live=true;
+    fetchList(category).then(data => {if(!live)return;
+        if(data){const v=mapped(category,data,keep);setItems(x=>x===v?x:v);}else setItems(x=>x||[]);
       });
+    return()=>{live=false;};
   }, [category, dropExpired]);
   return items;
 }
@@ -2011,12 +2029,13 @@ function ScholarshipsPage({setPage,setSelectedJob}){
 }
 
 function useLiveAdmissions(){
-  const keep = data => data.map(listRow).map(mapJob).filter(j=>!isExpired(j.lastDate));
-  const [items, setItems] = useState(()=>{const c=readCache('admission');return c?keep(c):null;});
+  const [items, setItems] = useState(()=>{const c=startData('admission');return c?mapped('admission',c,keepOpen):null;});
   useEffect(() => {
-    fetchList('admission').then(data => {
-        setItems(data ? keep(data) : (x=>x||[]));
+    let live=true;
+    fetchList('admission').then(data => {if(!live)return;
+        if(data){const v=mapped('admission',data,keepOpen);setItems(x=>x===v?x:v);}else setItems(x=>x||[]);
       });
+    return()=>{live=false;};
   }, []);
   return items;
 }
@@ -2143,7 +2162,9 @@ const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");cons
 function Site(){
   const t=useT();
   const {lang,setLang}=useLang();
-  const [page,setPage]=useState(pageFromPath);
+  const [page,setPageNow]=useState(pageFromPath);
+  // menu taps show at once; the new page is drawn just after
+  const setPage=useCallback(v=>startTransition(()=>setPageNow(v)),[]);
   // "Language" button: English, Hindi and Telugu are ours; any other Indian language reloads the page in Google's free translation
   const [lgMenu,setLgMenu]=useState(false);
   useGoogleTranslate();
@@ -2151,9 +2172,9 @@ function Site(){
   // "State" button in the second menu row: a list of every state opens just below it; a tap shows that state's posts on the front page
   const [stMenu,setStMenu]=useState(()=>{try{return new URLSearchParams(window.location.search).has("states");}catch(e){return false;}});
   const [curTopic,setCurTopic]=useState(()=>{const x=topicFromPath();return x?x[0]:null;});
-  useEffect(()=>{const f=e=>setCurTopic(e.detail);window.addEventListener("jgw-topic",f);return()=>window.removeEventListener("jgw-topic",f);},[]);
+  useEffect(()=>{const f=e=>startTransition(()=>setCurTopic(e.detail));window.addEventListener("jgw-topic",f);return()=>window.removeEventListener("jgw-topic",f);},[]);
   const chooseState=x=>{window.__jgwState=x;setStMenu(false);setPage("home");window.dispatchEvent(new CustomEvent("jgw-state",{detail:x}));try{window.scrollTo(0,0);}catch(e){}};
-  useEffect(()=>{const back=()=>setPage(pageFromPath());window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
+  useEffect(()=>{const back=()=>setPageNow(pageFromPath());window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
   const [selectedJob,setSelectedJob]=useState(JOBS[0]);
   const [mobileMenu,setMobileMenu]=useState(false);
 
