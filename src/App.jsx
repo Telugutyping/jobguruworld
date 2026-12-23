@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, createContext, useContext, memo, startTransition, useDeferredValue, useCallback, useMemo } from "react";
+import { istDaysUntil } from "./istDate";
 import { supabase } from './supabase';
 
 /* ═══════════════════════════════════════════════════════
@@ -302,7 +303,7 @@ const postsText=(job,t)=>job.posts?`${job.posts.toLocaleString("en-IN")} ${job.p
 const NODATE_LABEL={"Rolling advert":{en:"Rolling advert",hi:"रोलिंग विज्ञापन",te:"రోలింగ్ ప్రకటన"},
   "60 days from Employment News advert":{en:"60 days from Employment News advert",hi:"एम्प्लॉयमेंट न्यूज़ विज्ञापन से 60 दिन",te:"ఎంప్లాయ్‌మెంట్ న్యూస్ ప్రకటన నుంచి 60 రోజులు"},
   "Not given in notice":{en:"Last date not given in notice",hi:"अधिसूचना में अंतिम तिथि नहीं दी गई",te:"నోటిఫికేషన్‌లో చివరి తేదీ లేదు"}};
-const daysText=(job,t,lang="en")=>job.daysLeft==null?(NODATE_LABEL[job.lastDate]?.[lang]||t("noDate")):job.daysLeft===0?(closeTime(job,lang)||t("lastDay")):t("daysLeft",job.daysLeft);
+const daysText=(job,t,lang="en")=>job.daysLeft==null?(NODATE_LABEL[job.lastDate]?.[lang]||t("noDate")):job.daysLeft===0?(closeTime(job,lang)||t("lastDay")):job.daysLeft===1?(closeTime(job,lang,true)||({en:"Closes tomorrow",hi:"कल अंतिम दिन",te:"రేపు చివరి రోజు"}[lang]||"Closes tomorrow")):t("daysLeft",job.daysLeft);
 const shortText=(v,n=80)=>{const x=String(v||"").replace(/\s+/g," ").trim();if(x.length<=n)return x;const c=x.slice(0,n);return c.slice(0,Math.max(c.lastIndexOf(" "),n-15)).replace(/[,;:(\-]+$/,"")+"…";};
 
 // Readable address of a post, the same as the server's (api/site.js slugOf): /job/151-ircon-graduate-...
@@ -1503,7 +1504,7 @@ const mapJob = db => ({
           cardPay: db.details_json?.card_pay || null, cardQual: db.details_json?.card_qual || null, cardTitle: db.details_json?.card_title || null,
           closeAt: (t=>isNaN(t)?null:t)(Date.parse(db.details_json?.close_at||"")),
           resultDate: db.details_json?.result_date || null,
-          daysLeft: (()=>{const c=Date.parse(db.details_json?.close_at||"");const e=isNaN(c)?istEnd(db.last_date):c;if(e!=null)return Math.max(0,Math.floor((e-Date.now())/86400000));const t=Date.parse(db.last_date);return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/86400000));})(),
+          daysLeft: (()=>{const c=Date.parse(db.details_json?.close_at||"");const e=isNaN(c)?istEnd(db.last_date):c;if(e!=null)return Math.max(0,istDaysUntil(e));const t=Date.parse(db.last_date);return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/86400000));})(),
           diff: null,
           color: "#1a6b3c",
           hot: db.is_hot || false,
@@ -1538,8 +1539,10 @@ const isExpired = lastDate => {
 // Closed once the notice's own closing time has passed (saved as close_at, India time); otherwise at the end of the last date
 const jobClosed=j=>j.closeAt!=null?Date.now()>j.closeAt:isExpired(j.lastDate);
 // "Closes today, 5:00 PM" when the notice gives a time before midnight on the last day
-const closeTime=(job,lang)=>{if(job.closeAt==null)return null;const d=new Date(job.closeAt+5.5*3600000),h=d.getUTCHours(),m=d.getUTCMinutes();if(h===23&&m>=59)return null;
-  const tm=`${(h%12)||12}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`;return {en:`Closes today, ${tm}`,hi:`आज ${tm} तक`,te:`ఈరోజు ${tm} వరకు`}[lang]||`Closes today, ${tm}`;};
+const closeTime=(job,lang,tom=false)=>{if(job.closeAt==null)return null;const d=new Date(job.closeAt+5.5*3600000),h=d.getUTCHours(),m=d.getUTCMinutes();if(h===23&&m>=59)return null;
+  const tm=`${(h%12)||12}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`;
+  if(tom)return {en:`Closes tomorrow, ${tm}`,hi:`कल ${tm} तक`,te:`రేపు ${tm} వరకు`}[lang]||`Closes tomorrow, ${tm}`;
+  return {en:`Closes today, ${tm}`,hi:`आज ${tm} तक`,te:`ఈరోజు ${tm} వరకు`}[lang]||`Closes today, ${tm}`;};
 function keepJobs(data){return [...data.map(listRow).map(mapJob).filter(j=>!j.hidden&&!jobClosed(j)),...JOBS];}
 function useLiveJobs(){
   const [liveJobs, setLiveJobs] = useState(()=>{const c=startData('job');return c&&c.length?mapped('job',c,keepJobs):JOBS;});
