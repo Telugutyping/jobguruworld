@@ -1488,8 +1488,8 @@ function JobSlider({jobs,open}){
 // Real photos for the banners: free Unsplash licence photos (no logos), loaded from Unsplash's picture service in a
 // size cut for the banner; our own drawings in /slides stay as the fallback if a photo does not load.
 const PHOTO={
-  railway:["photo-1637995735729-c43250f1ef47","left"],
-  police:["photo-1615482316958-4684ed0899a8","top","0,250,3000,1400"],
+  railway:["photo-1637995735729-c43250f1ef47","center","500,850,2400,1010"],
+  police:["photo-1615482316958-4684ed0899a8","center","0,520,3000,1262"],
   defence:["photo-1661113248131-6cea31d0fd8b","faces"],
   bank:["photo-1565373679107-344d38dbf734","center"],
   teaching:["photo-1692269725836-fbd72e98883f","faces"],
