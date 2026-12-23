@@ -436,7 +436,17 @@ function JobRowNew({job,open,lang,t}){
       <DateBlock date={job.lastDate} label={walk?L3({en:"Walk-in",hi:"वॉक-इन",te:"వాక్-ఇన్"},lang):L3({en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"},lang)} daysLeft={job.daysLeft} lang={lang} t={t} job={job.lastDate?job:null}/>
     </li>);
 }
+// Results and hall tickets open the official link straight away, like Eenadu's results lists (her ask, Dec 23). Answer keys are stored as results or hall tickets.
+const linkOf=j=>(j&&(j.category==="result"||j.category==="admit")&&/^https?:\/\//i.test(j.applyUrl||""))?j.applyUrl:null;
+const goOut=u=>{try{window.open(u,"_blank","noopener");}catch(e){location.href=u;}};
+const ARROW=<span aria-hidden="true" style={{color:"#b91c1c",fontWeight:900,marginRight:6}}>▸</span>;
 function NewsRowNew({item,open,note,lang}){
+  const out=linkOf(item);
+  if(out) return(
+    <li onClick={rowTap(()=>goOut(out))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"12px 12px",cursor:"pointer"}}>
+      <a href={out} target="_blank" rel="noopener nofollow" onClick={e=>e.stopPropagation()} style={{fontSize:15.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>{ARROW}{titleIn(item,lang)}</a>
+      {note&&<div style={{marginTop:5,fontSize:12.5,color:C.muted,fontWeight:700}}>{note}</div>}
+    </li>);
   return(
     <li onClick={rowTap(()=>open(item))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"13px 12px",display:"flex",gap:11,alignItems:"flex-start",cursor:"pointer"}}>
       {!NOBADGE&&<OrgBadge item={item}/>}
@@ -471,7 +481,7 @@ const JobRow=memo(function JobRow({job,open}){
 // One line for a result, hall ticket, admission or guide
 const NewsRow=memo(function NewsRow({item,open,note}){
   const {lang}=useLang();
-  if(NEWROWS) return <NewsRowNew item={item} open={open} note={note} lang={lang}/>;
+  if(NEWROWS||linkOf(item)) return <NewsRowNew item={item} open={open} note={note} lang={lang}/>;
   return(
     <li onClick={rowTap(()=>open(item))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"10px 12px",cursor:"pointer"}}>
       <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:15,fontWeight:800,color:C.navy,lineHeight:1.35,display:"block"}}>{titleIn(item,lang)}</a>
@@ -999,6 +1009,21 @@ function RelatedJobs({job,onOpen}){
   );
 }
 
+// A result or hall ticket page is only the title, the date and the official link (her ask, Dec 23); the stored write-up stays for later use
+function ShortLinkPage({job,onBack}){
+  const {lang}=useLang();
+  const out=linkOf(job), res=job.category==="result";
+  const date=res?job.resultDate:job.examDate;
+  const btn=res?{en:"Check Result",hi:"रिजल्ट देखें",te:"ఫలితం చూడండి"}:{en:"Download Admit Card",hi:"एडमिट कार्ड डाउनलोड करें",te:"హాల్ టికెట్ డౌన్‌లోడ్"};
+  return(
+    <div style={{maxWidth:760,margin:"0 auto",padding:"16px"}}>
+      <button onClick={onBack} style={{background:C.navy,color:"#fff",border:"none",borderRadius:8,padding:"10px 18px",fontWeight:800,fontSize:15,cursor:"pointer"}}>← {L3({en:"Back",hi:"वापस",te:"వెనక్కి"},lang)}</button>
+      <h1 style={{fontSize:24,lineHeight:1.3,color:C.navy,margin:"18px 0 6px"}}>{titleIn(job,lang)}</h1>
+      {date&&<div style={{fontSize:14,color:C.muted,fontWeight:700}}>{L3(res?{en:"Released",hi:"जारी",te:"విడుదల"}:{en:"Date",hi:"तारीख",te:"తేదీ"},lang)}: {fmtDate(date)}</div>}
+      <a href={out} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",background:"#15803d",color:"#fff",fontWeight:900,fontSize:20,padding:"16px 12px",borderRadius:10,margin:"20px 0 12px",textDecoration:"none"}}>{L3(btn,lang)} →</a>
+      {job.pdfUrl&&/^https?:\/\//i.test(job.pdfUrl)&&<a href={job.pdfUrl} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",border:`2px solid ${C.navy}`,color:C.navy,fontWeight:800,fontSize:16,padding:"12px",borderRadius:10,textDecoration:"none"}}>{L3({en:"Official notice (PDF)",hi:"आधिकारिक सूचना (PDF)",te:"అధికారిక నోటీసు (PDF)"},lang)}</a>}
+    </div>);
+}
 function JobDetailPage({job,onBack,onOpen}){
   // Long guides are kept as page files on the site (details_json.article_url) and loaded here
   const [html,setHtml]=useState(null);
@@ -1013,6 +1038,7 @@ function JobDetailPage({job,onBack,onOpen}){
       fetch(job.articleUrl).then(r=>r.ok?r.text():null).then(t=>{if(t)setHtml(t);}).catch(()=>{});
     }
   },[job]);
+  if(linkOf(job)) return <ShortLinkPage job={job} onBack={onBack}/>;
   if(job?.partial&&!job.articleUrl){
     if(!full) return <div style={{maxWidth:760,margin:"0 auto",padding:"40px 16px",textAlign:"center",color:C.muted}}>{LOADING.en}</div>;
     return full.articleHtml?<ArticleView job={full} onBack={onBack} onOpen={onOpen}/>:<OldJobDetailPage job={full} onBack={onBack}/>;

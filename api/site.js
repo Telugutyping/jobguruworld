@@ -112,6 +112,20 @@ ${CLARITY}</head>`;
     + (r.category === 'guide' && r.details_json?.last_updated ? `<p class="jgupd">${l === 'te' ? 'చివరిసారి నవీకరించబడింది' : l === 'hi' ? 'अंतिम अपडेट' : 'Last updated'}: ${esc(r.details_json.last_updated)}</p>` : '')
     + (closed && r.category !== 'guide' ? `<div class="jgclosed" role="alert"><b class="jgcl">${l === 'te' ? 'ముగిసింది' : l === 'hi' ? 'बंद' : 'CLOSED'}</b> ${esc(CLOSED[l] || CLOSED.en).replace('{d}', esc(r.last_date || r.details_json?.exam_date || ''))} <a href="/latest">${esc(LATEST[l] || LATEST.en)}</a></div>` : '');
   let out = html.replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<\/head>/i, () => head).replace(/<body([^>]*)>/i, (m) => m + '\n' + bar);
+  // Results and hall tickets show only the title, the date and the official link (her ask, Dec 23); the stored write-up is kept in the data
+  const link = /^https?:\/\//i.test(r.apply_url || '') && (r.category === 'result' || r.category === 'admit') ? r.apply_url : '';
+  if (link) {
+    const res = r.category === 'result', dt = res ? d.result_date : d.exam_date;
+    const T = { en: r.title_en, hi: d.title_hi || r.title_en, te: r.title_te || r.title_en };
+    const B = res ? { en: 'Check Result', hi: 'रिजल्ट देखें', te: 'ఫలితం చూడండి' } : { en: 'Download Admit Card', hi: 'एडमिट कार्ड डाउनलोड करें', te: 'హాల్ టికెట్ డౌన్‌లోడ్' };
+    const DL = res ? { en: 'Released', hi: 'जारी', te: 'విడుదల' } : { en: 'Date', hi: 'तारीख', te: 'తేదీ' };
+    const PDF = { en: 'Official notice (PDF)', hi: 'आधिकारिक सूचना (PDF)', te: 'అధికారిక నోటీసు (PDF)' };
+    const pdf = /^https?:\/\//i.test(d.notification_pdf || '') ? d.notification_pdf : '';
+    const short = x => `<article class="jgshort" id="${x}" style="max-width:720px;margin:16px auto;padding:0 16px;font-family:system-ui,sans-serif"><h1 style="font-size:26px;line-height:1.3;color:#0b1f3a;margin:8px 0 6px">${esc(T[x] || T.en)}</h1>${dt ? `<p style="font-size:14px;font-weight:700;color:#475569;margin:0">${DL[x]}: ${esc(dt)}</p>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener nofollow" style="display:block;text-align:center;background:#15803d;color:#fff;font-weight:900;font-size:20px;padding:16px 12px;border-radius:10px;margin:20px 0 12px;text-decoration:none">${B[x]} →</a>${pdf ? `<a href="${esc(pdf)}" target="_blank" rel="noopener nofollow" style="display:block;text-align:center;border:2px solid #0b1f3a;color:#0b1f3a;font-weight:800;font-size:16px;padding:12px;border-radius:10px;text-decoration:none">${PDF[x]}</a>` : ''}</article>`;
+    let seen = false;
+    out = out.replace(/<article[^>]*id="(en|hi|te)"[\s\S]*?<\/article>/g, (m, x) => { seen = true; return short(x); });
+    if (!seen) out = out.replace(/<body([^>]*)>([\s\S]*?)<\/body>/i, (m, a) => `<body${a}>\n${bar}${short(LANGS.includes(l) ? l : 'en')}</body>`);
+  }
   // show the language of this address from the start, without waiting for any script
   if (langs.length > 1) {
     // Each address carries only its own language, so Google sees three different pages, not one page three times.
