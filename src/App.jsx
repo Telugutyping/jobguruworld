@@ -358,6 +358,10 @@ const lastDateLine=(job,lang)=>isWalkin(job)?walkinLine(job,lang):job.lastDate?`
 const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get("newrows");
   if(q==="0")sessionStorage.setItem("jg_oldrows","1");if(q==="1")sessionStorage.removeItem("jg_oldrows");
   return sessionStorage.getItem("jg_oldrows")!=="1";}catch(e){return true;}})();
+// Preview only: ?badge=0 hides the round badge in this tab, ?badge=1 brings it back (her ask, Dec 23)
+const NOBADGE=(()=>{try{const q=new URLSearchParams(window.location.search).get("badge");
+  if(q==="0")sessionStorage.setItem("jg_nobadge","1");if(q==="1")sessionStorage.removeItem("jg_nobadge");
+  return sessionStorage.getItem("jg_nobadge")==="1";}catch(e){return false;}})();
 // A round badge with the recruiter's short name in its own colour: our own drawing, never a copied logo.
 const badgeText=x=>{const code=String(x.orgCode||"").trim();
   if(code&&code.length<=8&&/^[A-Za-z0-9]+$/.test(code))return code.toUpperCase();
@@ -394,7 +398,7 @@ function JobRowNew({job,open,lang,t}){
   const posts=job.posts?`${job.posts.toLocaleString("en-IN")} ${job.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}`:null;
   return(
     <li className="jgrow jgrow2" onClick={rowTap(()=>open(job))} style={{listStyle:"none",background:C.card,borderBottom:"1px solid #dde3ec",padding:"0 0 0 12px",display:"flex",gap:11,alignItems:"stretch",cursor:"pointer"}}>
-      <div style={{padding:"14px 0"}}><OrgBadge item={job}/></div>
+      {!NOBADGE&&<div style={{padding:"14px 0"}}><OrgBadge item={job}/></div>}
       <div style={{flex:1,minWidth:0,padding:"13px 0"}}>
         <a href={jobPath(job,lang==="en"||!(lang==="te"?job.teluguTitle:job.hindiTitle)?"en":lang)} onClick={inApp(()=>open(job))} style={{fontSize:15.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>
           {job.hot&&<span style={{background:"#c2410c",color:"#fff",fontSize:10,fontWeight:800,padding:"1px 6px",borderRadius:4,marginRight:6,verticalAlign:"2px"}}>HOT</span>}{titleIn(job,lang)}
@@ -412,7 +416,7 @@ function JobRowNew({job,open,lang,t}){
 function NewsRowNew({item,open,note,lang}){
   return(
     <li onClick={rowTap(()=>open(item))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"13px 12px",display:"flex",gap:11,alignItems:"flex-start",cursor:"pointer"}}>
-      <OrgBadge item={item}/>
+      {!NOBADGE&&<OrgBadge item={item}/>}
       <div style={{flex:1,minWidth:0}}>
         <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:15.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>{titleIn(item,lang)}</a>
         {note&&<div style={{marginTop:6}}><Chip>{note}</Chip></div>}
