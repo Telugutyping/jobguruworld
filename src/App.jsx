@@ -201,6 +201,12 @@ const setGt=code=>{
   put(code?`/en/${code}`:"");
 };
 const GT_SCRIPT=`<div id="google_translate_element" style="display:none"></div><script>function jgwGt(){new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'google_translate_element');}</script><script src="https://translate.google.com/translate_a/element.js?cb=jgwGt"></script><style>.goog-te-banner-frame,.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}body{top:0!important}.goog-text-highlight{background:none!important;box-shadow:none!important}</style>`;
+// Her ask (Dec 23): when the site is in Telugu or Hindi and an article has no own section in that language
+// (for example the IAS guide has English and Hindi only), Google's free translator turns the English into it,
+// inside the article only. Its cookie is cleared again so the rest of the site stays in our own Telugu/Hindi.
+const needsMt=(job,lang)=>{const h=job&&job.articleHtml;return !!h&&(lang==="te"||lang==="hi")&&/id=["']en["']/.test(h)&&!new RegExp(`id=["']${lang}["']`).test(h);};
+const gtScriptFor=code=>`<div id="google_translate_element" style="display:none"></div><script>(function(){function clr(){var h="";try{h=parent.location.hostname;}catch(e){}h=h.replace(/^www\\./,"");document.cookie="googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";document.cookie="googtrans=;path=/;domain=."+h+";expires=Thu, 01 Jan 1970 00:00:00 GMT";}
+window.jgwGt=function(){try{new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'google_translate_element');}catch(e){}var n=0,iv=setInterval(function(){n++;var s=document.querySelector('select.goog-te-combo');if(s&&s.options.length>1){if(s.value!=='${code}'){s.value='${code}';s.dispatchEvent(new Event('change'));}clearInterval(iv);setTimeout(clr,1500);setTimeout(clr,5000);}else if(n>80)clearInterval(iv);},250);};})();</script><script src="https://translate.google.com/translate_a/element.js?cb=jgwGt"></script><style>.goog-te-banner-frame,.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}body{top:0!important}.goog-text-highlight{background:none!important;box-shadow:none!important}</style>`;
 // loads Google's translator once, only when a language other than English, Hindi or Telugu was chosen
 function useGoogleTranslate(){
   useEffect(()=>{
@@ -866,7 +872,8 @@ function ArticleView({job,onBack,onOpen}){
         ))}
       </div>
       {job.category!=="guide"&&isExpired(job.lastDate)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
-      <iframe ref={ref} title={job.title} srcDoc={gtLang()&&job.articleHtml?job.articleHtml.replace(/<\/body>/i,GT_SCRIPT+"</body>"):job.articleHtml} onLoad={loaded} style={{width:"100%",height:h,border:"none",display:"block"}}/>
+      {!gtLang()&&needsMt(job,lang)&&<div className="notranslate" style={{margin:"12px 16px 0",background:"#fff8e1",border:"1px solid #f0c36d",borderRadius:8,padding:"8px 12px",fontSize:13,color:"#6b4e00",lineHeight:1.5}}>{lang==="te"?"ఈ గైడ్‌ను Google ఉచిత అనువాదంతో తెలుగులో చూపిస్తున్నాం. కొన్ని పదాలు తప్పుగా ఉండవచ్చు.":"यह गाइड Google के मुफ़्त अनुवाद से हिंदी में दिखाई जा रही है। कुछ शब्द गलत हो सकते हैं।"}</div>}
+      <iframe ref={ref} title={job.title} srcDoc={gtLang()&&job.articleHtml?job.articleHtml.replace(/<\/body>/i,GT_SCRIPT+"</body>"):needsMt(job,lang)?job.articleHtml.replace(/<\/body>/i,gtScriptFor(lang)+"</body>"):job.articleHtml} onLoad={loaded} style={{width:"100%",height:h,border:"none",display:"block"}}/>
       {job.category!=="guide"&&<div style={{padding:"16px 16px 0"}}><ToolPromo lang={lang}/></div>}
       {job.category!=="guide"&&<RelatedJobs job={job} onOpen={onOpen}/>}
     </div>
