@@ -111,7 +111,7 @@ ${CLARITY}</head>`;
       .replace(/(data-l="(\w+)" aria-pressed=")(true|false)"/g, (m, a, x) => `${a}${x === l}"`)
       .replace(/show\(saved===[^;]*;/, `show("${l}");`);
   }
-  return out.replace(/<\/body>/i, () => `<div class="jgend" style="font-weight:400">${BROWSE}</div>\n<p class="jgend"><a href="/latest">More open jobs, hall tickets and admissions / మరిన్ని తాజా ప్రకటనలు</a></p>\n<p class="jgend" style="font-weight:400;font-size:14px"><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a> · <a href="/terms">Terms</a></p>\n</body>`);
+  return out.replace(/<\/body>/i, () => `<p class="jgend"><a href="/latest">More open jobs, hall tickets and admissions / మరిన్ని తాజా ప్రకటనలు</a></p>\n<div class="jgend" style="font-weight:400">${BROWSE}</div>\n<p class="jgend" style="font-weight:400;font-size:14px"><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a> · <a href="/terms">Terms</a></p>\n</body>`);
 }
 
 // Google's job format. Added only when the facts are complete and confirmed (details_json.job_schema),
@@ -185,7 +185,7 @@ export function latestPage(list) {
   const open = list.filter(r => shown(r) && !isClosed(r));
   const groups = Object.keys(KIND).map(k => [k, open.filter(r => r.category === k)]).filter(([, a]) => a.length);
   return shell('Latest Government Jobs, Hall Tickets and Admissions | JobGuruWorld', 'Government jobs, hall tickets, admissions and preparation guides open now, in English, Telugu and Hindi, with last dates and official links.', SITE + '/latest',
-    `<h1>Latest government jobs, hall tickets and admissions</h1>${groups.map(([k, a]) => `<h2 id="${k}">${KIND[k].name} / ${KIND[k].te}</h2><ul>${a.map(li).join('')}</ul>`).join('')}${BROWSE}`);
+    `<h1>Latest government jobs, hall tickets and admissions</h1>${groups.map(([k, a]) => `<h2 id="${k}">${KIND[k].name} / ${KIND[k].te}</h2><ul>${a.map(li).join('')}</ul>`).join('')}${BROWSE}`, '<meta name="robots" content="noindex,follow">');
 }
 
 // Topic pages: each one lists the open posts on one topic, with its own address, so Google can show it
@@ -379,7 +379,7 @@ export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
   const open = list.filter(r => KIND[r.category] && shown(r) && !isClosed(r)); // drafts (category "preview") are never listed
   const topics = Object.keys(LANDING).filter(k => list.some(r => shown(r) && LANDING[k].kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && LANDING[k].test(r)));
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms', 'photo-resizer', 'age-calculator'].map(n => u(SITE + '/' + n)).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS.filter(l => l !== 'te' || r.title_te)).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms', 'photo-resizer', 'age-calculator'].map(n => u(SITE + '/' + n)).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS.filter(l => l !== 'te' || r.title_te)).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
 }
 
 export default async function handler(req, res) {
