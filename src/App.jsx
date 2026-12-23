@@ -1628,12 +1628,12 @@ const BIG_INDIA=/\b(UPSC|SSC|RRB|RRC|Railway|IBPS|SBI|State Bank|LIC|RBI|NABARD|
 function GuideSlide({g,lang,active}){
   return(<a href={g.href[lang]||g.href.en} aria-hidden={!active} tabIndex={active?0:-1}
     style={{flex:"0 0 100%",height:"100%",position:"relative",color:"#fff",textDecoration:"none",overflow:"hidden"}}>
-    <img src={g.img||photoSrc(g.photo)} onError={g.photo?photoFallback(g.photo):undefined} alt="" width="900" height="378" decoding="async" loading="lazy" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:g.pos||"center"}}/>
+    <img src={g.img||photoSrc(g.photo,1200,0.5)} onError={g.photo?photoFallback(g.photo):undefined} alt="" width="1200" height="600" decoding="async" loading="lazy" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:g.pos||"center"}}/>
     <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.85) 0%,rgba(2,6,23,.6) 50%,rgba(2,6,23,.15) 100%)"}}/>
     {g.credit&&<span style={{position:"absolute",top:6,right:8,fontSize:9,color:"rgba(255,255,255,.85)",textShadow:"0 1px 3px rgba(0,0,0,.9)"}}>{g.credit}</span>}
     <div style={{position:"relative",height:"100%",boxSizing:"border-box",padding:"16px 18px 18px",width:"82%",display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
       <span style={{alignSelf:"flex-start",background:"#facc15",color:"#1e1b4b",fontSize:11.5,fontWeight:900,padding:"3px 9px",borderRadius:20,letterSpacing:.3,textTransform:"uppercase"}}>{L3(g.badge,lang)}</span>
-      <div style={{fontSize:21,fontWeight:900,lineHeight:1.25,textShadow:"0 2px 8px rgba(0,0,0,.8)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{g.title[lang]||g.title.en}</div>
+      <div style={{fontSize:24,fontWeight:900,lineHeight:1.25,textShadow:"0 2px 8px rgba(0,0,0,.8)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{g.title[lang]||g.title.en}</div>
       <div style={{fontSize:13,fontWeight:800,lineHeight:1.3,textShadow:"0 1px 4px rgba(0,0,0,.8)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{L3(g.sub,lang)}</div>
       <span style={{alignSelf:"flex-start",background:"#16a34a",color:"#fff",fontSize:13,fontWeight:900,padding:"6px 14px",borderRadius:6,boxShadow:"0 2px 8px rgba(0,0,0,.4)"}}>{L3({en:"Read guide",hi:"गाइड पढ़ें",te:"గైడ్ చదవండి"},lang)} →</span>
     </div>
@@ -1653,20 +1653,20 @@ function JobSlider({jobs,open}){
   const n=slides.length, at=n?i%n:0;
   return(
     <div className="jgslider" onTouchStart={()=>setHold(true)} onTouchEnd={()=>setTimeout(()=>setHold(false),3000)} onMouseEnter={()=>setHold(true)} onMouseLeave={()=>setHold(false)}
-      style={{position:"relative",height:200,borderRadius:12,overflow:"hidden",marginBottom:12,background:"#1e293b",contain:"layout paint"}} aria-roledescription="carousel" aria-label={L3({en:"Big job notifications",hi:"बड़ी भर्तियाँ",te:"పెద్ద ఉద్యోగ ప్రకటనలు"},lang)}>
+      style={{position:"relative",height:"clamp(270px, 42vw, 340px)",borderRadius:12,overflow:"hidden",marginBottom:12,background:"#1e293b",contain:"layout paint"}} aria-roledescription="carousel" aria-label={L3({en:"Big job notifications",hi:"बड़ी भर्तियाँ",te:"పెద్ద ఉద్యోగ ప్రకటనలు"},lang)}>
       <div style={{display:"flex",height:"100%",transform:`translateX(-${at*100}%)`,transition:"transform .5s ease"}}>
         {slides.map((j,k)=>{if(j.guide)return <GuideSlide key={j.guide.key} g={j.guide} lang={lang} active={k===at}/>;const L=slideLook(j);return(
           <a key={j.id} href={jobPath(j,lang==="en"||!(lang==="te"?j.teluguTitle:j.hindiTitle)?"en":lang)} onClick={inApp(()=>open(j))} aria-hidden={k!==at} tabIndex={k===at?0:-1}
             style={{flex:"0 0 100%",height:"100%",position:"relative",color:"#fff",textDecoration:"none",overflow:"hidden"}}>
-            <img src={photoSrc(L.img)} onError={photoFallback(L.img)} alt="" width="900" height="378" decoding="async" loading={k===0?"eager":"lazy"} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
+            <img src={photoSrc(L.img,1200,0.5)} onError={photoFallback(L.img)} alt="" width="1200" height="600" decoding="async" loading={k===0?"eager":"lazy"} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
             <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.82) 0%,rgba(2,6,23,.55) 50%,rgba(2,6,23,.12) 100%)"}}/>
             <div style={{position:"relative",height:"100%",boxSizing:"border-box",padding:"16px 18px 18px",width:"78%",display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
               <div style={{display:"flex",alignItems:"baseline",gap:8,flexWrap:"wrap"}}>
                 <span style={{background:"#facc15",color:"#1e1b4b",fontSize:11.5,fontWeight:900,padding:"3px 9px",borderRadius:20,letterSpacing:.3,textTransform:"uppercase"}}>{L3(L,lang)}</span>
-                <span style={{fontSize:34,fontWeight:900,lineHeight:1,color:"#fde047",textShadow:"0 2px 6px rgba(0,0,0,.6)"}}>{j.posts.toLocaleString("en-IN")}</span>
+                <span style={{fontSize:40,fontWeight:900,lineHeight:1,color:"#fde047",textShadow:"0 2px 6px rgba(0,0,0,.6)"}}>{j.posts.toLocaleString("en-IN")}</span>
                 <span style={{fontSize:14,fontWeight:900,color:"#fde047"}}>{j.posts===1?L3({en:"post",hi:"पद",te:"పోస్టు"},lang):L3(POSTS,lang)}</span>
               </div>
-              <div style={{fontSize:18,fontWeight:900,lineHeight:1.28,textShadow:"0 2px 8px rgba(0,0,0,.75)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{titleIn(j,lang)}</div>
+              <div style={{fontSize:21,fontWeight:900,lineHeight:1.28,textShadow:"0 2px 8px rgba(0,0,0,.75)",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{titleIn(j,lang)}</div>
               <div style={{fontSize:13,fontWeight:800,textShadow:"0 1px 4px rgba(0,0,0,.8)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:""}{j.lastDate&&j.place?" · ":""}{j.place||""}</div>
               <span style={{alignSelf:"flex-start",background:"#dc2626",color:"#fff",fontSize:13,fontWeight:900,padding:"6px 14px",borderRadius:6,boxShadow:"0 2px 8px rgba(0,0,0,.4)"}}>{L3({en:"Read more",hi:"पूरी जानकारी",te:"పూర్తి వివరాలు"},lang)} →</span>
             </div>
@@ -1689,7 +1689,7 @@ const PHOTO={
   psc:["photo-1583608563020-9772ff491a8c","center"],
   job:["photo-1621857768404-fc6a3babee48","right"],
 };
-const photoSrc=(k,w=900)=>{const x=PHOTO[k];return x?`https://images.unsplash.com/${x[0]}?${x[2]?`rect=${x[2]}&`:""}w=${w}&h=${Math.round(w*0.42)}&fit=crop&crop=${x[1]}&q=70&auto=format`:`/slides/${k}.svg`;};
+const photoSrc=(k,w=900,r=0.42)=>{const x=PHOTO[k];return x?`https://images.unsplash.com/${x[0]}?${x[2]?`rect=${x[2]}&`:""}w=${w}&h=${Math.round(w*r)}&fit=crop&crop=${x[1]}&q=70&auto=format`:`/slides/${k}.svg`;};
 const photoFallback=k=>e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb="1";im.src=`/slides/${k}.svg`;}};
 
 // Big header for a topic page (a tab such as Central Govt, 10th, Railway, or a state), so readers see a new page.
