@@ -41,6 +41,11 @@ export function langsFor(it: any) {
   return te ? ["en", "te", "hi"] : ["en", "hi"];
 }
 export const langsOf = (art: any) => ["en", "te", "hi"].filter((l) => art?.[l]);
+// owner, 23 Dec 2026: a walk-in interview less than 3 days away (India time) is not posted: too late for most readers to travel
+export const walkinTooSoon = (it: any, f: any) => {
+  const day = isoOk(f?.last_date) || isoOk(f?.exam_date) || isoOk(it.last_date);
+  return !!day && (String(f?.apply_mode || "").toLowerCase() === "walk-in" || WALKIN.test(`${it.title_en || ""} ${it.title || ""} ${(f?.posts || []).join(" ")}`)) && daysFrom(day) < 3;
+};
 const MAX_TRIES_PER_DAY = 120; // room for the day's ceiling
 
 const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
@@ -348,6 +353,7 @@ async function facts(it: any) {
   const bad = SCAM.test(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice"
     : f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
+    : it.kind === "job" && walkinTooSoon(it, f) ? "walk-in interview is less than 3 days away"
     : ["job", "admission", "scholarship"].includes(it.kind) && it.region !== "private" && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
     : it.kind === "admit" && isoOk(f.exam_date) && daysFrom(f.exam_date) < 0 ? "exam is over"
     : it.kind === "admit" && !isoOk(f.exam_date) ? "no exam date"
@@ -763,6 +769,7 @@ const niceDate = (d: string) => d ? `${Number(d.slice(8))} ${["Jan", "Feb", "Mar
 async function post(it: any, live: boolean) {
   for (const l of ["te", "hi"]) if (it.detail?.art?.[l]) it.detail.art[l] = JSON.parse(cleanWords(JSON.stringify(it.detail.art[l])));
   const f = it.detail.facts, a = it.detail.art;
+  if (it.kind === "job" && walkinTooSoon(it, f)) return { status: "skipped", notes: "walk-in interview is less than 3 days away" };
   if (it.official_url) { let q = db.from("updates").select("id").eq("details_json->>notification_pdf", it.official_url); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "already saved as " + data[0].id }; }
   // the same notice can come from two addresses: a post with the same English title in the last 30 days is a repeat too
   { const title = strip(a.en.title).slice(0, 300); let q = db.from("updates").select("id").ilike("title_en", title.replace(/[%_\\]/g, (c) => "\\" + c)).gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (title && data?.length) return { status: "skipped", notes: "same title already saved as " + data[0].id }; }
