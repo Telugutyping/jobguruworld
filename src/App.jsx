@@ -374,8 +374,8 @@ function InstallApp({lang}){
     if(ev){try{ev.prompt();await ev.userChoice;}catch(e){}window.__jgInstall=null;setEv(null);}
     else setTip(x=>!x);
   };
-  return(<span style={{position:"relative",flexShrink:0,marginLeft:4}}>
-    <button onClick={click} style={{background:"#16a34a",border:"1px solid #22c55e",padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fff",fontWeight:800,fontSize:13.5,cursor:"pointer"}}>⤓ {L3(INSTALL_L,lang)}</button>
+  return(<span style={{position:"relative",flexShrink:0,marginRight:4}}>
+    <button onClick={click} style={{background:"#16a34a",border:"1px solid #22c55e",padding:"4px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fff",fontWeight:800,fontSize:12.5,cursor:"pointer"}}>⤓ {L3(INSTALL_L,lang)}</button>
     {tip&&<span role="status" onClick={()=>setTip(false)} style={{position:"fixed",left:12,right:12,top:12,zIndex:1000,background:"#fff",color:"#0f172a",border:"2px solid #16a34a",borderRadius:10,padding:"12px 14px",fontSize:14.5,fontWeight:700,lineHeight:1.45,boxShadow:"0 10px 30px rgba(0,0,0,.35)",display:"block"}}>📲 {L3(ios?IOS_TIP:ANDROID_TIP,lang)} <span style={{color:"#16a34a",fontWeight:900,marginLeft:6}}>OK</span></span>}
   </span>);
 }
@@ -2420,7 +2420,6 @@ function Site(){
             ))}
             {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
               <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
-            <InstallApp lang={lang}/>
           </div>
 
           <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4,flexShrink:0}}>
@@ -2444,7 +2443,8 @@ function Site(){
           <span style={{marginLeft:"auto"}}><TelegramLink small/></span>
         </div>
         {/* THIRD MENU ROW: only the four new lists (her ask, Dec 23); everything else is already in rows 1 and 2 */}
-        <div style={{background:"rgba(0,0,0,0.32)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto"}}>
+        <div style={{background:"rgba(0,0,0,0.32)",padding:"3px 12px",display:"flex",gap:4,overflowX:"auto",alignItems:"center"}}>
+          <InstallApp lang={lang}/>
           {["intern","apprentice","fresher","scholar"].map(k=>(
             <button key={k} onClick={()=>chooseState(k)} aria-pressed={page==="home"&&curTopic===k} style={page==="home"&&curTopic===k?{background:C.gold,color:"#1e1b4b",border:"none",fontWeight:900,fontSize:12.5,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}:{background:"none",color:"#e2e8f0",border:"none",fontWeight:700,fontSize:12.5,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3(SPECIAL[k].name,lang)}</button>
           ))}
