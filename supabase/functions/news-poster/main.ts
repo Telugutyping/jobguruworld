@@ -41,6 +41,15 @@ export function langsFor(it: any) {
   return te ? ["en", "te", "hi"] : ["en", "hi"];
 }
 export const langsOf = (art: any) => ["en", "te", "hi"].filter((l) => art?.[l]);
+// owner, 23 Dec 2026: every job shows where the selected person works (details_json.place, shown by the site's placeOf):
+// the town from the notice with its state, "Anywhere in India" for postings anywhere, nothing when the notice does not say
+export function placeFrom(f: any) {
+  const clean = (x: any) => String(x || "").replace(/\s+/g, " ").trim().slice(0, 80), town = clean(f?.town), st = clean(f?.state);
+  const anywhere = /^(all india|anywhere in india|pan[- ]india|across india|india|all over india)$/i;
+  if (anywhere.test(town) || (!town && anywhere.test(st))) return "Anywhere in India";
+  if (!town || /^(n\/?a|not (given|mentioned|specified)|various|-)$/i.test(town)) return "";
+  return st && !anywhere.test(st) && !town.toLowerCase().includes(st.toLowerCase()) ? `${town}, ${st}` : town;
+}
 // owner, 23 Dec 2026: a walk-in interview less than 3 days away (India time) is not posted: too late for most readers to travel
 export const walkinTooSoon = (it: any, f: any) => {
   const day = isoOk(f?.last_date) || isoOk(f?.exam_date) || isoOk(it.last_date);
@@ -781,6 +790,7 @@ async function post(it: any, live: boolean) {
     vacancies: String(f.vacancies || ""), qualification: f.qualification || "", salary: f.pay || "", last_date: niceDate(isoOk(f.last_date)), apply_url: safe(f.apply_url) || safe(f.download_url) || safe(f.website) || "", is_urgent: false, is_hot: false,
     details_json: { kind: it.kind, age: [f.age, f.age_as_on && "as on " + f.age_as_on].filter(Boolean).join(" "), fee: f.fee || "", title_hi: strip(a.hi.title).slice(0, 300), exam_date: isoOk(f.exam_date) || null, result_date: isoOk(f.result_date) || null, notice_no: f.notice_no || "", notice_date: isoOk(f.notice_date),
       ...(stateName(f.state, it.region) ? { state: stateName(f.state, it.region) } : {}),
+      ...(it.kind === "job" && placeFrom(f) ? { place: placeFrom(f) } : {}),
       article_html: buildArticle(tpl.slice(0, tpl.indexOf("</head>")), it), official_page: safe(f.website), notification_pdf: safe(it.official_url), found_via: it.url, auto_posted: true,
       ...(single ? { job_schema: { title: f.posts[0], locality: f.town, region: f.state, last_time: f.last_time || "", ...(Number(f.monthly_pay) > 0 ? { monthly_pay: Number(f.monthly_pay) } : {}) } } : {}) } };
   if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
