@@ -129,6 +129,47 @@ export function jobTitle(t, org) {
   for (const c of [b.join(':'), a].filter(c => !/(rs\.?|₹|per month|salary|pay)/i.test(c))) { const x = clean(c).replace(/\s+(and|&)\s*$/i, '').trim(); if ((x.match(/[A-Za-z]/g) || []).length >= 3) return x; }
   return String(t || '');
 }
+// Place, job type and pay for Google's job format, read only from what the post already says (nothing is guessed)
+const STATE_NAMES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Andaman and Nicobar','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
+const ABBR = { TG: 'Telangana', AP: 'Andhra Pradesh', UP: 'Uttar Pradesh', MP: 'Madhya Pradesh', TN: 'Tamil Nadu', WB: 'West Bengal' };
+const stateName = t => { const x = String(t || '').trim(); return STATE_NAMES.find(n => n.toLowerCase() === x.toLowerCase()) || ABBR[x] || ''; };
+export function jobPlaces(r) {
+  const d = r.details_json || {}, s = d.job_schema || {}, place = String(d.place || '').trim();
+  const fallbackRegion = stateName(d.state) || stateName(s.region) || stateName(regionOf(r));
+  const loc = (city, region) => ({ '@type': 'Place', address: { '@type': 'PostalAddress', ...(city ? { addressLocality: city } : {}), ...(region ? { addressRegion: region } : {}), ...(s.postal_code ? { postalCode: s.postal_code } : {}), ...(s.street ? { streetAddress: s.street } : {}), addressCountry: 'IN' } });
+  if (/\b(anywhere in india|all india|across india|all over india)\b/i.test(place) || (!place && /^all india$/i.test(s.region || ''))) return { allIndia: true, places: [loc(s.locality && !/all india/i.test(s.locality) ? s.locality : '', '')] };
+  const across = place.match(/^across\s+(.+)$/i);
+  if (across) return { places: [loc('', stateName(across[1]) || fallbackRegion)] };
+  if (!place) return { places: [loc(s.locality || '', fallbackRegion)] };
+  // "Gopanpally, Hyderabad (TG)", "Sambalpur, Odisha", "Delhi, Mumbai, Kolkata, Lucknow", "Krishna district, Andhra Pradesh"
+  const parts = place.replace(/\(([A-Z]{2})\)/g, ', $1').replace(/\([^)]*\)/g, '').split(',').map(x => x.trim()).filter(Boolean);
+  if (parts.length > 1 && parts.every(stateName)) return { places: parts.slice(0, 6).map(x => loc('', stateName(x))) }; // several states or union territories
+  const last = stateName(parts[parts.length - 1]), region = last || fallbackRegion;
+  const cities = (last ? parts.slice(0, -1) : parts).filter(x => !/\b(units?|headquarters|sites?|across|railway|district|islands?)\b/i.test(x)).filter(x => /^[A-Za-z .'-]{3,40}$/.test(x));
+  if (!last && cities.length > 1) return { places: cities.slice(0, 6).map(c => loc(c, /^(new )?delhi$/i.test(c) ? 'Delhi' : '')) }; // several cities in one notice
+  // "Town, City, State": the city (the last name before the state) is what Google knows best
+  return { places: [loc(cities[cities.length - 1] || s.locality || '', region)] };
+}
+export function jobType(r) {
+  const s = r.details_json?.job_schema || {}; if (s.employment_type) return s.employment_type;
+  const t = `${r.title_en || ''} ${r.salary || ''}`;
+  if (/\b(apprentice|apprentices|apprenticeship|trainee stipend)\b/i.test(t)) return 'INTERN';
+  if (/\b(guest faculty|per lecture|part[- ]time)\b/i.test(t)) return 'PART_TIME';
+  const sal = String(r.salary || '');
+  if (/\b(contract|contractual|project (staff|associate|assistant|scientist|engineer|technical)|young professional|research associate|junior research fellow|jrf|post-doctoral|fellow|deputation|walk-in|outsourc)/i.test(r.title_en || '') || (/\b(consolidated|contract)\b/i.test(sal) && !/\blevel\b|scale/i.test(sal))) return 'TEMPORARY';
+  return 'FULL_TIME';
+}
+export function jobPay(r) {
+  const s = r.details_json?.job_schema || {};
+  if (+s.monthly_pay > 0) return { '@type': 'MonetaryAmount', currency: 'INR', value: { '@type': 'QuantitativeValue', value: +s.monthly_pay, unitText: 'MONTH' } };
+  let t = String(r.salary || '');
+  if (!t || /lakh|lpa|per lecture|pay band|grade pay|pre-revised|not specified|decided by|as per|honorarium/i.test(t)) return null;
+  t = t.split(/\+|\bplus\b/i)[0];
+  const n = (t.match(/\d[\d,]*\d|\d/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x >= 5000 && x <= 1000000);
+  if (!n.length) return null;
+  const lo = Math.min(...n), hi = Math.max(...n), unit = /per annum|per year|annual|yearly|\bctc\b/i.test(t) ? 'YEAR' : 'MONTH';
+  return { '@type': 'MonetaryAmount', currency: 'INR', value: { '@type': 'QuantitativeValue', ...(lo === hi ? { value: lo } : { minValue: lo, maxValue: hi }), unitText: unit } };
+}
 export function jobPosting(r, part, closed) {
   const d = r.details_json || {}, end = iso(r.last_date);
   const s = (d.job_schema && d.job_schema.title && d.job_schema.locality && d.job_schema.region) ? d.job_schema
@@ -140,12 +181,14 @@ export function jobPosting(r, part, closed) {
     description: part.replace(/<header[\s\S]*?<\/header>/, '').replace(/<(?!\/?(p|ul|ol|li|br|h2)\b)[^>]+>/gi, ' ').replace(/<(\w+)[^>]*>/g, '<$1>').replace(/\s+/g, ' ').trim(),
     datePosted: posted, validThrough: `${end}T${/^\d\d:\d\d$/.test(s.last_time || '') ? s.last_time : '23:59'}:00+05:30`,
     hiringOrganization: { '@type': 'Organization', name: (part.match(/class="org[^"]*"[^>]*>[\s\S]*?<strong>([^<]{3,150})<\/strong>/) || [])[1]?.trim() || s.organization || r.organization, ...((s.website || /^https:\/\//.test(d.official_page || '')) ? { sameAs: s.website || d.official_page } : {}) },
-    jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', ...(s.locality ? { addressLocality: s.locality } : {}), ...(s.region ? { addressRegion: s.region } : {}), ...(s.postal_code ? { postalCode: s.postal_code } : {}), addressCountry: 'IN' } },
     directApply: false,
   };
+  const where = jobPlaces(r);
+  o.jobLocation = where.places.length === 1 ? where.places[0] : where.places;
+  if (where.allIndia) o.applicantLocationRequirements = { '@type': 'Country', name: 'India' };
   if (d.notice_no) o.identifier = { '@type': 'PropertyValue', name: r.organization, value: d.notice_no };
-  if (s.employment_type) o.employmentType = s.employment_type;
-  if (s.monthly_pay) o.baseSalary = { '@type': 'MonetaryAmount', currency: 'INR', value: { '@type': 'QuantitativeValue', value: s.monthly_pay, unitText: 'MONTH' } };
+  o.employmentType = jobType(r);
+  const pay = jobPay(r); if (pay) o.baseSalary = pay;
   return o;
 }
 
