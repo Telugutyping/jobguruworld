@@ -118,7 +118,7 @@ const T = {
   en:{
     home:"Home", jobs:"Jobs", admissions:"Admissions", admit:"Admit Cards", results:"Results", "answer-keys":"Answer Keys", "photo-resizer":"Photo Resizer", "age-calculator":"Age Calculator",
     "current-affairs":"Current Affairs", editorial:"The Hindu", "mock-tests":"Mock Tests",
-    "exam-calendar":"Exam Calendar", english:"English Practice", scholarships:"Scholarships", prepare:"How to Prepare",
+    "exam-calendar":"Exam Calendar", english:"English Practice", scholarships:"Scholarships", prepare:"How to Become",
     "job-mela":"Job Mela", "ai-chat":"AI Guru", premium:"Premium",
     about:"About Us", contact:"Contact",
     heroSub:"Verified government job notifications, explained in English, Hindi and Telugu",
@@ -137,7 +137,7 @@ const T = {
   hi:{
     home:"होम", jobs:"नौकरियां", admissions:"प्रवेश", admit:"एडमिट कार्ड", results:"परिणाम", "answer-keys":"उत्तर कुंजी", "photo-resizer":"फ़ोटो रीसाइज़र", "age-calculator":"आयु कैलकुलेटर",
     "current-affairs":"करेंट अफेयर्स", editorial:"द हिंदू", "mock-tests":"मॉक टेस्ट",
-    "exam-calendar":"परीक्षा कैलेंडर", english:"अंग्रेज़ी अभ्यास", scholarships:"छात्रवृत्ति", prepare:"कैसे तैयारी करें",
+    "exam-calendar":"परीक्षा कैलेंडर", english:"अंग्रेज़ी अभ्यास", scholarships:"छात्रवृत्ति", prepare:"कैसे बनें",
     "job-mela":"रोज़गार मेला", "ai-chat":"AI गुरु", premium:"प्रीमियम",
     about:"हमारे बारे में", contact:"संपर्क",
     heroSub:"सत्यापित सरकारी नौकरी अधिसूचनाएं, हिंदी, अंग्रेज़ी और तेलुगु में आसान भाषा में",
@@ -159,7 +159,7 @@ const T = {
   te:{
     home:"హోమ్", jobs:"ఉద్యోగాలు", admissions:"ప్రవేశాలు", admit:"హాల్ టికెట్లు", results:"ఫలితాలు", "answer-keys":"ఆన్సర్ కీలు", "photo-resizer":"ఫోటో రీసైజర్", "age-calculator":"వయసు కాలిక్యులేటర్",
     "current-affairs":"కరెంట్ అఫైర్స్", editorial:"ది హిందూ", "mock-tests":"మాక్ టెస్టులు",
-    "exam-calendar":"పరీక్షల క్యాలెండర్", english:"ఇంగ్లిష్ ప్రాక్టీస్", scholarships:"స్కాలర్‌షిప్‌లు", prepare:"ఎలా ప్రిపేర్ అవ్వాలి?",
+    "exam-calendar":"పరీక్షల క్యాలెండర్", english:"ఇంగ్లిష్ ప్రాక్టీస్", scholarships:"స్కాలర్‌షిప్‌లు", prepare:"ఎలా అవ్వాలి?",
     "job-mela":"జాబ్ మేళా", "ai-chat":"AI గురు", premium:"ప్రీమియం",
     about:"మా గురించి", contact:"సంప్రదించండి",
     heroSub:"ధృవీకరించిన ప్రభుత్వ ఉద్యోగ ప్రకటనలు, తెలుగు, ఇంగ్లిష్, హిందీలో సులభంగా",
@@ -248,7 +248,7 @@ const NAV_ITEMS = [
   {id:"admissions",label:"Admissions",icon:"🏫",sub:[]},
   {id:"admit",label:"Admit Cards",icon:"🎫",sub:[]},
   {id:"results",label:"Results",icon:"📊",sub:[]},
-  {id:"prepare",label:"How to Prepare",icon:"📚",sub:[]},
+  {id:"prepare",label:"How to Become",icon:"📚",sub:[]},
   {id:"answer-keys",label:"Answer Keys",icon:"🔑",sub:[]},
   {id:"current-affairs",label:"Current Affairs",icon:"📰",sub:[]},
   {id:"editorial",label:"The Hindu",icon:"📖",sub:[]},
@@ -1401,9 +1401,9 @@ function useLiveJobs(){
 // Front page: news first. A thin search line, today's counts, hot links, then short lists of
 // jobs, results and hall tickets side by side (one under another on a phone), then topic links.
 const H={
-  en:{h1:"Government jobs, results and hall tickets",today:"Today",newJobs:"new jobs",newRes:"results",newAdm:"hall tickets",closing:"jobs close this week",jobs:"Latest Jobs",results:"Results",admit:"Hall Tickets",keys:"Answer Keys",admissions:"Admissions",soon:"Closing Soon",prepare:"How to Prepare",all:"View all",found:"Search results",none:"Nothing found. Try another word.",byState:"Jobs by state",byEdu:"Jobs by education",bySector:"Jobs by sector",released:"Released",examOn:"Date",hot:"Hot",tg:"Join our Telegram channel for every new post"},
-  hi:{h1:"सरकारी नौकरियाँ, रिजल्ट और एडमिट कार्ड",today:"आज",newJobs:"नई नौकरियाँ",newRes:"रिजल्ट",newAdm:"एडमिट कार्ड",closing:"नौकरियाँ इस हफ्ते बंद",jobs:"नई नौकरियाँ",results:"रिजल्ट",admit:"एडमिट कार्ड",keys:"उत्तर कुंजी",admissions:"प्रवेश",soon:"जल्द बंद",prepare:"कैसे तैयारी करें",all:"सभी देखें",found:"खोज परिणाम",none:"कुछ नहीं मिला। दूसरा शब्द आज़माएँ।",byState:"राज्य के अनुसार",byEdu:"शिक्षा के अनुसार",bySector:"क्षेत्र के अनुसार",released:"जारी",examOn:"तारीख",hot:"खास",tg:"हर नई पोस्ट के लिए हमारा Telegram चैनल जॉइन करें"},
-  te:{h1:"ప్రభుత్వ ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్లు",today:"ఈరోజు",newJobs:"కొత్త ఉద్యోగాలు",newRes:"ఫలితాలు",newAdm:"హాల్ టికెట్లు",closing:"ఉద్యోగాలు ఈ వారం ముగుస్తాయి",jobs:"తాజా ఉద్యోగాలు",results:"ఫలితాలు",admit:"హాల్ టికెట్లు",keys:"ఆన్సర్ కీలు",admissions:"ప్రవేశాలు",soon:"త్వరలో ముగిసేవి",prepare:"ఎలా ప్రిపేర్ అవ్వాలి?",all:"అన్నీ చూడండి",found:"వెతికిన ఫలితాలు",none:"ఏమీ దొరకలేదు. మరో పదం ప్రయత్నించండి.",byState:"రాష్ట్రాల వారీగా",byEdu:"విద్యార్హత వారీగా",bySector:"రంగాల వారీగా",released:"విడుదల",examOn:"తేదీ",hot:"ముఖ్యం",tg:"ప్రతి కొత్త పోస్టు కోసం మా Telegram ఛానెల్‌లో చేరండి"},
+  en:{h1:"Government jobs, results and hall tickets",today:"Today",newJobs:"new jobs",newRes:"results",newAdm:"hall tickets",closing:"jobs close this week",jobs:"Latest Jobs",results:"Results",admit:"Hall Tickets",keys:"Answer Keys",admissions:"Admissions",soon:"Closing Soon",prepare:"How to Become",all:"View all",found:"Search results",none:"Nothing found. Try another word.",byState:"Jobs by state",byEdu:"Jobs by education",bySector:"Jobs by sector",released:"Released",examOn:"Date",hot:"Hot",tg:"Join our Telegram channel for every new post"},
+  hi:{h1:"सरकारी नौकरियाँ, रिजल्ट और एडमिट कार्ड",today:"आज",newJobs:"नई नौकरियाँ",newRes:"रिजल्ट",newAdm:"एडमिट कार्ड",closing:"नौकरियाँ इस हफ्ते बंद",jobs:"नई नौकरियाँ",results:"रिजल्ट",admit:"एडमिट कार्ड",keys:"उत्तर कुंजी",admissions:"प्रवेश",soon:"जल्द बंद",prepare:"कैसे बनें",all:"सभी देखें",found:"खोज परिणाम",none:"कुछ नहीं मिला। दूसरा शब्द आज़माएँ।",byState:"राज्य के अनुसार",byEdu:"शिक्षा के अनुसार",bySector:"क्षेत्र के अनुसार",released:"जारी",examOn:"तारीख",hot:"खास",tg:"हर नई पोस्ट के लिए हमारा Telegram चैनल जॉइन करें"},
+  te:{h1:"ప్రభుత్వ ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్లు",today:"ఈరోజు",newJobs:"కొత్త ఉద్యోగాలు",newRes:"ఫలితాలు",newAdm:"హాల్ టికెట్లు",closing:"ఉద్యోగాలు ఈ వారం ముగుస్తాయి",jobs:"తాజా ఉద్యోగాలు",results:"ఫలితాలు",admit:"హాల్ టికెట్లు",keys:"ఆన్సర్ కీలు",admissions:"ప్రవేశాలు",soon:"త్వరలో ముగిసేవి",prepare:"ఎలా అవ్వాలి?",all:"అన్నీ చూడండి",found:"వెతికిన ఫలితాలు",none:"ఏమీ దొరకలేదు. మరో పదం ప్రయత్నించండి.",byState:"రాష్ట్రాల వారీగా",byEdu:"విద్యార్హత వారీగా",bySector:"రంగాల వారీగా",released:"విడుదల",examOn:"తేదీ",hot:"ముఖ్యం",tg:"ప్రతి కొత్త పోస్టు కోసం మా Telegram ఛానెల్‌లో చేరండి"},
 };
 const TOPICS={
   // Central Government first, then every state and union territory in the same order as STATES in api/site.js (keep both alike)
@@ -1805,8 +1805,8 @@ function ResultsPage({setPage,setSelectedJob}){
 
 function PreparePage({setPage,setSelectedJob}){
   return <LiveListPage setPage={setPage} setSelectedJob={setSelectedJob} category="guide" dropExpired={false}
-    heading={{en:"How to Prepare",hi:"कैसे तैयारी करें",te:"ఎలా ప్రిపేర్ అవ్వాలి?"}}
-    intro={{en:"Complete preparation guides: syllabus, exam pattern, study plan and tips to get the job.",hi:"पूरी तैयारी गाइड: सिलेबस, परीक्षा पैटर्न, स्टडी प्लान और नौकरी पाने के टिप्स।",te:"పూర్తి ప్రిపరేషన్ గైడ్‌లు: సిలబస్, పరీక్ష విధానం, స్టడీ ప్లాన్, ఉద్యోగం సాధించే సూచనలు."}}
+    heading={{en:"How to Become",hi:"कैसे बनें",te:"ఎలా అవ్వాలి?"}}
+    intro={{en:"Career guides: how to become an officer, with eligibility, syllabus, exam pattern, study plan and tips to get the job.",hi:"करियर गाइड: अधिकारी कैसे बनें, पात्रता, सिलेबस, परीक्षा पैटर्न, स्टडी प्लान और नौकरी पाने के टिप्स।",te:"కెరీర్ గైడ్‌లు: అధికారి ఎలా అవ్వాలి, అర్హత, సిలబస్, పరీక్ష విధానం, స్టడీ ప్లాన్, ఉద్యోగం సాధించే సూచనలు."}}
     empty={{en:"Preparation guides will appear here.",hi:"तैयारी गाइड यहाँ दिखेंगी।",te:"ప్రిపరేషన్ గైడ్‌లు ఇక్కడ కనిపిస్తాయి."}}/>;
 }
 
@@ -2154,7 +2154,7 @@ const TAB_PATHS_VALUES=Object.values(TAB_PATHS);
 const HOME_TITLE="JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets";
 // same titles as the server's menu pages (api/site.js TABS), keep both alike
 const YR=new Date().getFullYear();
-const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with Last Dates`,results:`Government Exam Results ${YR}: Latest Results and Merit Lists`,admit:`Admit Cards ${YR}: Hall Ticket Download Links and Exam Dates`,admissions:`Admissions ${YR}: Schools, Gurukul and College Admission Notices`,prepare:"How to Prepare: Syllabus, Exam Pattern and Study Plans"};
+const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with Last Dates`,results:`Government Exam Results ${YR}: Latest Results and Merit Lists`,admit:`Admit Cards ${YR}: Hall Ticket Download Links and Exam Dates`,admissions:`Admissions ${YR}: Schools, Gurukul and College Admission Notices`,prepare:"How to Become: Career Guides, Syllabus and Study Plans"};
 // The menu: real links. Answer Keys is a server page (/answer-keys), the rest open inside the app.
 const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["prepare","/how-to-prepare"]];
 const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};

@@ -12,7 +12,7 @@ const KIND = {
   result: { name: 'Results', te: 'ఫలితాలు' },
   admission: { name: 'Admissions', te: 'ప్రవేశాలు' },
   scholarship: { name: 'Scholarships', te: 'స్కాలర్‌షిప్‌లు' },
-  guide: { name: 'How to Prepare', te: 'ఎలా ప్రిపేర్ అవ్వాలి?' },
+  guide: { name: 'How to Become', te: 'ఎలా అవ్వాలి?' },
 };
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -54,7 +54,7 @@ const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').re
 // shorten at the last full sentence that fits; if none fits well, at a word, with …
 const cut = (s, n) => { if (s.length <= n) return s; const h = s.slice(0, n), e = Math.max(h.lastIndexOf('. '), h.lastIndexOf('। '), h.endsWith('.') ? n - 1 : -1); return e >= n * 0.4 ? h.slice(0, e + 1) : h.replace(/\s+\S*$/, '') + '…'; };
 
-const MENU = '<a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Admit Cards</a><a href="/answer-keys">Answer Keys</a><a href="/admissions">Admissions</a><a href="/?states=1">Jobs by State</a><a href="/how-to-prepare">How to Prepare</a><a href="/latest">Latest</a><a href="/photo-resizer">Photo Resizer</a><a href="/age-calculator">Age Calculator</a>';
+const MENU = '<a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Admit Cards</a><a href="/answer-keys">Answer Keys</a><a href="/admissions">Admissions</a><a href="/?states=1">Jobs by State</a><a href="/how-to-prepare">How to Become</a><a href="/latest">Latest</a><a href="/photo-resizer">Photo Resizer</a><a href="/age-calculator">Age Calculator</a>';
 const BAR_CSS = `<style>.jgbar{background:#0f172a;color:#fff;font:600 14px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:6px 2px}.jgbar a.home{font-weight:800;font-size:17px;margin-right:auto}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgclosed{max-width:720px;margin:12px auto 0;background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 14px;color:#8e1c1c;font:700 15px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif}.jgclosed a{color:#0b57d0}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
 // Back button under the top bar: goes to the page before on this site, else to the front page
 const BACKL = { en: '← Back', hi: '← वापस', te: '← వెనక్కి' };
@@ -327,7 +327,7 @@ for (const [key, name, te, hi, extra] of STATES) {
   for (const [k, x] of Object.entries(all)) if (!LANDING[k]) LANDING[k] = x;
 }
 const GROUPS = { State: 'Jobs by state', Education: 'Jobs by education', Sector: 'Jobs by sector', Exams: 'Exams' };
-export const BROWSE = `<h2>Browse</h2><p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Admit Cards</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Prepare</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
+export const BROWSE = `<h2>Browse</h2><p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Admit Cards</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Become</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
 
 export function landingPage(key, list) { const x = landingParts(key, list); return shell(x.title, x.desc, x.url, x.crumbs + x.body, x.robots); }
@@ -407,7 +407,7 @@ export const TABS = {
   results: { kind: 'result', title: Y => `Government Exam Results ${Y}: Latest Results and Merit Lists`, h1: 'Latest government exam results', desc: 'Latest results, merit lists and selection lists of government exams, with the date released and the official link.' },
   'admit-cards': { kind: 'admit', title: Y => `Admit Cards ${Y}: Hall Ticket Download Links and Exam Dates`, h1: 'Admit cards and hall tickets', desc: 'Admit cards (hall tickets) of government exams, with the exam date and the official download link.' },
   admissions: { kind: 'admission', title: Y => `Admissions ${Y}: Schools, Gurukul and College Admission Notices`, h1: 'Admissions open now', desc: 'Open admission notices for government schools, gurukuls and colleges, with eligibility, last date and the official link.' },
-  'how-to-prepare': { kind: 'guide', title: () => 'How to Prepare: Syllabus, Exam Pattern and Study Plans', h1: 'How to prepare for government exams', desc: 'Preparation guides for government exams: syllabus, exam pattern, important topics and study plans.' },
+  'how-to-prepare': { kind: 'guide', title: () => 'How to Become: Career Guides, Syllabus and Study Plans', h1: 'How to become a government officer', desc: 'Career guides for government jobs, such as how to become an IAS officer: eligibility, syllabus, exam pattern and study plans.' },
 };
 let shellHtml = null;
 export function tabPage(name, list, base) {

@@ -7,7 +7,7 @@ export const PAGES = {
     body: `<h1>About JobGuruWorld</h1>
 <p>JobGuruWorld is an independent website that explains government job notifications in simple English, Hindi and Telugu. We cover all of India: central government jobs such as UPSC, SSC, Railways and banks, and government jobs from every state.</p>
 <h2>What you find here</h2>
-<ul class="pl"><li>Job notifications with posts, eligibility, pay, last date and how to apply</li><li>Hall tickets, results and admission notices</li><li>How to Prepare guides with syllabus and exam pattern</li></ul>
+<ul class="pl"><li>Job notifications with posts, eligibility, pay, last date and how to apply</li><li>Hall tickets, results and admission notices</li><li>How to Become career guides with syllabus and exam pattern</li></ul>
 <h2>How we write each post</h2>
 <p>We prepare our posts from official notifications wherever we can open them. When an official notification cannot be opened, we use other published details. We link to the official website, and to the official notification PDF when it is available, so you can check the details yourself. We use AI tools to help write and check posts, and we correct mistakes as soon as we find them.</p>
 <h2>What we are not</h2>
