@@ -2175,7 +2175,9 @@ function Site(){
       u.searchParams.delete("preview");
       const onTopic=page==="home"&&!!topicFromPath();
       const path=TAB_PATHS[page]||(onTopic?u.pathname:"/");
+      const curJob=new URL(window.location.href).searchParams.get("job");
       if(page!=="job-detail"&&u.pathname!==path){u.pathname=path;window.history.pushState(null,"",u.toString());}
+      else if(page==="job-detail"&&selectedJob?.id&&curJob!==String(selectedJob.id)) window.history.pushState(null,"",u.toString()); // opening a job is its own step, so Back returns to the list
       else window.history.replaceState(null,"",u.toString());
       if(onTopic) return; // the front page sets a topic's title and main address itself
       // Tell search engines which address is the main one for this article
