@@ -4,6 +4,7 @@
 //   /sitemap.xml                      address list for search engines
 // The same article is shown to people and to search engines. Nothing is written to the database here.
 import { PAGES, FOOT } from './pages.js';
+import { EXAMS, examPage, examsHub, examUrls, examPath } from './exams.js';
 const SITE = 'https://www.jobguruworld.com';
 const LANGS = ['en', 'te', 'hi'];
 const KIND = {
@@ -258,7 +259,7 @@ for (const [key, name, te, hi, extra] of STATES) {
   for (const [k, x] of Object.entries(all)) if (!LANDING[k]) LANDING[k] = x;
 }
 const GROUPS = { State: 'Jobs by state', Education: 'Jobs by education', Sector: 'Jobs by sector', Exams: 'Exams' };
-export const BROWSE = `<h2>Browse</h2>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
+export const BROWSE = `<h2>Browse</h2>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}<p><strong>Big exams:</strong> ${Object.entries(EXAMS).map(([k, x]) => `<a href="${examPath(k, 'en')}">${esc(x.en.name)}</a>`).join(' · ')} · <a href="/exams">All</a></p>`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
 
 export function landingPage(key, list) {
@@ -334,7 +335,7 @@ export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
   const open = list.filter(r => KIND[r.category] && shown(r) && !isClosed(r)); // drafts (category "preview") are never listed
   const topics = Object.keys(LANDING).filter(k => list.some(r => shown(r) && LANDING[k].kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && LANDING[k].test(r)));
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms'].map(n => u(SITE + '/' + n)).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS.filter(l => l !== 'te' || r.title_te)).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/latest', open[0]?.created_at)}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms'].map(n => u(SITE + '/' + n)).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${examUrls().map(p => u(SITE + p)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS.filter(l => l !== 'te' || r.title_te)).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
 }
 
 export default async function handler(req, res) {
@@ -355,6 +356,9 @@ export default async function handler(req, res) {
       if (!shellHtml) { const g = TABS[req.query.name]; return html(200, shell(`${g.title(new Date().getFullYear())} | JobGuruWorld`, g.desc, SITE + '/' + req.query.name, tabPage(req.query.name, list, '<div id="root"></div></body>').replace(/^<div id="root">|<\/div><\/body>$/g, '')), 60); }
       return html(200, tabPage(req.query.name, list, shellHtml));
     }
+    const helpers = { esc, shell, SITE, pathOf, titleOf, shown };
+    if (p === 'exams') return html(200, examsHub(LANGS.includes(l) ? l : 'en', helpers), 600);
+    if (p === 'exam' && EXAMS[req.query.key]) return html(200, examPage(req.query.key, LANGS.includes(l) ? l : 'en', await rows(LIST), helpers), 600);
     if (p === 'topic' && LANDING[req.query.key]) return html(200, landingPage(req.query.key, await rows(LIST)));
     if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';

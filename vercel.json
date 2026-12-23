@@ -13,6 +13,22 @@
       "destination": "/api/site?p=job&slug=:slug&l=:l"
     },
     {
+      "source": "/exam/:key(rrb-group-d|ssc-gd-constable|ssc-cgl|india-post-gds|upsc-civil-services)",
+      "destination": "/api/site?p=exam&key=:key&l=en"
+    },
+    {
+      "source": "/:l(te|hi)/exam/:key(rrb-group-d|ssc-gd-constable|ssc-cgl|india-post-gds|upsc-civil-services)",
+      "destination": "/api/site?p=exam&key=:key&l=:l"
+    },
+    {
+      "source": "/exams",
+      "destination": "/api/site?p=exams&l=en"
+    },
+    {
+      "source": "/:l(te|hi)/exams",
+      "destination": "/api/site?p=exams&l=:l"
+    },
+    {
       "source": "/latest",
       "destination": "/api/site?p=latest"
     },
