@@ -921,7 +921,8 @@ export async function nextItem(kinds: string[]) {
   if ((count || 0) >= MAX_TRIES_PER_DAY) return null;
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, full = (done || []).length >= pace(h);
   const down = Object.entries(JSON.parse((await setting("np_down")) || "{}")).filter((x: any) => x[1] > Date.now()).map((x) => x[0]);
-  if (!full) { const { data: pr } = await db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority").order("id").limit(1); if (pr?.length) return pr[0]; }
+  // owner, 24 Dec 2026: a site that is not answering is skipped for 30 minutes, priority items too, so one slow site never blocks the rest
+  if (!full) { let pq = db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority"); for (const d of down) pq = pq.neq("site", d); const { data: pr } = await pq.order("id").limit(1); if (pr?.length) return pr[0]; }
   for (const k of kinds) {
     const mine = (done || []).filter((d: any) => d.kind === k), groups = k === "job" ? jobGroups(mine) : [""];
     const urgentOnly = full || (k !== "job" && mine.length >= share(k, h));
