@@ -306,12 +306,12 @@ const fromB64 = (s: string) => { const b = atob(s), u = new Uint8Array(b.length)
 export const GROQ_MODEL = "openai/gpt-oss-120b";
 // only free models: Groq's free plan, OpenRouter models marked ":free" (no billing is set up, so a paid model could not run anyway),
 // and Mistral's free "Experiment" plan
-export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean }[] = [
+export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean; headers?: Record<string, string> }[] = [
   // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too
   { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.3-70b-versatile"], cap: 8192, json: false },
   { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
   // owner, 24 Dec 2026: GitHub Models (free with a GitHub account) and Cloudflare Workers AI (free daily allowance)
-  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true },
+  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true, headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } },
   { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"], cap: 8000, json: false },
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "openrouter/free"], cap: 16000, json: true },
 ];
@@ -319,7 +319,7 @@ async function chat(b: (typeof BACKUPS)[number], model: string, text: string, ma
   const url = b.url.replace(/\{([A-Z_]+)\}/g, (_m, k) => encodeURIComponent(env(k)));
   if (b.name === "OpenRouter" && !/:free$|^openrouter\/free$/.test(model)) throw new Error("not a free model");
   const r = await fetch(url, {
-    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + env(b.key) }, signal: AbortSignal.timeout(80_000),
+    method: "POST", headers: { "Content-Type": "application/json", ...(b.headers || {}), Authorization: "Bearer " + env(b.key) }, signal: AbortSignal.timeout(80_000),
     body: JSON.stringify({ model, temperature: 0.2, max_tokens: Math.min(max, b.cap), ...(b.json ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "system", content: SYSTEM + " Answer with one JSON object only." }, { role: "user", content: text }] }),
   });
   const t = await r.text();
