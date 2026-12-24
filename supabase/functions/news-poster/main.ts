@@ -1044,7 +1044,7 @@ async function queuePriority() {
   return rows?.length ? `priority: ${rows.length} queued` : "";
 }
 export async function nextItem(kinds: string[]) {
-  const { data: busy } = await db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).order("id").limit(1);
+  const { data: busy } = await db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).is("detail->>test", null).order("id").limit(1); // a private test item is left alone
   if (busy?.length) return busy[0];
   const { data: done } = await db.from("news_finder_items").select("kind,status,region,title,title_en").eq("posted_on", today()).in("status", ["posted", "preview"]);
   // state jobs posted this week, so that every state gets its turn
@@ -1097,6 +1097,28 @@ async function rebuild(id: number) {
 }
 async function run(body: any) {
   if (body.audittest) return [await auditOne(body.audittest)];
+  // {"fulltest":"cloudflare"} (then again with "id"): one complete private run through the real steps (pick the biggest notice,
+  // official notice, checks, write, boss check, save) with only that writer, saved as a hidden preview, never live. The item is
+  // marked test so the live robot leaves it alone; once its preview is saved it goes back to "ready" for the live robot.
+  if (body.fulltest) {
+    const writer = String(body.fulltest).toLowerCase(), t0 = Date.now(), log: string[] = [];
+    let it: any = body.id ? (await db.from("news_finder_items").select("*").eq("id", Number(body.id)).single()).data : await nextItem(["result", "admit", "job", "admission", "scholarship"]);
+    if (!it) return ["no notice to test"];
+    if (!body.id) { log.push(`picked ${it.id} (${it.kind}, ${it.region}): ${it.title_en || it.title} - ranks first by aspirants: ${Math.round(demand(it))}`); it.detail = { ...(it.detail || {}), test: true }; await db.from("news_finder_items").update({ detail: it.detail }).eq("id", it.id); }
+    onlyWriter = writer; it.detail = { ...(it.detail || {}), ai: [] };
+    try {
+      while (Date.now() - t0 < 100_000 && ["ready", "sourced", "facts", "written", "checked"].includes(it.status)) {
+        const before = it.status; let up: any;
+        try { up = await step(it, false); } catch (e) { log.push(`${before}: failed: ${errText(e)}`); break; }
+        if (up.detail) up.detail = { ...up.detail, test: true, ai: [...new Set([...(up.detail.ai || []), ...(it.detail.ai || [])])] };
+        await db.from("news_finder_items").update(up).eq("id", it.id);
+        it = { ...it, ...up }; log.push(`${before} -> ${up.status || "retry"}${up.notes ? ": " + String(up.notes).slice(0, 200) : ""}${up.posted_id ? " (private preview id " + up.posted_id + ")" : ""}`);
+        if (up.status === "preview") { const d = { ...it.detail }; delete d.test; await db.from("news_finder_items").update({ status: "ready", posted_id: null, posted_on: null, detail: d }).eq("id", it.id); log.push(`writer: ${(it.detail.ai || []).join(", ")}; notice put back for the live robot`); break; }
+        if (!up.status) break;
+      }
+    } finally { onlyWriter = ""; }
+    return [`item ${it.id}`, ...log];
+  }
   // {"trywriter":"github","id":N}: a private test. Item N's English article is written by that free writer alone and returned here;
   // nothing is posted or saved. The run lock is held, so the live robot is not touched meanwhile.
   if (body.trywriter && body.id) {
