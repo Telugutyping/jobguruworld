@@ -251,7 +251,7 @@ const SYSTEM = "You are the editor of an Indian website for government jobs, hal
 let onlyWriter = ""; // test switch, see run()
 async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void): Promise<any> {
   let last = onlyWriter ? "test: " + onlyWriter + " only" : "";
-  for (const model of onlyWriter ? [] : [...MODELS, MODELS[0]]) {
+  for (const model of onlyWriter && onlyWriter !== "gemini" ? [] : [...MODELS, MODELS[0]]) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") }, signal: AbortSignal.timeout(80_000),
