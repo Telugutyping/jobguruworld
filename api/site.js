@@ -80,7 +80,7 @@ const waNoNotes = v => waStrip(v).replace(/\s*\(([^)]*)\)/g, (t, inner) => /\d{3
 const waEnFacts = html => { const part = (String(html || '').match(/<article[^>]*id="en"[\s\S]*?<\/article>/) || [])[0] || ''; let qual = '';
   for (const m of part.matchAll(/<small>([\s\S]*?)<\/small>\s*<span>([\s\S]*?)<\/span>/g)) { if (/qualif|eligib/i.test(waStrip(m[1]))) { qual = waStrip(m[2]); break; } }
   return { qual, pay: waStrip((part.match(/<div class="pay"[\s\S]*?<strong>([\s\S]*?)<\/strong>/) || [])[1]) }; };
-const waPay = p => { let x = waNoNotes(p).replace(/₹\s*/g, 'Rs. ').replace(/\binr\s*/gi, 'Rs. ').trim(); if (!x) return '';
+const waPay = p => { let x = waNoNotes(p).replace(/₹\s*/g, 'Rs. ').replace(/\binr\s*/gi, 'Rs. ').trim(); if (!x || /as per notif|not specified|see notice|not given|decided by|not mentioned|as per (?:rules|extant|norms|govt|government)|^contract basis$|^backlog vacancies$|नियमों के अनुसार/i.test(x)) return '';
   if (!/\d{3,}|\d,\d|\brs\.?\s*\d|lakh|lac\b/i.test(x)) return waCut(x, 60); // "Level 1 and 2" is not an amount
   if (!/^(up\s*to\s+)?(rs\.?\s*)?\d/i.test(x)) return waCut(x, 60); // "Level 7 (44900-142400)" stays as written
   const up = /^up\s*to\s+/i.test(x); x = x.replace(/^up\s*to\s+/i, '').replace(/^rs\.?\s*/i, '').replace(/\s+to\s+(?=(rs\.?\s*)?\d)/gi, ' - ');

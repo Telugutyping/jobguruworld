@@ -324,7 +324,7 @@ const inApp = fn => e => { if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctr
 const PAY_FROM={en:"Pay starts",hi:"वेतन शुरू",te:"జీతం మొదలు"};
 const payShort=(s,lang="en",n=42)=>{
   const x=String(s||"").replace(/\s+/g," ").trim();
-  if(!x||/as per notif|not specified|see notice|not given|decided by/i.test(x)) return "";
+  if(!x||/as per notif|not specified|see notice|not given|decided by|not mentioned|as per (?:rules|extant|norms|govt|government)|^contract basis$|^backlog vacancies$|नियमों के अनुसार/i.test(x)) return "";
   const sc=x.match(/(\d{1,2},?\d{3})\s*-\s*\d{3,5}\s*\/\s*\d/);
   if(sc) return `${PAY_FROM[lang]||PAY_FROM.en} ₹${Number(sc[1].replace(/,/g,"")).toLocaleString("en-IN")}`;
   const y=x.replace(/\b(Rs|INR)\.?\s*/gi,"₹").replace(/\/-/g,"").replace(/₹\s+/g,"₹").replace(/\s*\((total|consolidated)[^)]*\)/gi,"").replace(/\b(lacs|lac|lakhs)\b/gi,"lakh");
