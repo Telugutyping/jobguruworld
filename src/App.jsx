@@ -327,10 +327,10 @@ const payShort=(s,lang="en",n=42)=>{
   if(!x||/as per notif|not specified|see notice|not given|decided by/i.test(x)) return "";
   const sc=x.match(/(\d{1,2},?\d{3})\s*-\s*\d{3,5}\s*\/\s*\d/);
   if(sc) return `${PAY_FROM[lang]||PAY_FROM.en} ₹${Number(sc[1].replace(/,/g,"")).toLocaleString("en-IN")}`;
-  const y=x.replace(/\b(Rs|INR)\.?\s*/gi,"₹").replace(/\/-/g,"").replace(/₹\s+/g,"₹").replace(/\s*\((total|consolidated)[^)]*\)/gi,"");
+  const y=x.replace(/\b(Rs|INR)\.?\s*/gi,"₹").replace(/\/-/g,"").replace(/₹\s+/g,"₹").replace(/\s*\((total|consolidated)[^)]*\)/gi,"").replace(/\b(lacs|lac|lakhs)\b/gi,"lakh");
   if(y.length<=n) return y;
   // too long for a card: the first amount (or range) with its unit, else the first short clause; never a cut sentence with …
-  const m=y.match(/₹\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s*(?:-|–|to)\s*₹?\d(?:[\d,]*\d)?)?(?:\s*(?:per month|per lecture|per day|\/month|\/day|a month|monthly|\+\s*HRA))?/i);
+  const m=y.match(/(?:up to\s*)?₹\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s*(?:-|–|to)\s*₹?\d(?:[\d,]*\d)?(?:\.\d+)?)?(?:\s*(?:lakh|crore|LPA))?(?:\s*(?:per month|per lecture|per day|per annum|a year|\/month|\/day|a month|monthly|\+\s*HRA))?/i);
   if(m&&m[0].length<=n) return m[0].trim();
   const c=y.split(/\s*[;(]\s*|,\s+|\.\s+/)[0].trim();
   return c.length<=n&&/\d/.test(c)?c:"";
@@ -425,8 +425,8 @@ function DateBlock({date,label,daysLeft,lang,t,job}){const p=dateParts(date,lang
     {job&&<div style={{margin:"4px 6px 6px",background:bg,color:col,fontSize:10.5,fontWeight:800,padding:"2px 2px",borderRadius:5,lineHeight:1.25}}>{daysText(job,t,lang)}</div>}
   </div>;}
 // short qualification words for a chip, from the post's own qualification text
-const QUAL_WORDS=[["10th","10th"],["matric|sslc","10th"],["12th|intermediate|\\binter\\b|10\\s*\\+\\s*2|hsc|puc","12th"],["\\biti\\b|national trade certificate|\\bntc\\b","ITI"],["diploma","Diploma"],["b\\.?\\s?tech|b\\.?e\\.?\\b|engineering degree","B.Tech"],["m\\.?\\s?tech|m\\.?e\\.?\\b","M.Tech"],["mbbs","MBBS"],["\\bmd\\b|\\bms\\b|\\bdnb\\b","MD/MS"],["\\bdm\\b|mch","DM/MCh"],["b\\.?\\s?ed","B.Ed"],["b\\.?\\s?sc","B.Sc"],["m\\.?\\s?sc","M.Sc"],["\\bmba\\b|pgdm","MBA"],["\\bca\\b|chartered accountant","CA"],["ph\\.?\\s?d","PhD"],["nursing|gnm|anm","Nursing"],["any degree|graduat|bachelor","Degree"],["post\\s?graduat|master","PG"]];
-const qualChip=q=>{const s=String(q||"");if(!s||/^as per/i.test(s))return null;const out=[];
+const QUAL_WORDS=[["10th","10th"],["matric|sslc","10th"],["12th|intermediate|\\binter\\b|10\\s*\\+\\s*2|hsc|puc","12th"],["\\biti\\b|national trade certificate|\\bntc\\b","ITI"],["diploma","Diploma"],["b\\.?\\s?tech|\\bb\\.\\s?e\\b|engineering degree","B.Tech"],["m\\.?\\s?tech|\\bm\\.\\s?e\\b","M.Tech"],["mbbs","MBBS"],["\\bm\\.?d\\b\\.?|\\bm\\.?s\\b(?![-\\s]*(?:cit|office|excel|word))|\\bdnb\\b","MD/MS"],["\\bdm\\b|mch","DM/MCh"],["b\\.?\\s?ed","B.Ed"],["b\\.?\\s?sc","B.Sc"],["m\\.?\\s?sc","M.Sc"],["\\bmba\\b|pgdm","MBA"],["\\bca\\b|chartered accountant","CA"],["ph\\.?\\s?d","PhD"],["nursing|gnm|anm","Nursing"],["any degree|recogni[sz]ed degree|^\\s*degree\\b|graduat|bachelor","Degree"],["post\\s?graduat|master|\\bpg\\b","PG"]];
+const qualChip=q=>{const s=String(q||"").replace(/\b(?:pg|post\s?graduate)\s+diploma/gi,"PG");if(!s||/^as per/i.test(s))return null;const out=[];
   for(const [re,label] of QUAL_WORDS){if(new RegExp(re,"i").test(s)&&!out.includes(label))out.push(label);if(out.length>=3)break;}
   return out.length?out.join(", "):shortText(s,28);};
 const Chip=({children,strong})=><span style={{display:"inline-block",background:"#e6ebf2",border:"1px solid #c9d2df",color:"#1e293b",fontSize:12.5,fontWeight:strong?800:700,padding:"3px 8px",borderRadius:3,lineHeight:1.35,maxWidth:"100%",whiteSpace:"normal",overflowWrap:"anywhere"}}>{children}</span>;
