@@ -2675,7 +2675,7 @@ function Site(){
           </div>
           <div style={{borderTop:"1px solid rgba(255,255,255,0.08)",paddingTop:12,display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:6}}>
             <div style={{fontSize:11,color:"#94a3b8"}}>© {new Date().getFullYear()} JobGuruWorld.com</div>
-            <a href="/latest" style={{fontSize:12,color:"#cbd5e1"}}>Latest jobs list / తాజా ప్రకటనలు</a>
+            <a href="/latest" style={{fontSize:12,color:"#cbd5e1"}}>{L3({en:"Latest jobs list",hi:"नई नौकरियों की सूची",te:"తాజా ప్రకటనలు"},lang)}</a>
           </div>
         </div>
       </footer>
