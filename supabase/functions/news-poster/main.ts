@@ -656,7 +656,7 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   // that is taken out, whichever free AI wrote it; the rest of the paragraph stays
   const vague = new RegExp(UNKNOWN.source, "i");
   const cut = (h: string) => ("<>" + String(h)).replace(/<tr\b[^>]*>((?:(?!<\/tr>)[\s\S])*)<\/tr>/gi, (t, inner) => vague.test(strip(inner)) ? "" : t)
-    .replace(/>([^<]+)(?=<|$)/g, (_t, txt) => ">" + txt.split(/(?<=[.!?।])\s+/).filter((x: string) => !vague.test(x)).join(" ")).slice(2).replace(/<(li|p)\b[^>]*>\s*<\/\1>/gi, "");
+    .replace(/>([^<]+)(?=<|$)/g, (_t, txt) => ">" + txt.split(/(?<=[.!?।])\s+/).filter((x: string) => !vague.test(x)).join(" ")).slice(2).replace(/<(li|p)\b[^>]*>\s*<\/\1>/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "").replace(/(?:<(p|li|strong|b)\b[^>]*>\s*)?[A-Z][\w ]{0,30}:\s*(?:<\/(p|li|strong|b)>\s*)*$/, "").replace(/(^|\.\s)[A-Z][\w ]{0,25}:\s*(?=[A-Z][\w ]{0,25}:)/g, "$1").replace(/(?:<(p|li)\b[^>]*>\s*)+$/, "");
   a.intro = cut(a.intro || ""); a.sections = a.sections.map((s: any) => [s[0], cut(s[1])]).filter((s: any) => strip(s[1]).length > 3);
   const unknown = UNKNOWN;
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => unknown.test(strip(inner)) && strip(inner).length < 160 ? "" : t)]).filter((s: any) => strip(s[1]).length > 3);
@@ -976,7 +976,7 @@ export function jobGroups(done: any[]) {
 // lakhs of people apply for (MASS), other national or wide-qualification ones, and the number of posts.
 // MASS: the exams that lakhs of people across India sit; BIG: large state and force exams, school boards and entrance tests
 export const MASS = /\b(ssc|rrb|rrc|railways?|ibps|sbi|rbi|upsc|lic|gds|india post|post office|agniveer|neet|jee|cuet|c-?tet)\b/i;
-export const BIG = /\b(constables?|police|sub[- ]?inspector|si|bsf|crpf|cisf|itbp|ssb|army|navy|air force|tet|dsc|psc|group[- ]?(i|ii|iii|iv|1|2|3|4)|eamcet|eapcet|icet|ecet|polycet|10th|matric|inter(mediate)?|12th|board exams?)\b/i;
+export const BIG = /\b(constables?|police|sub[- ]?inspector|si|bsf|crpf|cisf|itbp|ssb|army|navy|air force|tet|dsc|psc|group[- ]?(i|ii|iii|iv|1|2|3|4)|eamcet|eapcet|icet|ecet|polycet|10th|matric|inter(mediate)?|12th|board exams?|university|high court|degree results?|neet ?pg)\b/i; // owner, 24 Dec 2026: whatever lakhs wait for, any state or the centre
 export function demand(x: any) {
   const t = `${x.title_en || x.title || ""} ${x.organisation || ""}`, left = x.last_date ? daysFrom(x.last_date) : 15;
   const tier = NICHE.test(t) ? 0.5 : MASS.test(t) ? 200 : BIG.test(t) ? 100 : NATIONAL.test(t) || BROAD.test(t) ? 20 : 5;
