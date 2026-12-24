@@ -421,7 +421,7 @@ function DateBlock({date,label,daysLeft,lang,t,job}){const p=dateParts(date,lang
   return <div style={{flexShrink:0,width:78,textAlign:"center",background:"#eaeef4",alignSelf:"stretch",display:"flex",flexDirection:"column",justifyContent:"center",borderLeft:"1px solid #dde3ec"}}>
     {label&&<div style={{fontSize:10,fontWeight:800,color:"#475569",padding:"5px 2px 3px",lineHeight:1.2}}>{label}</div>}
     {p?<><div style={{fontSize:24,fontWeight:900,color:"#0f2a5c",lineHeight:1.15,padding:"2px 0 3px"}}>{p.day}</div><div style={{fontSize:12.5,fontWeight:800,color:"#1e40af",borderTop:line,padding:"4px 2px",lineHeight:1.15}}>{p.mon}</div><div style={{fontSize:13,fontWeight:800,color:"#334155",borderTop:line,padding:"4px 2px",lineHeight:1.15}}>{p.year}</div></>
-      :<div style={{padding:"8px 4px",fontSize:11.5,fontWeight:700,color:"#475569",lineHeight:1.3}}>{date||"—"}</div>}
+      :<div style={{padding:"8px 4px",fontSize:11.5,fontWeight:700,color:"#475569",lineHeight:1.3}}>{date||L3({en:"Date not out yet",hi:"तारीख अभी नहीं आई",te:"తేదీ ఇంకా రాలేదు"},lang)}</div>}
     {job&&<div style={{margin:"4px 6px 6px",background:bg,color:col,fontSize:10.5,fontWeight:800,padding:"2px 2px",borderRadius:5,lineHeight:1.25}}>{daysText(job,t,lang)}</div>}
   </div>;}
 // short qualification words for a chip, from the post's own qualification text
