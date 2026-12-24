@@ -264,9 +264,9 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
     } catch (e) { last = model + " " + errText(e); }
   }
   // Backups outside Google, all free, one after another as each free limit runs out (owner, 24 Dec 2026: "use all free ones,
-  // one by one, with no double posting"): Groq, then Mistral's free plan, then OpenRouter's free models. Each is used only once
+  // one by one, with no double posting"): Groq, then Mistral's free plan, GitHub Models, Cloudflare Workers AI, then OpenRouter's free models. Each is used only once
   // the owner has saved its key in Supabase's function secrets. None of them reads PDFs, so a PDF is first turned into text here.
-  const backups = BACKUPS.filter((b) => env(b.key) && (!onlyWriter || onlyWriter === "backups" || b.name.toLowerCase() === onlyWriter));
+  const backups = BACKUPS.filter((b) => env(b.key) && (!b.need || env(b.need)) && (!onlyWriter || onlyWriter === "backups" || b.name.toLowerCase() === onlyWriter));
   if (backups.length) {
     const texts: string[] = []; let ok = true;
     for (const p of parts) {
@@ -306,15 +306,19 @@ const fromB64 = (s: string) => { const b = atob(s), u = new Uint8Array(b.length)
 export const GROQ_MODEL = "openai/gpt-oss-120b";
 // only free models: Groq's free plan, OpenRouter models marked ":free" (no billing is set up, so a paid model could not run anyway),
 // and Mistral's free "Experiment" plan
-export const BACKUPS = [
+export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean }[] = [
   // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too
   { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.3-70b-versatile"], cap: 8192, json: false },
   { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
+  // owner, 24 Dec 2026: GitHub Models (free with a GitHub account) and Cloudflare Workers AI (free daily allowance)
+  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true },
+  { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"], cap: 8000, json: false },
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "openrouter/free"], cap: 16000, json: true },
 ];
 async function chat(b: (typeof BACKUPS)[number], model: string, text: string, max: number): Promise<any> {
+  const url = b.url.replace(/\{([A-Z_]+)\}/g, (_m, k) => encodeURIComponent(env(k)));
   if (b.name === "OpenRouter" && !/:free$|^openrouter\/free$/.test(model)) throw new Error("not a free model");
-  const r = await fetch(b.url, {
+  const r = await fetch(url, {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + env(b.key) }, signal: AbortSignal.timeout(80_000),
     body: JSON.stringify({ model, temperature: 0.2, max_tokens: Math.min(max, b.cap), ...(b.json ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "system", content: SYSTEM + " Answer with one JSON object only." }, { role: "user", content: text }] }),
   });
@@ -875,6 +879,13 @@ async function post(it: any, live: boolean) {
   if (it.official_url) { let q = db.from("updates").select("id").eq("details_json->>notification_pdf", it.official_url); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "already saved as " + data[0].id }; }
   // the same notice can come from two addresses: a post with the same English title in the last 30 days is a repeat too
   { const title = strip(a.en.title).slice(0, 300); let q = db.from("updates").select("id").ilike("title_en", title.replace(/[%_\\]/g, (c) => "\\" + c)).gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (title && data?.length) return { status: "skipped", notes: "same title already saved as " + data[0].id }; }
+  // owner, 24 Dec 2026 ("we want only one"): the same notice under another title and with no PDF is a repeat too:
+  // same organisation, same number of posts and same last date, or the same notice number, in the last 90 days
+  { const org = String(f.org_short || f.org_full || it.organisation || "").trim(), v = String(f.vacancies || "").trim(), ld = niceDate(isoOk(f.last_date)), no = String(f.notice_no || "").trim(), since = new Date(Date.now() - 90 * 86400_000).toISOString();
+    const like = (x: string) => x.replace(/[%_\\]/g, (c) => "\\" + c);
+    if (org && /\d/.test(v) && ld) { let q = db.from("updates").select("id").ilike("organization", like(org)).eq("vacancies", v).eq("last_date", ld).gte("created_at", since); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same organisation, posts and last date already saved as " + data[0].id }; }
+    if (no.length >= 5) { let q = db.from("updates").select("id").eq("details_json->>notice_no", no).gte("created_at", since); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same notice number already saved as " + data[0].id }; }
+  }
   const { data: t } = await db.from("updates").select("details_json").eq("id", 33).single();
   const tpl = t?.details_json?.article_html || ""; if (!tpl.includes("</head>")) throw new Error("design template is missing");
   const LABEL: Record<string, string> = { job: it.region === "telangana" ? "Telangana Govt" : it.region === "andhra" ? "AP Govt" : it.region === "other-state" ? "State Govt" : "Central Govt", admit: "Admit Cards", result: "Results", admission: "Admissions", scholarship: "Scholarships" };
@@ -1061,8 +1072,16 @@ async function rebuild(id: number) {
 }
 async function run(body: any) {
   if (body.audittest) return [await auditOne(body.audittest)];
+  // {"trywriter":"github","id":N}: a private test. Item N's English article is written by that free writer alone and returned here;
+  // nothing is posted or saved. The run lock is held, so the live robot is not touched meanwhile.
+  if (body.trywriter && body.id) {
+    const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.id)).single(); if (!it?.detail?.facts) return ["item has no facts yet"]; trust(it.detail.hosts);
+    onlyWriter = String(body.trywriter).toLowerCase(); it.detail.ai = []; const t0 = Date.now();
+    try { const art = await writeOne(it, "en"); return [JSON.stringify({ writer: it.detail.ai, seconds: Math.round((Date.now() - t0) / 1000), title: art.title, h1: art.h1, intro: String(art.intro || "").slice(0, 900), sections: (art.sections || []).map((x: any) => [strip(x[0]), strip(x[1]).slice(0, 300)]) })]; }
+    catch (e) { return ["failed: " + errText(e)]; } finally { onlyWriter = ""; }
+  }
   // {"writers":true}: a tiny test of every free backup writer (answer ok, or its error), with no secret in the answer
-  if (body.writers) return await Promise.all(BACKUPS.flatMap((b) => b.models.map(async (m) => { if (!env(b.key)) return `${b.name} ${m}: no key saved`; try { const a = await chat(b, m, 'Return JSON {"ok":true}', 50); return `${b.name} ${m}: ${a?.ok === true ? "ok" : "odd answer"}`; } catch (e) { return `${b.name} ${m}: ` + errText(e).replace(/organization `[^`]*`/g, "").slice(0, 200); } })));
+  if (body.writers) return await Promise.all(BACKUPS.flatMap((b) => b.models.map(async (m) => { if (!env(b.key) || (b.need && !env(b.need))) return `${b.name} ${m}: no key saved`; try { const a = await chat(b, m, 'Return JSON {"ok":true}', 50); return `${b.name} ${m}: ${a?.ok === true ? "ok" : "odd answer"}`; } catch (e) { return `${b.name} ${m}: ` + errText(e).replace(/organization `[^`]*`/g, "").slice(0, 200); } })));
   if (body.rebuild) return await rebuild(Number(body.rebuild));
   if (body.relink) {
     const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.relink)).single(); if (!it?.posted_id || !it.detail?.facts) return ["nothing to change"]; trust(it.detail.hosts);
