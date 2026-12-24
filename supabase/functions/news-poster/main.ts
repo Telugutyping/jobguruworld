@@ -868,6 +868,18 @@ export function jobGroups(done: any[]) {
 }
 // the biggest notices first; one that closes within a week comes earlier, one that closes tomorrow is too late
 // a notice found in the last 36 hours goes before older ones of the same size: the first sites to post get the readers
+// owner, 24 Dec 2026: "pick first which many persons are looking for" - job, result, hall ticket, admission or scholarship,
+// all-India or state alike. How many aspirants wait for it is guessed from what the robot knows: the exams and recruiters that
+// lakhs of people apply for (MASS), other national or wide-qualification ones, and the number of posts.
+// MASS: the exams that lakhs of people across India sit; BIG: large state and force exams, school boards and entrance tests
+export const MASS = /\b(ssc|rrb|rrc|railways?|ibps|sbi|rbi|upsc|lic|gds|india post|post office|agniveer|neet|jee|cuet|c-?tet)\b/i;
+export const BIG = /\b(constables?|police|sub[- ]?inspector|si|bsf|crpf|cisf|itbp|ssb|army|navy|air force|tet|dsc|psc|group[- ]?(i|ii|iii|iv|1|2|3|4)|eamcet|eapcet|icet|ecet|polycet|10th|matric|inter(mediate)?|12th|board exams?)\b/i;
+export function demand(x: any) {
+  const t = `${x.title_en || x.title || ""} ${x.organisation || ""}`, left = x.last_date ? daysFrom(x.last_date) : 15;
+  const tier = NICHE.test(t) ? 0.5 : MASS.test(t) ? 200 : BIG.test(t) ? 100 : NATIONAL.test(t) || BROAD.test(t) ? 20 : 5;
+  const size = x.vacancies ? 1 + Math.log2(Math.max(1, x.vacancies)) : x.kind === "job" ? 1 : 6; // a result or hall ticket counts like a mid-size notice
+  return tier * size * (fresh36(x) > 1 ? 2 : 1) * (left <= 7 ? 1.5 : 1);
+}
 export const fresh36 = (x: any) => x.found_at && Date.now() - Date.parse(x.found_at) < 36 * 3600_000 ? 3 : 1;
 export function biggest(list: any[], seen: Record<string, number> = {}) {
   const left = (x: any) => x.last_date ? daysFrom(x.last_date) : 15;
@@ -875,14 +887,14 @@ export function biggest(list: any[], seen: Record<string, number> = {}) {
   // niche notices (MBBS doctors, PhD, research, guest faculty, professors) only when nothing bigger is left
   const t = (x: any) => `${x.title_en || x.title || ""} ${x.organisation || ""}`;
   const w = (x: any) => fresh36(x) * (x.vacancies || 1) * (left(x) <= 7 ? 3 : 1) * (x.region === "central" && NATIONAL.test(t(x)) ? 5 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.1 : 1) / (1 + (seen[stateKey(x)] || 0));
-  return list.filter((x) => left(x) >= 2 && !(x.vacancies >= 1 && x.vacancies <= 2)).sort((a, b) => w(b) - w(a));
+  return list.filter((x) => left(x) >= 2 && !(x.vacancies >= 1 && x.vacancies <= 2)).sort((a, b) => demand(b) - demand(a) || w(b) - w(a));
 }
 // owner, 22 Dec 2026: "pick the one which will bring more traffic first": results and hall tickets of the big exams
 // that most people search for (all-India recruiters, then large state exams like police, group and teacher tests)
 export function popular(list: any[]) {
   const t = (x: any) => `${x.title_en || x.title || ""} ${x.organisation || ""}`;
   const w = (x: any) => fresh36(x) * (NATIONAL.test(t(x)) ? 5 : 1) * (URGENT.test(t(x)) ? 3 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.2 : 1) * (1 + Math.log2(Math.max(1, x.vacancies || 1)) / 10);
-  return list.map((x, i) => [x, i] as [any, number]).sort((a, b) => w(b[0]) - w(a[0]) || a[1] - b[1]).map((p) => p[0]);
+  return list.map((x, i) => [x, i] as [any, number]).sort((a, b) => demand(b[0]) - demand(a[0]) || w(b[0]) - w(a[0]) || a[1] - b[1]).map((p) => p[0]);
 }
 // tells Bing, Yandex and other search engines about a new page at once (IndexNow, free); the key file is on the site
 const INDEXNOW_KEY = "723a090c31bd760fc2ef8530d469cf2d";
@@ -922,8 +934,10 @@ export async function nextItem(kinds: string[]) {
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, full = (done || []).length >= pace(h);
   const down = Object.entries(JSON.parse((await setting("np_down")) || "{}")).filter((x: any) => x[1] > Date.now()).map((x) => x[0]);
   // owner, 24 Dec 2026: a site that is not answering is skipped for 30 minutes, priority items too, so one slow site never blocks the rest
-  if (!full) { let pq = db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority"); for (const d of down) pq = pq.neq("site", d); const { data: pr } = await pq.order("id").limit(1); if (pr?.length) return pr[0]; }
-  for (const k of kinds) {
+  if (!full) { let pq = db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority"); for (const d of down) pq = pq.neq("site", d); const { data: pr } = await pq.order("id").limit(50);
+    const top = [...(pr || [])].sort((a: any, b: any) => demand(b) - demand(a)); if (top.length) return top[0]; } // the daily top topics: most aspirants first too
+  const cands: any[] = []; // the best of every kind and group; the one most aspirants want goes first
+  for (const k of [...new Set(kinds)]) {
     const mine = (done || []).filter((d: any) => d.kind === k), groups = k === "job" ? jobGroups(mine) : [""];
     const urgentOnly = full || (k !== "job" && mine.length >= share(k, h));
     if (urgentOnly && !["result", "admit"].includes(k)) continue;
@@ -932,21 +946,21 @@ export async function nextItem(kinds: string[]) {
     for (const d of down) q = q.neq("site", d);
     if (g === "state") q = q.in("region", ["telangana", "andhra", "other-state"]); if (g === "central") q = q.eq("region", "central");
     const { data: list } = await q.order("score", { ascending: false }).limit(200);
-    let data = k === "job" ? biggest(list || [], g === "state" ? seen : {}) : popular(list || []);
+    let data = k === "job" ? biggest(list || []) : popular(list || []); // any state alike: most aspirants first
     if (g === "walkin") data = data.filter((x: any) => x.region === "private" || WALKIN.test(`${x.title_en || ""} ${x.title || ""}`));
     else if (g === "") data = data.filter((x: any) => x.region !== "private"); // private jobs only in their own 2 a day
     else if (g === "central" || g === "state") data = data.filter((x: any) => !WALKIN.test(`${x.title_en || ""} ${x.title || ""}`));
     if (urgentOnly) data = data.filter((x: any) => URGENT.test(x.title_en || x.title || ""));
-    if (!data?.length) continue;
-    const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", k).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
-    const { data: site } = await db.from("updates").select("title_en").eq("category", k).order("id", { ascending: false }).limit(100);
-    const twin = [...(old || []), ...(site || [])].find((o: any) => sameTitle(o.title_en, data[0].title_en));
-    if (!twin) return data[0];
-    await db.from("news_finder_items").update({ status: "skipped", notes: "same as: " + twin.title_en }).eq("id", data[0].id);
-    return nextItem(kinds);
+    if (data?.length) cands.push(data[0]);
     }
   }
-  return null;
+  const best = cands.sort((a, b) => demand(b) - demand(a))[0]; if (!best) return null;
+  const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", best.kind).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
+  const { data: site } = await db.from("updates").select("title_en").eq("category", best.kind).order("id", { ascending: false }).limit(100);
+  const twin = [...(old || []), ...(site || [])].find((o: any) => sameTitle(o.title_en, best.title_en));
+  if (!twin) return best;
+  await db.from("news_finder_items").update({ status: "skipped", notes: "same as: " + twin.title_en }).eq("id", best.id);
+  return nextItem(kinds);
 }
 
 // cleans the repeats of a page this program has already posted and saves it again
