@@ -1123,7 +1123,7 @@ async function run(body: any) {
     const writer = String(body.fulltest).toLowerCase(), t0 = Date.now(), log: string[] = [];
     let it: any = body.id ? (await db.from("news_finder_items").select("*").eq("id", Number(body.id)).single()).data : await nextItem(["result", "admit", "job", "admission", "scholarship"]);
     if (!it) return ["no notice to test"];
-    if (!body.id) { log.push(`picked ${it.id} (${it.kind}, ${it.region}): ${it.title_en || it.title} - ranks first by aspirants: ${Math.round(demand(it))}`); it.detail = { ...(it.detail || {}), test: true }; await db.from("news_finder_items").update({ detail: it.detail }).eq("id", it.id); }
+    if (!it.detail?.test) { log.push(`picked ${it.id} (${it.kind}, ${it.region}): ${it.title_en || it.title} - aspirant score ${Math.round(demand(it))}`); it.detail = { ...(it.detail || {}), test: true }; await db.from("news_finder_items").update({ detail: it.detail }).eq("id", it.id); }
     onlyWriter = writer; it.detail = { ...(it.detail || {}), ai: [] };
     try {
       while (Date.now() - t0 < 100_000 && ["ready", "sourced", "facts", "written", "checked"].includes(it.status)) {
