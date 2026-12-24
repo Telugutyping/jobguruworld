@@ -277,7 +277,7 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
   }
   if (tryGemini && !onlyWriter && DAILY_LIMIT.test(last) && /HTTP 429/.test(last)) await markSpent("Gemini");
   // Backups outside Google, all free, one after another as each free limit runs out (owner, 24 Dec 2026: "use all free ones,
-  // one by one, with no double posting"): Groq, then Mistral's free plan, GitHub Models, Cloudflare Workers AI, then OpenRouter's free models. Each is used only once
+  // one by one, with no double posting"): Cloudflare Workers AI (best in the 24 Dec test), Groq, OpenRouter's free models, Mistral's free plan, then GitHub Models. Each is used only once
   // the owner has saved its key in Supabase's function secrets. None of them reads PDFs, so a PDF is first turned into text here.
   // a writer marked trial is used only in a private test, never for a live post, until the owner says yes
   const backups = BACKUPS.filter((b) => env(b.key) && (!b.need || env(b.need)) && (onlyWriter ? onlyWriter === "backups" || b.name.toLowerCase() === onlyWriter : !b.trial && !spent[b.name]));
@@ -327,12 +327,12 @@ export const GROQ_MODEL = "openai/gpt-oss-120b";
 // and Mistral's free "Experiment" plan
 export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean; headers?: Record<string, string>; trial?: boolean }[] = [
   // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too
+  // owner, 24 Dec 2026: after Gemini, the writer that did best in the test goes first, each until its free limit is used up
+  { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"], cap: 8000, json: false },
   { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.3-70b-versatile"], cap: 8192, json: false },
-  { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
-  // owner, 24 Dec 2026: GitHub Models (free with a GitHub account) and Cloudflare Workers AI (free daily allowance)
-  { name: "GitHub", trial: true, key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true, headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } },
-  { name: "Cloudflare", trial: true, key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"], cap: 8000, json: false },
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "openrouter/free"], cap: 16000, json: true },
+  { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
+  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true, headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } },
 ];
 async function chat(b: (typeof BACKUPS)[number], model: string, text: string, max: number): Promise<any> {
   const url = b.url.replace(/\{([A-Z_]+)\}/g, (_m, k) => encodeURIComponent(env(k)));
