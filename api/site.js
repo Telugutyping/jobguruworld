@@ -151,13 +151,18 @@ ${CLARITY}</head>`;
     const pdf = /^https?:\/\//i.test(d.notification_pdf || '') && d.notification_pdf !== link ? d.notification_pdf : '';
     // a few short lines under the button, from the article's own fact strip and opening (her yes, Dec 23: Google needs some text)
     const lines = m => {
-      const t = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+      const t = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').replace(/\s+([.,;:।])/g, '$1').trim();
       const slip = ((m.match(/<div class="slip">([\s\S]*?)<\/div>\s*<div class="deadline"/) || [])[1] || '');
       const facts = [...slip.matchAll(/<small>([\s\S]*?)<\/small>\s*<span>([\s\S]*?)<\/span>/g)].map(f => [t(f[1]), t(f[2])]).filter(f => f[0] && f[1] && f[1].length < 90).slice(0, 4);
-      let intro = t((m.match(/<div class="intro[^"]*"[^>]*>([\s\S]*?)<\/div>/) || [])[1]);
-      if (intro.length > 420) { const c = intro.slice(0, 420); intro = c.slice(0, Math.max(c.lastIndexOf('. '), c.lastIndexOf('। ')) + 1) || c; }
+      // the opening, whole paragraphs (her Dec 25 choice "Add useful lines": the next stage and its date are usually in the second one)
+      const paras = [...((m.match(/<div class="intro[^"]*"[^>]*>([\s\S]*?)<\/div>/) || [])[1] || '').matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map(x => t(x[1])).filter(Boolean);
+      let used = 0; const keep = paras.filter(x => (used += x.length) <= 900 || used === x.length);
+      // "How to check / download" steps from the same write-up, at most 4, each a short line
+      const sec = (m.match(/<section class="prose">\s*<h2>([^<]{2,60})<\/h2>\s*<ol class="steps">([\s\S]*?)<\/ol>/) || []);
+      const steps = sec[2] ? [...sec[2].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(x => t(x[1])).filter(x => x && x.length < 200).slice(0, 4) : [];
       return (facts.length ? `<ul style="list-style:none;padding:0;margin:14px 0 0;font-size:15px;line-height:1.5">${facts.map(f => `<li style="padding:6px 0;border-bottom:1px solid #e2e8f0"><b>${esc(f[0])}:</b> ${esc(f[1])}</li>`).join('')}</ul>` : '')
-        + (intro ? `<p style="font-size:15.5px;line-height:1.7;color:#334155;margin:12px 0 0">${esc(intro)}</p>` : '');
+        + keep.map(x => `<p style="font-size:15.5px;line-height:1.7;color:#334155;margin:12px 0 0">${esc(x)}</p>`).join('')
+        + (steps.length ? `<h2 style="font-size:18px;line-height:1.3;color:#0b1f3a;margin:18px 0 6px">${esc(t(sec[1]))}</h2><ol style="margin:0;padding-left:22px;font-size:15.5px;line-height:1.7;color:#334155">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '');
     };
     const short = (x, m = '') => `<article class="jgshort" id="${x}" style="max-width:720px;margin:16px auto;padding:0 16px;font-family:system-ui,sans-serif"><h1 style="font-size:26px;line-height:1.3;color:#0b1f3a;margin:8px 0 6px">${esc(T[x] || T.en)}</h1>${dt ? `<p style="font-size:14px;font-weight:700;color:#475569;margin:0">${DL[x]}: ${esc(String(dt).replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, (m, y, mo, da) => +da + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[mo - 1] + ' ' + y))}</p>` : ''}<a href="${esc(link)}" target="_blank" rel="noopener nofollow" style="display:block;text-align:center;background:#15803d;color:#fff;font-weight:900;font-size:20px;padding:16px 12px;border-radius:10px;margin:20px 0 12px;text-decoration:none">${B[x]} →</a>${pdf ? `<a href="${esc(pdf)}" target="_blank" rel="noopener nofollow" style="display:block;text-align:center;border:2px solid #0b1f3a;color:#0b1f3a;font-weight:800;font-size:16px;padding:12px;border-radius:10px;text-decoration:none">${PDF[x]}</a>` : ''}${lines(m)}</article>`;
     let seen = false;
