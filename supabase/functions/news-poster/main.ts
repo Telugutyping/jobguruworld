@@ -315,7 +315,7 @@ async function triage() {
     if (!x) { const f = (it.fails || 0) + 1; await db.from("news_finder_items").update(f >= 3 ? { status: "skipped", notes: "not sorted", fails: 0 } : { fails: f }).eq("id", it.id); continue; }
     const region = WEIGHT[x.region] ? x.region : it.region || "central", dup = String(x.same_as || "").trim();
     const ok = x.ok !== false && !dup; if (ok) ready++;
-    await db.from("news_finder_items").update({ region, organisation: x.org || it.organisation, title_en: x.title || it.title, score: score(region, it.vacancies, it.last_date),
+    await db.from("news_finder_items").update({ region, organisation: x.org || it.organisation, title_en: x.title || it.title, score: score(region, it.vacancies, it.last_date), fails: 0,
       status: ok ? "ready" : "skipped", notes: ok ? null : dup ? "same as: " + dup.slice(0, 200) : "not useful for the site" }).eq("id", it.id);
   }
   return `triage: ${items.length} sorted, ${ready} ready`;
