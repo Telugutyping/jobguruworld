@@ -50,6 +50,12 @@ export function placeFrom(f: any) {
   if (!town || /^(n\/?a|not (given|mentioned|specified)|various|-)$/i.test(town)) return "";
   return st && !anywhere.test(st) && !town.toLowerCase().includes(st.toLowerCase()) ? `${town}, ${st}` : town;
 }
+// owner, 24 Dec 2026: "if today or tomorrow there is last date, then don't keep that": a new job, admission or scholarship
+// whose last date (India date) is today or tomorrow is not posted. Results, hall tickets and answer keys are not affected.
+export const closesSoon = (it: any, f: any) => {
+  const day = isoOk(f?.last_date) || isoOk(it.last_date);
+  return ["job", "admission", "scholarship"].includes(it.kind) && !!day && daysFrom(day) <= 1;
+};
 // owner, 23 Dec 2026: a walk-in interview less than 3 days away (India time) is not posted: too late for most readers to travel
 export const walkinTooSoon = (it: any, f: any) => {
   const day = isoOk(f?.last_date) || isoOk(f?.exam_date) || isoOk(it.last_date);
@@ -395,6 +401,7 @@ async function facts(it: any) {
   const bad = SCAM.test(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice"
     : f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
+    : closesSoon(it, f) ? "last date is today or tomorrow"
     : it.kind === "job" && walkinTooSoon(it, f) ? "walk-in interview is less than 3 days away"
     : ["job", "admission", "scholarship"].includes(it.kind) && it.region !== "private" && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
     : it.kind === "admit" && isoOk(f.exam_date) && daysFrom(f.exam_date) < 0 ? "exam is over"
@@ -821,6 +828,7 @@ async function post(it: any, live: boolean) {
   for (const l of ["te", "hi"]) if (it.detail?.art?.[l]) it.detail.art[l] = JSON.parse(cleanWords(JSON.stringify(it.detail.art[l])));
   const f = it.detail.facts, a = it.detail.art;
   if (it.kind === "job" && walkinTooSoon(it, f)) return { status: "skipped", notes: "walk-in interview is less than 3 days away" };
+  if (closesSoon(it, f)) return { status: "skipped", notes: "last date is today or tomorrow" };
   if (it.official_url) { let q = db.from("updates").select("id").eq("details_json->>notification_pdf", it.official_url); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "already saved as " + data[0].id }; }
   // the same notice can come from two addresses: a post with the same English title in the last 30 days is a repeat too
   { const title = strip(a.en.title).slice(0, 300); let q = db.from("updates").select("id").ilike("title_en", title.replace(/[%_\\]/g, (c) => "\\" + c)).gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (title && data?.length) return { status: "skipped", notes: "same title already saved as " + data[0].id }; }
