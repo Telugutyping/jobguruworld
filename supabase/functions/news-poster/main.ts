@@ -124,7 +124,9 @@ export function officialHosts(text: string, links: string[], own: string) {
 }
 export const hostOf = (u: string) => { try { return new URL(u).hostname.toLowerCase(); } catch { return ""; } };
 export const isOfficial = (u: string) => /^https?:\/\/[^\s"'<>]+$/i.test(u || "") && (TRUSTED.has(hostOf(u).replace(/^www\./, "")) || OFFICIAL.some((e) => hostOf(u) === e.replace(/^\./, "") || hostOf(u).endsWith(e.startsWith(".") ? e : "." + e)));
-const safe = (u: unknown) => { let s = String(u || "").trim(); if (/^www\./i.test(s)) s = "https://" + s; return isOfficial(s) ? s : ""; };
+// owner, 25 Dec 2026: an advert link is never a button (a college ad with "?utm_source=..." once stood in for TNPSC's result link)
+export const isAd = (u: string) => /[?&#](utm_[a-z]+|gclid|fbclid|dclid|campaign|affid|aff_id)=/i.test(u || "");
+const safe = (u: unknown) => { let s = String(u || "").trim(); if (/^www\./i.test(s)) s = "https://" + s; return isOfficial(s) && !isAd(s) ? s : ""; };
 const isPdf = (u: string) => /\.pdf(\?|$)/i.test(u);
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
 const ist = () => new Date(Date.now() + 5.5 * 3600_000);
