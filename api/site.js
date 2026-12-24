@@ -207,8 +207,8 @@ const stateName = t => { const x = String(t || '').trim(); return STATE_NAMES.fi
 export function jobPlaces(r) {
   const d = r.details_json || {}, s = d.job_schema || {}, place = String(d.place || '').trim();
   const fallbackRegion = stateName(d.state) || stateName(s.region) || stateName(regionOf(r));
-  const loc = (city, region) => ({ '@type': 'Place', address: { '@type': 'PostalAddress', ...(city ? { addressLocality: city } : {}), ...(region ? { addressRegion: region } : {}), ...(s.postal_code ? { postalCode: s.postal_code } : {}), ...(s.street ? { streetAddress: s.street } : {}), addressCountry: 'IN' } });
-  if (/\b(anywhere in india|all india|across india|all over india)\b/i.test(place) || (!place && /^all india$/i.test(s.region || ''))) return { allIndia: true, places: [loc(s.locality && !/all india/i.test(s.locality) ? s.locality : '', '')] };
+  const loc = (city, region) => ({ '@type': 'Place', address: { '@type': 'PostalAddress', ...(city ? { addressLocality: city } : {}), ...(region ? { addressRegion: region } : {}), ...(s.postal_code ? { postalCode: s.postal_code } : {}), ...((s.street || r.organization) ? { streetAddress: s.street || [...new Set([String(r.organization || '').trim(), city, region].filter(Boolean))].join(', ') } : {}), addressCountry: 'IN' } });
+  if (/\b(anywhere in india|all india|across india|all over india)\b/i.test(place) || (!place && /^all india$/i.test(s.region || ''))) return { allIndia: true, places: [loc(s.locality && !/all india/i.test(s.locality) ? s.locality : 'India', 'India')] }; // her Dec 25 rule: "Anywhere in India" -> India
   const across = place.match(/^across\s+(.+)$/i);
   if (across) return { places: [loc('', stateName(across[1]) || fallbackRegion)] };
   if (!place) return { places: [loc(s.locality || '', fallbackRegion)] };
@@ -225,9 +225,10 @@ export function jobType(r) {
   const s = r.details_json?.job_schema || {}; if (s.employment_type) return s.employment_type;
   const t = `${r.title_en || ''} ${r.salary || ''}`;
   if (/\b(apprentice|apprentices|apprenticeship|trainee stipend)\b/i.test(t)) return 'INTERN';
-  if (/\b(guest faculty|per lecture|part[- ]time)\b/i.test(t)) return 'PART_TIME';
+  if (/\b(guest|temporary)\b/i.test(r.title_en || '')) return 'CONTRACTOR';
+  if (/\b(per lecture|part[- ]time)\b/i.test(t)) return 'PART_TIME';
   const sal = String(r.salary || '');
-  if (/\b(contract|contractual|project (staff|associate|assistant|scientist|engineer|technical)|young professional|research associate|junior research fellow|jrf|post-doctoral|fellow|deputation|walk-in|outsourc)/i.test(r.title_en || '') || (/\b(consolidated|contract)\b/i.test(sal) && !/\blevel\b|scale/i.test(sal))) return 'TEMPORARY';
+  if (/\b(contract|contractual|project (staff|associate|assistant|scientist|engineer|technical)|young professional|research associate|junior research fellow|jrf|post-doctoral|fellow|deputation|walk-in|outsourc)/i.test(r.title_en || '') || (/\b(consolidated|contract)\b/i.test(sal) && !/\blevel\b|scale/i.test(sal))) return 'CONTRACTOR';
   return 'FULL_TIME';
 }
 export function jobPay(r) {
@@ -238,6 +239,9 @@ export function jobPay(r) {
   const lk = t.match(/(\d+(?:\.\d+)?)\s*(?:-|–|to)?\s*(\d+(?:\.\d+)?)?\s*(?:lakhs?|lacs?|lpa)\b/i);
   if (lk && /per annum|per year|annual|yearly|\bctc\b|\blpa\b/i.test(t)) { const a = Math.round(+lk[1] * 100000), b = lk[2] ? Math.round(+lk[2] * 100000) : 0;
     if (a >= 100000 && a <= 50000000) return { '@type': 'MonetaryAmount', currency: 'INR', value: { '@type': 'QuantitativeValue', ...(b > a ? { minValue: a, maxValue: b } : { value: a }), unitText: 'YEAR' } }; }
+  // pay per day (e.g. "Rs. 1200 to Rs. 1800 per day"): read as a daily amount
+  if (/\b(per day|a day|daily)\b|\/day/i.test(t) && !/per month|\/month/i.test(t.split(/[;,]|\bmaximum\b/i)[0])) { const dn = (t.split(/\bmaximum\b/i)[0].replace(/\b(19|20)\d\d\b/g, ' ').match(/\d[\d,]*/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x >= 100 && x <= 20000);
+    if (dn.length) { const lo = Math.min(...dn), hi = Math.max(...dn); return { '@type': 'MonetaryAmount', currency: 'INR', value: { '@type': 'QuantitativeValue', ...(lo === hi ? { value: lo } : { minValue: lo, maxValue: hi }), unitText: 'DAY' } }; } }
   if (!t || /lakh|lpa|per lecture|pay band|grade pay|pre-revised|not specified|decided by|as per|honorarium/i.test(t)) return null;
   t = t.split(/\+|\bplus\b/i)[0];
   const n = (t.match(/\d[\d,]*\d|\d/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x >= 5000 && x <= 1000000);
