@@ -1126,7 +1126,7 @@ async function run(body: any) {
     if (!it.detail?.test) { log.push(`picked ${it.id} (${it.kind}, ${it.region}): ${it.title_en || it.title} - aspirant score ${Math.round(demand(it))}`); it.detail = { ...(it.detail || {}), test: true }; await db.from("news_finder_items").update({ detail: it.detail }).eq("id", it.id); }
     onlyWriter = writer; it.detail = { ...(it.detail || {}), ai: [] };
     try {
-      while (Date.now() - t0 < 100_000 && ["ready", "sourced", "facts", "written", "checked"].includes(it.status)) {
+      while (Date.now() - t0 < 45_000 && ["ready", "sourced", "facts", "written", "checked"].includes(it.status)) { // the server stops a call after about 150 seconds
         const before = it.status; let up: any;
         try { up = await step(it, false); } catch (e) { log.push(`${before}: failed: ${errText(e)}`); break; }
         if (up.detail) up.detail = { ...up.detail, test: true, ai: [...new Set([...(up.detail.ai || []), ...(it.detail.ai || [])])] };
