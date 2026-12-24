@@ -194,10 +194,10 @@ const regionOf = r => r.details_json?.state || r.state || REGION[r.sub_category]
 // Google asks for the job title alone in "title": no organisation, year, number of posts or words like "Recruitment"
 export function jobTitle(t, org) {
   const clean = x => String(x || '').trim().replace(new RegExp('^' + String(org || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i'), ' ')
-    .replace(/\([^)]*\)/g, ' ').replace(/\b(19|20)\d\d(-\d\d)?\b/g, ' ').replace(/\b(recruitment|notification|apply online|apply|online|vacanc(y|ies)|posts?|jobs?|out|released|for|walk[- ]?in[- ]?interview|walk[- ]?in)\b/gi, ' ')
+    .replace(/\([^)]*\)/g, ' ').replace(/\b(apply\s+)?(by|till|until|before)\s+\d{1,2}(st|nd|rd|th)?\s+[A-Za-z]{3,9}\b/gi, ' ').replace(/\b(19|20)\d\d(-\d\d)?\b/g, ' ').replace(/\b(recruitment|notification|apply online|apply|online|vacanc(y|ies)|posts?|jobs?|out|released|for|walk[- ]?in[- ]?interview|walk[- ]?in)\b/gi, ' ')
     .replace(/\b\d[\d,]*\b/g, ' ').replace(/^[\s,:;\-–—&]+|[\s,:;\-–—&]+$/g, '').replace(/\s*,\s*,/g, ',').replace(/\s{2,}/g, ' ').trim();
   const [a, ...b] = String(t || '').split(':');
-  for (const c of [b.join(':'), a].filter(c => !/(rs\.?|₹|per month|salary|pay)/i.test(c))) { const x = clean(c).replace(/\s+(and|&)\s*$/i, '').trim(); if ((x.match(/[A-Za-z]/g) || []).length >= 3) return x; }
+  for (const c of [b.join(':'), a].filter(c => !/(rs\.?|₹|per month|salary|pay)/i.test(c))) { const x = clean(c).replace(/\s+(and|&)\s*$/i, '').trim(); if ((x.match(/[A-Za-z]/g) || []).length >= 3 && !/^(other|others|various|different|and other)$/i.test(x)) return x; }
   return String(t || '');
 }
 // Place, job type and pay for Google's job format, read only from what the post already says (nothing is guessed)
