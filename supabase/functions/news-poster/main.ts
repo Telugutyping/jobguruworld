@@ -1061,6 +1061,8 @@ async function rebuild(id: number) {
 }
 async function run(body: any) {
   if (body.audittest) return [await auditOne(body.audittest)];
+  // {"writers":true}: a tiny test of every free backup writer (answer ok, or its error), with no secret in the answer
+  if (body.writers) return await Promise.all(BACKUPS.flatMap((b) => b.models.map(async (m) => { if (!env(b.key)) return `${b.name} ${m}: no key saved`; try { const a = await chat(b, m, 'Return JSON {"ok":true}', 50); return `${b.name} ${m}: ${a?.ok === true ? "ok" : "odd answer"}`; } catch (e) { return `${b.name} ${m}: ` + errText(e).replace(/organization `[^`]*`/g, "").slice(0, 200); } })));
   if (body.rebuild) return await rebuild(Number(body.rebuild));
   if (body.relink) {
     const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.relink)).single(); if (!it?.posted_id || !it.detail?.facts) return ["nothing to change"]; trust(it.detail.hosts);
