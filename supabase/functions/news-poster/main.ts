@@ -15,17 +15,20 @@ const db: any = env("SUPABASE_URL") ? createClient(env("SUPABASE_URL"), serverKe
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // both free
 // owner, 22 Dec 2026 (evening): "there is no target of 20, post as many as possible daily"; tiny notices (1 or 2 posts) and niche ones still wait.
 // The numbers below are only a safety ceiling for the free AI, with the approved mix kept: jobs first in number, then results, hall tickets, admissions.
-const PER_DAY: Record<string, number> = { job: 36, result: 12, admit: 9, admission: 3, scholarship: 0 };
-export const DAILY = 60;
-export const pace = (h: number) => Math.min(DAILY, 2 + Math.floor(h * 2.5)); // spread over the whole day
+// owner, 24 Dec 2026: "If it's capable to post daily 100, then let it post": no daily ceiling any more. The split below
+// (her answer of 24 Dec: jobs 34, results 12, hall tickets 9, admissions 3, scholarships 2 in every 60) is kept only as the mix:
+// after each 60 posts the same mix starts again, and when one kind has nothing left the others fill in.
+const PER_DAY: Record<string, number> = { job: 34, result: 12, admit: 9, admission: 3, scholarship: 2 };
+export const DAILY = Infinity;
+export const pace = (_h: number) => DAILY; // no ceiling: as many as the free writers manage
 // results, hall tickets and admissions get their share hour by hour, so that jobs are posted in the morning too
-export const share = (k: string, h: number) => k === "job" ? PER_DAY.job : Math.min(PER_DAY[k] || 0, Math.ceil((PER_DAY[k] || 0) * Math.max(h, 1) / 22));
+export const share = (k: string, _h: number, m = 1) => (PER_DAY[k] || 0) * m;
 // big news goes up at once, even past the day's number
 export const URGENT = /\b(ssc|10th|class x|inter(mediate)?|ts ?pc|tg ?pc|tspsc|tgpsc|appsc|upsc|neet|jee|eamcet|eapcet|icet|ecet|dsc|tet|group[- ]?(i|ii|iii|iv|1|2|3|4)\b|police|constable|si\b)/i;
 // Owner, 22 Dec 2026: "first take all India big jobs like IBPS, SSC, UPSC, railways, banks, LIC ... next we will go into statewide".
 // Each day: all-India jobs first, then state jobs, shared between every other state and Telangana / Andhra Pradesh.
 // Owner approved plan, 22 Dec 2026: all-India 5, state jobs from every state 5 (the state with fewest posts this week first), walk-in interviews 2.
-const JOB_MIX: Record<string, number> = { central: 17, state: 17, walkin: 2 };
+const JOB_MIX: Record<string, number> = { central: 16, state: 16, walkin: 2 }; // in every 34 jobs (owner, 24 Dec 2026)
 export const WALKIN = /\bwalk[- ]?in\b/i;
 export const groupOf = (d: any) => d.region === "private" || WALKIN.test(`${d.title_en || ""} ${d.title || ""}`) ? "walkin" : d.region === "central" ? "central" : "state";
 export const stateKey = (x: any) => x.region === "central" ? "" : stateName(`${x.title_en || x.title || ""} ${x.organisation || ""}`, x.region) || x.region || "";
@@ -61,7 +64,7 @@ export const walkinTooSoon = (it: any, f: any) => {
   const day = isoOk(f?.last_date) || isoOk(f?.exam_date) || isoOk(it.last_date);
   return !!day && (String(f?.apply_mode || "").toLowerCase() === "walk-in" || WALKIN.test(`${it.title_en || ""} ${it.title || ""} ${(f?.posts || []).join(" ")}`)) && daysFrom(day) < 3;
 };
-const MAX_TRIES_PER_DAY = 120; // room for the day's ceiling
+const MAX_TRIES_PER_DAY = 1500; // no daily ceiling now; this only stops a run-away loop
 
 const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
 // [address, kind, region when known, read again after this many hours]
@@ -980,10 +983,10 @@ async function step(it: any, live: boolean) {
 
 // which kind of job comes next: all-India jobs and state jobs in turn, the emptier share first (all-India when equal);
 // when one group has nothing left, the others fill the day
-export function jobGroups(done: any[]) {
-  if (done.length >= PER_DAY.job) return [];
+export function jobGroups(done: any[], m = 1) {
+  if (done.length >= PER_DAY.job * m) return [];
   const n = (g: string) => done.filter((d) => groupOf(d) === g).length;
-  const open = Object.keys(JOB_MIX).filter((g) => n(g) < JOB_MIX[g]);
+  const open = Object.keys(JOB_MIX).filter((g) => n(g) < JOB_MIX[g] * m);
   const out = open.sort((a, b) => n(a) / JOB_MIX[a] - n(b) / JOB_MIX[b]);
   for (const g of [...Object.keys(JOB_MIX), ""]) if (!out.includes(g)) out.push(g);
   return out;
@@ -1059,9 +1062,11 @@ export async function nextItem(kinds: string[]) {
   if (!full) { let pq = db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority"); for (const d of down) pq = pq.neq("site", d); const { data: pr } = await pq.order("id").limit(50);
     const top = [...(pr || [])].sort((a: any, b: any) => demand(b) - demand(a)); if (top.length) return top[0]; } // the daily top topics: most aspirants first too
   const cands: any[] = []; // the best of every kind and group; the one most aspirants want goes first
+  const base = Math.floor((done || []).length / 60) + 1; // the mix starts again after every 60 posts; if every kind is at its share, the next round opens
+  for (let m = base; m <= base + 3 && !cands.length; m++)
   for (const k of [...new Set(kinds)]) {
-    const mine = (done || []).filter((d: any) => d.kind === k), groups = k === "job" ? jobGroups(mine) : [""];
-    const urgentOnly = full || (k !== "job" && mine.length >= share(k, h));
+    const mine = (done || []).filter((d: any) => d.kind === k), groups = k === "job" ? jobGroups(mine, m) : [""];
+    const urgentOnly = full || (k !== "job" && mine.length >= share(k, h, m));
     if (urgentOnly && !["result", "admit"].includes(k)) continue;
     for (const g of groups) {
     let q = db.from("news_finder_items").select("*").eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`);
