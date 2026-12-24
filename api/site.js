@@ -76,11 +76,15 @@ const waStrip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g,
 const waCut = (v, n) => { let x = waStrip(v); if (x.length <= n) return x; x = x.slice(0, n + 1); x = x.slice(0, Math.max(x.lastIndexOf(' '), 1));
   if ((x.match(/\(/g) || []).length > (x.match(/\)/g) || []).length) x = x.slice(0, x.lastIndexOf('('));
   return x.replace(/(\s+(and|or|for|of|in|with|to))+\s*$/i, '').replace(/[\s,;:/(\-–&]+$/, '').trim(); };
-const waNoNotes = v => waStrip(v).replace(/\s*\([^)]*\)/g, '').replace(/[,;]\s*(depend|as per|based on|varies)[\s\S]*$/i, '').trim();
+const waNoNotes = v => waStrip(v).replace(/\s*\(([^)]*)\)/g, (t, inner) => /\d{3,}|\d,\d/.test(inner) ? t : '').replace(/[,;]\s*(depend|as per|based on|varies)[\s\S]*$/i, '').trim();
 const waEnFacts = html => { const part = (String(html || '').match(/<article[^>]*id="en"[\s\S]*?<\/article>/) || [])[0] || ''; let qual = '';
   for (const m of part.matchAll(/<small>([\s\S]*?)<\/small>\s*<span>([\s\S]*?)<\/span>/g)) { if (/qualif|eligib/i.test(waStrip(m[1]))) { qual = waStrip(m[2]); break; } }
   return { qual, pay: waStrip((part.match(/<div class="pay"[\s\S]*?<strong>([\s\S]*?)<\/strong>/) || [])[1]) }; };
-const waPay = p => { const x = waNoNotes(p); return !x ? '' : /\d/.test(x) ? 'Rs. ' + waCut(x.replace(/^(rs\.?|₹|inr)\s*/i, '').replace(/\s+to\s+(?=(rs\.?\s*|₹\s*)?\d)/gi, ' - '), 60) : waCut(x, 60); };
+const waPay = p => { let x = waNoNotes(p).replace(/₹\s*/g, 'Rs. ').replace(/\binr\s*/gi, 'Rs. ').trim(); if (!x) return '';
+  if (!/\d{3,}|\d,\d|\brs\.?\s*\d|lakh|lac\b/i.test(x)) return waCut(x, 60); // "Level 1 and 2" is not an amount
+  if (!/^(up\s*to\s+)?(rs\.?\s*)?\d/i.test(x)) return waCut(x, 60); // "Level 7 (44900-142400)" stays as written
+  const up = /^up\s*to\s+/i.test(x); x = x.replace(/^up\s*to\s+/i, '').replace(/^rs\.?\s*/i, '').replace(/\s+to\s+(?=(rs\.?\s*)?\d)/gi, ' - ');
+  return (up ? 'Up to ' : '') + 'Rs. ' + waCut(x, 60); };
 const factsOf = (r, html) => {
   const d = r.details_json || {}, facts = !['result', 'admit', 'guide'].includes(r.category), en = facts ? waEnFacts(html) : {};
   return { qual: facts ? waCut(d.card_qual || en.qual || r.qualification, 50) : '', pay: r.category === 'job' ? waPay(d.card_pay || en.pay || r.salary) : '', last: facts ? String(r.last_date || '').trim() : '' };
