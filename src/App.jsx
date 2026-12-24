@@ -932,7 +932,6 @@ const fullCopyText = (job, iframeDoc, lang="te") => {
     en:["Official notification","Official website","More jobs"],
   }[lang]||[];
   const end=[
-    `📖 Full details:\n\n${jobLink(job)}`,
     pdf?`📄 ${L[0]}:\n${pdf}`:null,
     site?`✅ ${L[1]}:\n${site}`:null,
     `🌐 ${L[2]}:\nhttps://www.jobguruworld.com/`
@@ -1052,7 +1051,7 @@ function ArticleView({job,onBack,onOpen}){
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"Download PDF",hi:"PDF डाउनलोड",te:"PDF డౌన్‌లోడ్"}[lang]||"Download PDF"}</a>}
         <InstallApp lang={lang} big/>
-        {[job.category==="guide"?["full",fullCopyText,t("copy"),t("copied")]:["share",j=>waShareText(j),t("copyShort"),t("copiedWa")]].map(([k,make,label,done])=>(
+        {[["full",fullCopyText,t("copy"),t("copied")]].map(([k,make,label,done])=>(
           <button key={k} onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}const text=make(job,d,lang);copyText(text).then(ok=>{if(ok){setCopied(k);setTimeout(()=>setCopied(""),3000);}else setManual(text);});}} style={{background:copied===k?"#1f9e54":"#fff",color:copied===k?"#fff":C.navy,border:`2px solid ${copied===k?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied===k?done:label}</button>
         ))}
         {manual&&<CopyByHand text={manual} lang={lang} onClose={()=>setManual("")}/>}
