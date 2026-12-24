@@ -328,16 +328,30 @@ const fromB64 = (s: string) => { const b = atob(s), u = new Uint8Array(b.length)
 export const GROQ_MODEL = "openai/gpt-oss-120b";
 // only free models: Groq's free plan, OpenRouter models marked ":free" (no billing is set up, so a paid model could not run anyway),
 // and Mistral's free "Experiment" plan
-export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean; headers?: Record<string, string>; trial?: boolean }[] = [
+export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean; headers?: Record<string, string>; trial?: boolean; fit?: number }[] = [
   // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too
   // owner, 24 Dec 2026: after Gemini, the writer that did best in the test goes first, each until its free limit is used up
   { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"], cap: 8000, json: false },
-  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.3-70b-versatile"], cap: 8192, json: false },
-  { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "openrouter/free"], cap: 16000, json: true },
+  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b", "qwen/qwen3-32b"], cap: 3500, json: false, fit: 14000 },
+  { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["openrouter/free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"], cap: 16000, json: true },
   { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
   { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true, headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } },
+  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.inference.ai.azure.com/chat/completions", models: ["gpt-4o-mini"], cap: 4000, json: true }, // the older GitHub Models address, in case the new one answers only "OK"
 ];
+// a writer with a small per-minute limit (Groq) gets the same prompt with the long news-site part shortened, never the instructions
+export function fitText(text: string, limit: number) {
+  if (text.length <= limit) return text;
+  let over = text.length - limit;
+  for (const head of ["DETAILS:\n", "DOCUMENT TEXT (read from the PDF; tables may have lost their columns):\n", "OFFICIAL NOTICE (wins wherever the two parts differ):\n"]) {
+    const i = text.indexOf(head); if (i < 0 || over <= 0) continue;
+    const start = i + head.length, endRaw = text.indexOf("\n\n", start + 200), end = endRaw < 0 ? text.length : endRaw, len = end - start;
+    const keep = Math.max(1500, len - over); if (keep >= len) continue;
+    text = text.slice(0, start + keep) + " [...]" + text.slice(end); over -= len - keep;
+  }
+  return text;
+}
 async function chat(b: (typeof BACKUPS)[number], model: string, text: string, max: number): Promise<any> {
+  if (b.fit) text = fitText(text, b.fit);
   const url = b.url.replace(/\{([A-Z_]+)\}/g, (_m, k) => encodeURIComponent(env(k)));
   if (b.name === "OpenRouter" && !/:free$|^openrouter\/free$/.test(model)) throw new Error("not a free model");
   const r = await fetch(url, {
