@@ -71,6 +71,8 @@ const backBar = l => `<div class="jgback"><a href="/"${l ? '' : ' data-auto'}>${
 const INST_JS = `<script>(function(){var b=document.querySelector('.jginst');if(!b)return;var st=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;if(st)return;b.hidden=false;var l=document.documentElement.lang||'en';try{l=localStorage.getItem('jgw_lang')||l;}catch(e){}var A={"en": "Tap the ⋮ menu at the top right of your browser, then \\"Install app\\" or \\"Add to Home screen\\".", "hi": "ब्राउज़र में ऊपर दाईं ओर ⋮ मेनू दबाएँ, फिर \\"Install app\\" या \\"Add to Home screen\\" चुनें।", "te": "బ్రౌజర్‌లో పైన కుడివైపు ⋮ మెనూ నొక్కి, \\"Install app\\" లేదా \\"Add to Home screen\\" ఎంచుకోండి."},I={"en": "On iPhone: tap Share, then \\"Add to Home Screen\\".", "hi": "iPhone पर: Share दबाएँ, फिर \\"Add to Home Screen\\" चुनें।", "te": "iPhoneలో: Share నొక్కి, \\"Add to Home Screen\\" ఎంచుకోండి."};b.addEventListener('click',function(){var e=window.__jgInstall;if(e){e.prompt();window.__jgInstall=null;return;}var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);var m=ios?I:A;alert(m[l]||m.en);});})();</script>`;
 
 // The WhatsApp message and preview text for a job (her format, Dec 24). App.jsx waShareText builds the same message, keep both alike.
+// no amount in the notice: the page shows no pay box (her rule, Dec 24; the saved article is not changed). App.jsx has the same.
+const noPayBox = html => String(html || '').replace(/<div class="pay"[^>]*>[\s\S]*?<\/div>/g, b => /\d/.test(((b.match(/<strong>([\s\S]*?)<\/strong>/) || [])[1] || '').replace(/<[^>]+>/g, '')) ? b : '');
 const waStrip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 // qualification at most 50 characters, cut at a whole word with no "…"; pay without notes in brackets (her rules, Dec 24)
 const waCut = (v, n) => { let x = waStrip(v); if (x.length <= n) return x; x = x.slice(0, n + 1); x = x.slice(0, Math.max(x.lastIndexOf(' '), 1));
@@ -79,11 +81,15 @@ const waCut = (v, n) => { let x = waStrip(v); if (x.length <= n) return x; x = x
 const waNoNotes = v => waStrip(v).replace(/\s*\([^)]*\)/g, '').replace(/[,;]\s*(depend|as per|based on|varies)[\s\S]*$/i, '').trim();
 const waEnFacts = html => { const part = (String(html || '').match(/<article[^>]*id="en"[\s\S]*?<\/article>/) || [])[0] || ''; let qual = '';
   for (const m of part.matchAll(/<small>([\s\S]*?)<\/small>\s*<span>([\s\S]*?)<\/span>/g)) { if (/qualif|eligib/i.test(waStrip(m[1]))) { qual = waStrip(m[2]); break; } }
-  return { qual, pay: waStrip((part.match(/<div class="pay"[\s\S]*?<strong>([\s\S]*?)<\/strong>/) || [])[1]) }; };
-const waPay = p => { const x = waNoNotes(p); return !x ? '' : /\d/.test(x) ? 'Rs. ' + waCut(x.replace(/^(rs\.?|₹|inr)\s*/i, '').replace(/\s+to\s+(?=(rs\.?\s*|₹\s*)?\d)/gi, ' - '), 60) : waCut(x, 60); };
+  const box = (part.match(/<div class="pay"[\s\S]*?<\/div>/) || [])[0] || '';
+  return { qual, pay: waStrip((box.match(/<strong>([\s\S]*?)<\/strong>/) || [])[1]), payBox: waStrip(box) }; };
+// no amount in the notice: no salary line at all (her rule, Dec 24); a stipend reads "Rs. X - Y / Month (Stipend)"
+const waPay = (p, ctx = '') => { const raw = waStrip(p), x = waNoNotes(p); if (!x || !/\d/.test(x) || /^(as per|check|see)\b/i.test(x)) return '';
+  const v = 'Rs. ' + waCut(x.replace(/^(rs\.?|₹|inr)\s*/i, '').replace(/\s*(\/-|per month|p\.?\s?m\.?|\/\s*month|a month|monthly)\s*$/i, '').replace(/\s+to\s+(?=(rs\.?\s*|₹\s*)?\d)/gi, ' - '), 50);
+  const all = `${raw} ${ctx}`; return v + (/month|p\.\s?m\.|per mensem/i.test(raw) || (/stipend/i.test(all) && /month/i.test(all)) ? ' / Month' : '') + (/stipend/i.test(all) ? ' (Stipend)' : ''); };
 const factsOf = (r, html) => {
   const d = r.details_json || {}, facts = !['result', 'admit', 'guide'].includes(r.category), en = facts ? waEnFacts(html) : {};
-  return { qual: facts ? waCut(d.card_qual || en.qual || r.qualification, 50) : '', pay: r.category === 'job' ? waPay(d.card_pay || en.pay || r.salary) : '', last: facts ? String(r.last_date || '').trim() : '' };
+  return { qual: facts ? waCut(d.card_qual || en.qual || r.qualification, 50) : '', pay: r.category === 'job' ? waPay(d.card_pay || en.pay || r.salary, `${en.payBox || ''} ${r.salary || ''}`) : '', last: facts ? String(r.last_date || '').trim() : '' };
 };
 export function waText(r, l, url, html) {
   // title in English like the labels (her sample, Dec 24); the link opens the page in the reader's language
@@ -544,7 +550,7 @@ export default async function handler(req, res) {
     if (r && KIND[r.category] && r.category !== 'guide' && lang !== 'en' && !art.includes(`id="${lang}"`)) { res.setHeader('Location', pathOf(r, 'en')); res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(301).end(); }
     let more = [];
     if (KIND[r.category] && r.category !== 'guide') { try { more = related(r, await rows(LIST)); } catch (e) { more = []; } }
-    if (r.category === 'job') art = withPlace(art, placeOf(r));
+    if (r.category === 'job') art = noPayBox(withPlace(art, placeOf(r)));
     art = readableLinks(art);
     const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => (r.category === 'guide' ? '' : toolCards(lang)) + relatedBlock(r, more, lang) + stateLink(r, lang) + m);
     return html(200, page, KIND[r.category] ? 300 : 1);

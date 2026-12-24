@@ -324,7 +324,7 @@ const inApp = fn => e => { if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctr
 const PAY_FROM={en:"Pay starts",hi:"वेतन शुरू",te:"జీతం మొదలు"};
 const payShort=(s,lang="en",n=42)=>{
   const x=String(s||"").replace(/\s+/g," ").trim();
-  if(!x||/as per notif|not specified|see notice|not given|decided by/i.test(x)) return "";
+  if(!x||!/\d/.test(x)||/^(as per|check|see)\b/i.test(x)||/as per notif|not specified|see notice|not given|decided by|prescribed rate/i.test(x)) return ""; // no amount: no pay on the card (her rule, Dec 24)
   const sc=x.match(/(\d{1,2},?\d{3})\s*-\s*\d{3,5}\s*\/\s*\d/);
   if(sc) return `${PAY_FROM[lang]||PAY_FROM.en} ₹${Number(sc[1].replace(/,/g,"")).toLocaleString("en-IN")}`;
   const y=x.replace(/\b(Rs|INR)\.?\s*/gi,"₹").replace(/\/-/g,"").replace(/₹\s+/g,"₹").replace(/\s*\((total|consolidated)[^)]*\)/gi,"");
@@ -799,15 +799,20 @@ const waCut=(v,n)=>{let x=waStrip(v);if(x.length<=n)return x;x=x.slice(0,n+1);x=
 const waNoNotes=v=>waStrip(v).replace(/\s*\([^)]*\)/g,"").replace(/[,;]\s*(depend|as per|based on|varies)[\s\S]*$/i,"").trim();
 const waEnFacts=html=>{const part=(String(html||"").match(/<article[^>]*id="en"[\s\S]*?<\/article>/)||[])[0]||"";let qual="";
   for(const m of part.matchAll(/<small>([\s\S]*?)<\/small>\s*<span>([\s\S]*?)<\/span>/g)){if(/qualif|eligib/i.test(waStrip(m[1]))){qual=waStrip(m[2]);break;}}
-  const pay=waStrip((part.match(/<div class="pay"[\s\S]*?<strong>([\s\S]*?)<\/strong>/)||[])[1]);return {qual,pay};};
-const waPay=p=>{const x=waNoNotes(p);return !x?"":/\d/.test(x)?"Rs. "+waCut(x.replace(/^(rs\.?|₹|inr)\s*/i,"").replace(/\s+to\s+(?=(rs\.?\s*|₹\s*)?\d)/gi," - "),60):waCut(x,60);};
+  const box=(part.match(/<div class="pay"[\s\S]*?<\/div>/)||[])[0]||"";
+  return {qual,pay:waStrip((box.match(/<strong>([\s\S]*?)<\/strong>/)||[])[1]),payBox:waStrip(box)};};
+// Her rule (Dec 24): no amount in the notice means no salary line at all: never "As per rules", "Check notification" or a guess.
+// A stipend shows as "Rs. X - Y / Month (Stipend)"; "/ Month" only when the notice says the amount is monthly.
+const waPay=(p,ctx="")=>{const raw=waStrip(p),x=waNoNotes(p);if(!x||!/\d/.test(x)||/^(as per|check|see)\b/i.test(x))return "";
+  const v="Rs. "+waCut(x.replace(/^(rs\.?|₹|inr)\s*/i,"").replace(/\s*(\/-|per month|p\.?\s?m\.?|\/\s*month|a month|monthly)\s*$/i,"").replace(/\s+to\s+(?=(rs\.?\s*|₹\s*)?\d)/gi," - "),50);
+  const all=`${raw} ${ctx}`;return v+(/month|p\.\s?m\.|per mensem/i.test(raw)||(/stipend/i.test(all)&&/month/i.test(all))?" / Month":"")+(/stipend/i.test(all)?" (Stipend)":"");};
 const waShareText = job => {
   // title in English like the labels (her sample, Dec 24); the link opens the page in the language open on the site
   const title=job.title||"";
   const facts=!["result","admit","guide"].includes(job.category), en=facts?waEnFacts(job.articleHtml):{};
   const posts=facts&&job.posts&&!new RegExp(`\\b${job.posts}\\b`).test(title.replace(/,/g,""))?` - ${job.posts} Posts`:"";
   const qual=facts?waCut(job.cardQual||en.qual||job.qual,50):"";
-  const pay=job.category==="job"?waPay(job.cardPay||en.pay||job.salary):"";
+  const pay=job.category==="job"?waPay(job.cardPay||en.pay||job.salary,`${en.payBox||""} ${job.salary||""}`):"";
   const mid=[qual?`🔹 Qualification: ${qual}`:null,pay?`🔹 Salary: ${pay}`:null,facts&&job.lastDate?`⏰ Last Date: ${job.lastDate}`:null].filter(Boolean);
   const lines=[`📢 ${title}${posts}`,...(mid.length?["",...mid]:[]),"","Full Details:","",jobLink(job),"","Share to friends 🙏"];
   return lines.join("\n");
@@ -1498,6 +1503,9 @@ const placeOfDb=db=>{const d=db.details_json||{},loc=d.job_schema?.locality,reg=
   return String(d.place||(loc?(reg&&reg!=="All India"&&reg!==loc?`${loc}, ${reg}`:loc):"")||(st&&st!=="All India"?st:"")).trim()||null;};
 const PLACE_L={en:"Place of work",hi:"कार्यस्थल",te:"పని చేసే ప్రదేశం"};
 // The same "Place of work" box as the server adds to article pages, for articles opened inside the app
+// Her rule (Dec 24): when the notice gives no salary or stipend amount, the page shows no pay box at all
+// ("As per rules" and the like are hidden when the page is shown; the saved article is not changed). api/site.js has the same.
+const noPayBox=html=>html?String(html).replace(/<div class="pay"[^>]*>[\s\S]*?<\/div>/g,b=>{const v=((b.match(/<strong>([\s\S]*?)<\/strong>/)||[])[1]||"").replace(/<[^>]+>/g,"");return /\d/.test(v)?b:"";}):html;
 const withPlace=(html,place)=>{if(!html||!place)return html;const e=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;");
   const box=l=>`<div class="jgplace" style="margin:10px 20px 0;padding:10px 14px;border:2px solid #14336e;border-radius:8px;color:#14336e;font-weight:700;font-size:16px;line-height:1.5">${PLACE_L[l]||PLACE_L.en}: <span style="color:#1c1c1c">${e(place)}</span></div>`;
   return html.replace(/(<article[^>]*\blang="(\w+)"[^>]*>)([\s\S]*?)(<\/article>)/g,(m,open,l,body,end)=>{if(/class="jgplace"/.test(body))return m;
@@ -1589,7 +1597,7 @@ const mapJob = db => ({
           pdfUrl: db.details_json?.notification_pdf || null,
           examDate: db.details_json?.exam_date || null,
           noticeDate: db.details_json?.notice_date || null,
-          articleHtml: (db.category||"job")==="job"?withPlace(db.details_json?.article_html||null,placeOfDb(db)):(db.details_json?.article_html||null),
+          articleHtml: (db.category||"job")==="job"?noPayBox(withPlace(db.details_json?.article_html||null,placeOfDb(db))):(db.details_json?.article_html||null),
           articleUrl: db.details_json?.article_url || null,
           shareText: db.details_json?.share_text || null,
           downloadPdf: db.details_json?.download_pdf || null,

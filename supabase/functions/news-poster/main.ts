@@ -341,6 +341,8 @@ export function articleText(html: string, url: string) {
   return best.slice(0, 24000);
 }
 // Fake job notices ask for a "registration fee" by UPI, Google Pay, PhonePe, Paytm or to a phone number. Official notices never do.
+// a pay line with no amount ("As per rules", "Stipend at the prescribed rate", "Check notification"): shown nowhere
+export const noAmount = (s: string) => !/\d/.test(s || "") || /^(as per|check|see)\b/i.test(String(s || "").trim());
 export const SCAM = /\b[\w.-]{2,}@(ybl|ibl|axl|upi|paytm|okaxis|oksbi|okicici|okhdfcbank|apl|yapl|ptyes|ptsbi|ptaxis|pthdfc)\b|\b(google ?pay|g ?pay|phone ?pe|paytm|upi id)\b[^\n]{0,80}\b(pay|send|transfer|deposit|fee)|\b(pay|send|transfer|deposit)\b[^\n]{0,60}\b(google ?pay|g ?pay|phone ?pe|paytm|upi|whatsapp)\b|\bpay\b[^\n]{0,40}\b(to|on) (this )?(mobile|phone) (no|number)/i;
 const sourceText = (it: any) => [
   it.detail.notice ? "OFFICIAL NOTICE (wins wherever the two parts differ):\n" + it.detail.notice : "", "DETAILS:\n" + it.detail.ref,
@@ -465,7 +467,7 @@ const writePrompt = (it: any, lang: string, part: number, parts: number) => SHOR
   `Sections, in this order, each with a natural heading in the article's language (no number before the heading). Leave out a section only when there is no fact for it:\n${sectionsOf(it.kind, part, parts)}`,
   parts > 1 ? `This is part ${part + 1} of ${parts} of one article. Write ONLY the sections listed here, each one complete, and do not say here what belongs to these sections of the other parts: ${SECTIONS[it.kind].split("\n").filter((x) => !sectionsOf(it.kind, part, parts).includes(x)).map((x) => x.replace(/^\d+ /, "").split(/[:.]/)[0]).join(", ")}.` : "",
   "Every row of the facts' lists gets its own table row or list point: never 'such as', 'for example', 'and others', never only group totals. Start a table or list directly, without a sentence that announces it; before a second table put only a short red label.",
-  part ? 'Return JSON {"sections":[[section number from the list above,"heading","html"]]}' : 'Return JSON {"title":"page title, by the TITLE rule","h1":"headline with the same search words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam or interview, time, release date, posts", result: "exam, stage, posts, candidates selected", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[[section number from the list above,"heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}',
+  part ? 'Return JSON {"sections":[[section number from the list above,"heading","html"]]}' : 'Return JSON {"title":"page title, by the TITLE rule","h1":"headline with the same search words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam or interview, time, release date, posts", result: "exam, stage, posts, candidates selected", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"","pay_label":"Salary, Pay Scale or Stipend","pay":"short amount with Rs., or empty when the notice gives no amount (never As per rules)","pay_note":"one short line or empty","card_qual":"' + (lang === "en" ? 'the qualification in at most 6 English words, e.g. 10th Pass + ITI, Any Degree, B.Tech (Civil); empty when not given' : '') + '","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[[section number from the list above,"heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}',
   "FACTS (figures here are already checked and win over the text):", JSON.stringify(it.detail.facts),
   "SOURCE TEXT (for the remaining details):", sourceText(it)].join("\n");
 
@@ -562,7 +564,8 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   a.intro = iso(a.intro || ""); for (const k of ["title", "h1", "org_line", "pay_note"]) a[k] = iso(a[k] || ""); a.box = a.box.map((p: any) => [p[0], iso(p[1])]); a.sections = a.sections.map((s: any) => [String(s[0]).replace(/^\s*\d+\s*[.):-]?\s+(?=\D)/, ""), iso(s[1]).replace(/^\s*<p>(?:(?!<\/p>|class="lbl")[\s\S])*:\s*<\/p>\s*(?=<(?:table|ul|ol))/i, "")]);
   a.org_line = strip(a.org_line).split(" · ").filter((x: string) => !UNKNOWN.test(x)).join(" · ");
   if (UNKNOWN.test(strip(a.pay_note))) a.pay_note = "";
-  if (!strip(f.pay)) { a.pay = ""; a.pay_note = ""; }
+  // owner, 24 Dec 2026: no salary or stipend amount in the notice means no pay box at all (never "As per rules" or a guess)
+  if (!strip(f.pay) || noAmount(strip(f.pay))) { a.pay = ""; a.pay_note = ""; }
   const unknown = UNKNOWN;
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => unknown.test(strip(inner)) && strip(inner).length < 160 ? "" : t)]).filter((s: any) => strip(s[1]).length > 3);
   // the same sentence or point written twice: keep the first one
@@ -574,7 +577,7 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
     return rows.length && rows.every((c) => c.length > 1 && c.slice(1).every((x) => /^[-–—]?$/.test(x))) ? "<ul>" + rows.map((c) => `<li>${c[0]}</li>`).join("") + "</ul>" : t;
   })]);
   if (l !== "en") a.box = a.box.map((p: any) => [p[0], p[1].replace(/ or /g, l === "te" ? " లేదా " : " या ").replace(/\byears?\b/gi, l === "te" ? "ఏళ్లు" : "वर्ष").replace(/^online$/i, l === "te" ? "ఆన్‌లైన్" : "ऑनलाइन")]);
-  if (none.test(strip(a.pay))) a.pay = "";
+  if (none.test(strip(a.pay)) || noAmount(strip(a.pay))) { a.pay = ""; a.pay_note = ""; }
   if (none.test(strip(a.pay_note)) || strip(a.pay_note) === strip(a.pay)) a.pay_note = "";
   return a;
 }
@@ -794,10 +797,12 @@ async function post(it: any, live: boolean) {
   const LABEL: Record<string, string> = { job: it.region === "telangana" ? "Telangana Govt" : it.region === "andhra" ? "AP Govt" : it.region === "other-state" ? "State Govt" : "Central Govt", admit: "Admit Cards", result: "Results", admission: "Admissions", scholarship: "Scholarships" };
   const single = it.kind === "job" && (f.posts || []).length === 1 && f.town && f.state && isoOk(f.notice_date) && isoOk(f.last_date) && it.official_url;
   const row = { category: live ? it.kind : "preview", sub_category: it.region === "private" ? "Private" : String(f.section || "").replace(/\s*\(.*$/, "") || LABEL[it.kind], title_en: strip(a.en.title).slice(0, 300), title_te: a.te ? strip(a.te.title).slice(0, 300) : null, organization: f.org_short || f.org_full || it.organisation || "",
-    vacancies: String(f.vacancies || ""), qualification: f.qualification || "", salary: f.pay || "", last_date: niceDate(isoOk(f.last_date)), apply_url: (["result", "admit", "key"].includes(it.kind) ? directLink(it) : "") || safe(f.apply_url) || safe(f.download_url) || safe(f.website) || "", is_urgent: false, is_hot: false,
+    vacancies: String(f.vacancies || ""), qualification: f.qualification || "", salary: noAmount(strip(f.pay || "")) ? "" : f.pay || "", last_date: niceDate(isoOk(f.last_date)), apply_url: (["result", "admit", "key"].includes(it.kind) ? directLink(it) : "") || safe(f.apply_url) || safe(f.download_url) || safe(f.website) || "", is_urgent: false, is_hot: false,
     details_json: { kind: it.kind, age: [f.age, f.age_as_on && "as on " + f.age_as_on].filter(Boolean).join(" "), fee: f.fee || "", title_hi: strip(a.hi.title).slice(0, 300), exam_date: isoOk(f.exam_date) || null, result_date: isoOk(f.result_date) || null, notice_no: f.notice_no || "", notice_date: isoOk(f.notice_date),
       ...(stateName(f.state, it.region) ? { state: stateName(f.state, it.region) } : {}),
       ...(it.kind === "job" && placeFrom(f) ? { place: placeFrom(f) } : {}),
+      // short qualification for the job card and the WhatsApp share text (owner, 24 Dec 2026), e.g. "10th Pass + ITI"
+      ...(it.kind === "job" && strip(a.en.card_qual || "") && strip(a.en.card_qual).length <= 50 ? { card_qual: strip(a.en.card_qual) } : {}),
       article_html: buildArticle(tpl.slice(0, tpl.indexOf("</head>")), it), official_page: safe(f.website), notification_pdf: safe(it.official_url), found_via: it.url, auto_posted: true,
       ...(single ? { job_schema: { title: f.posts[0], locality: f.town, region: f.state, last_time: f.last_time || "", ...(Number(f.monthly_pay) > 0 ? { monthly_pay: Number(f.monthly_pay) } : {}) } } : {}) } };
   if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
