@@ -833,7 +833,7 @@ async function post(it: any, live: boolean) {
     details_json: { kind: it.kind, age: [f.age, f.age_as_on && "as on " + f.age_as_on].filter(Boolean).join(" "), fee: f.fee || "", title_hi: strip(a.hi.title).slice(0, 300), exam_date: isoOk(f.exam_date) || null, result_date: isoOk(f.result_date) || null, notice_no: f.notice_no || "", notice_date: isoOk(f.notice_date),
       ...(stateName(f.state, it.region) ? { state: stateName(f.state, it.region) } : {}),
       ...(it.kind === "job" && placeFrom(f) ? { place: placeFrom(f) } : {}),
-      article_html: buildArticle(tpl.slice(0, tpl.indexOf("</head>")), it), official_page: safe(f.website), notification_pdf: safe(it.official_url), found_via: it.url, auto_posted: true,
+      article_html: buildArticle(tpl.slice(0, tpl.indexOf("</head>")), it), official_page: safe(f.website), notification_pdf: safe(it.official_url), found_via: it.url, auto_posted: true, ...((it.detail.ai || []).length ? { writer: it.detail.ai.join("+").toLowerCase() } : {}), // owner, 24 Dec 2026: which free AI wrote it (gemini, groq)
       ...(single ? { job_schema: { title: f.posts[0], locality: f.town, region: f.state, last_time: f.last_time || "", ...(Number(f.monthly_pay) > 0 ? { monthly_pay: Number(f.monthly_pay) } : {}) } } : {}) } };
   if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
   sameYears(row);
