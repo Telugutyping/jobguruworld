@@ -494,7 +494,8 @@ function injectShell(base, title, desc, url, body, head = '') {
 async function appShell(req) {
   // a test copy (*.vercel.app) reads its own app page; the live site reads www.jobguruworld.com
   const h = String(req?.headers?.host || ''), from = /(^|\.)vercel\.app$/.test(h) ? 'https://' + h : SITE;
-  if (!shellHtml) { try { const b = await fetch(from + '/index.html'); const t = b.ok ? await b.text() : ''; if (/<div id="root">/.test(t) && /<script/.test(t)) shellHtml = t; } catch (e) { console.error(e); } }
+  // a test copy is locked behind the owner's Vercel sign-in: pass her own sign-in cookie along, so the copy can read its own app page
+  if (!shellHtml) { try { const b = await fetch(from + '/index.html', from === SITE ? {} : { headers: { cookie: String(req?.headers?.cookie || '') } }); const t = b.ok ? await b.text() : ''; if (/<div id="root">/.test(t) && /<script/.test(t)) shellHtml = t; } catch (e) { console.error(e); } }
   return shellHtml;
 }
 
@@ -532,8 +533,9 @@ export default async function handler(req, res) {
     if (p === 'home') {
       // never fails: without the list or the app page, the front page still opens as before
       const base = await appShell(req);
-      if (!base) { const r = await fetch(SITE + '/index.html'); return html(r.ok ? 200 : 503, await r.text(), 60); }
-      let list = []; try { list = await rows(LIST); } catch (e) { console.error(e); return html(200, base, 60); }
+      let list = []; try { list = await rows(LIST); } catch (e) { console.error(e); if (base) return html(200, base, 60); }
+      // without the app page, a plain page with the same lists (never another copy's app page, whose scripts would not load here)
+      if (!base) { const x = homePage(list, '<head></head><body><div id="root"></div></body>'); const body = (x.match(/<div id="root">([\s\S]*)<\/div>\s*<\/body>/) || [])[1] || ''; return html(200, shell('JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'Latest central and state government jobs, results, hall tickets and admissions from all over India, with last dates.', SITE + '/', body.replace(/^<main[^>]*>|<\/main>$/g, '')), 60); }
       return html(200, homePage(list, base));
     }
     if (p === 'latest') return html(200, latestPage(await rows(LIST)));
