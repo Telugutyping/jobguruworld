@@ -182,7 +182,7 @@ ${CLARITY}</head>`;
       .replace(/(data-l="(\w+)" aria-pressed=")(true|false)"/g, (m, a, x) => `${a}${x === l}"`)
       .replace(/show\(saved===[^;]*;/, `show("${l}");`);
   }
-  return out.replace(/<\/body>/i, () => `<p class="jgend"><a href="/latest">More open jobs, hall tickets and admissions / మరిన్ని తాజా ప్రకటనలు</a></p>\n<div class="jgend" style="font-weight:400">${BROWSE}</div>\n<p class="jgend" style="font-weight:400;font-size:14px"><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a> · <a href="/terms">Terms</a></p>\n</body>`);
+  return out.replace(/<\/body>/i, () => `<p class="jgend"><a href="/latest">${{ en: 'More open jobs, hall tickets and admissions', hi: 'और खुली नौकरियाँ, एडमिट कार्ड और प्रवेश', te: 'మరిన్ని తాజా ఉద్యోగాలు, హాల్ టికెట్లు, ప్రవేశాలు' }[l] || 'More open jobs, hall tickets and admissions'}</a></p>\n<div class="jgend" style="font-weight:400">${BROWSE}</div>\n<p class="jgend" style="font-weight:400;font-size:14px"><a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a> · <a href="/terms">Terms</a></p>\n</body>`);
 }
 
 // Google's job format. Added only when the facts are complete and confirmed (details_json.job_schema),
@@ -234,6 +234,10 @@ export function jobPay(r) {
   const s = r.details_json?.job_schema || {};
   if (+s.monthly_pay > 0) return { '@type': 'MonetaryAmount', currency: 'INR', value: { '@type': 'QuantitativeValue', value: +s.monthly_pay, unitText: 'MONTH' } };
   let t = String(r.salary || '');
+  // a yearly package in lakh, e.g. "Annual CTC up to Rs 25 lacs": read as a yearly amount (only when the post says it is yearly)
+  const lk = t.match(/(\d+(?:\.\d+)?)\s*(?:-|–|to)?\s*(\d+(?:\.\d+)?)?\s*(?:lakhs?|lacs?|lpa)\b/i);
+  if (lk && /per annum|per year|annual|yearly|\bctc\b|\blpa\b/i.test(t)) { const a = Math.round(+lk[1] * 100000), b = lk[2] ? Math.round(+lk[2] * 100000) : 0;
+    if (a >= 100000 && a <= 50000000) return { '@type': 'MonetaryAmount', currency: 'INR', value: { '@type': 'QuantitativeValue', ...(b > a ? { minValue: a, maxValue: b } : { value: a }), unitText: 'YEAR' } }; }
   if (!t || /lakh|lpa|per lecture|pay band|grade pay|pre-revised|not specified|decided by|as per|honorarium/i.test(t)) return null;
   t = t.split(/\+|\bplus\b/i)[0];
   const n = (t.match(/\d[\d,]*\d|\d/g) || []).map(x => +x.replace(/,/g, '')).filter(x => x >= 5000 && x <= 1000000);
