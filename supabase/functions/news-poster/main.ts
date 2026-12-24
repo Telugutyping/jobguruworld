@@ -692,7 +692,8 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   if (!strip(f.pay)) { a.pay = ""; a.pay_note = ""; }
   // owner, 24 Dec 2026: never "as per rules", "as per schedule", "check notification": a table row or a sentence that says only
   // that is taken out, whichever free AI wrote it; the rest of the paragraph stays
-  const vague = new RegExp(UNKNOWN.source, "i");
+  // owner, 25 Dec 2026 (strict rule): no other job site is ever named in our articles; a sentence or table row that names one is taken out
+  const vague = new RegExp(UNKNOWN.source + "|" + RIVALS.source, "i");
   const cut = (h: string) => ("<>" + String(h)).replace(/<tr\b[^>]*>((?:(?!<\/tr>)[\s\S])*)<\/tr>/gi, (t, inner) => vague.test(strip(inner)) ? "" : t)
     .replace(/>([^<]+)(?=<|$)/g, (_t, txt) => ">" + txt.split(/(?<=[.!?।])\s+/).filter((x: string) => !vague.test(x)).join(" ")).slice(2).replace(/<(li|p)\b[^>]*>\s*<\/\1>/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "").replace(/(?:<(p|li|strong|b)\b[^>]*>\s*)?[A-Z][\w ]{0,30}:\s*(?:<\/(p|li|strong|b)>\s*)*$/, "").replace(/(^|\.\s)[A-Z][\w ]{0,25}:\s*(?=[A-Z][\w ]{0,25}:)/g, "$1").replace(/(?:<(p|li)\b[^>]*>\s*)+$/, "");
   a.intro = cut(a.intro || ""); a.sections = a.sections.map((s: any) => [s[0], cut(s[1])]).filter((s: any) => strip(s[1]).length > 3);
@@ -712,6 +713,8 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   return a;
 }
 
+// other job sites, never named in an article (owner, 25 Dec 2026); the government's own Employment News is not one of them
+export const RIVALS = /free\s*job\s*alert|sarkari\s*result|sarkari\s*jobs?\b|sarkari\s*naukri|adda\s*247|testbook|jagran\s*josh|careers\s*360|freshers\s*live|naukri\.com|\bnaukri\b|eenadu\s*pratibha|pratibha\.net|sakshi\s*education|manabadi|\bindeed\b|ఫ్రీ\s*జాబ్\s*అలర్ట్|ఈనాడు\s*ప్రతిభ|సాక్షి\s*ఎడ్యుకేషన్|अड्डा\s*247|सरकारी\s*रिजल्ट|फ्री\s*जॉब\s*अलर्ट/i;
 // ------------------------------------------------------------ 5. CHECK
 // removes one repeated sentence or list point; tables and headings are never touched, and a section keeps at least one line
 const HOME = /\bage\b|qualif|eligib|\bfee|who can|వయో|వయస్సు|అర్హత|రుసుము|ఫీజు|आयु|योग्यता|पात्रता|शुल्क/i;
