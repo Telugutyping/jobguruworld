@@ -131,7 +131,7 @@ const T = {
     posts:"posts", post:"post", seeNotice:"Posts: see notice", qualNotice:"Qualification: see notice", lastDay:"Last day today", noDate:"Last date: see notice", daysLeft:n=>`${n}d left`,
     "Very Hard":"Very Hard", Hard:"Hard", Medium:"Medium", Easy:"Easy",
     back:"← All jobs", shareWa:"Share on WhatsApp", shareTg:"Share on Telegram",
-    copy:"Copy full", waCopy:"WhatsApp copy", copied:"✓ Copied",
+    copy:"Copy full", copyShort:"Copy", copiedWa:"Copied! Paste in WhatsApp", waCopy:"WhatsApp copy", copied:"✓ Copied",
     quickLinks:"Quick Links", learn:"Learn", aboutCol:"About", allJobs:"All Jobs",
     langLabel:"Language",
   },
@@ -150,7 +150,7 @@ const T = {
     posts:"पद", post:"पद", seeNotice:"पद: अधिसूचना देखें", qualNotice:"योग्यता: अधिसूचना देखें", lastDay:"आज अंतिम दिन", noDate:"अंतिम तिथि: अधिसूचना देखें", daysLeft:n=>`${n} दिन शेष`,
     "Very Hard":"बहुत कठिन", Hard:"कठिन", Medium:"मध्यम", Easy:"आसान",
     back:"← सभी नौकरियां", shareWa:"WhatsApp पर शेयर करें", shareTg:"Telegram पर शेयर करें",
-    copy:"पूरा कॉपी", waCopy:"WhatsApp कॉपी", copied:"✓ कॉपी हो गया",
+    copy:"पूरा कॉपी", copyShort:"कॉपी", copiedWa:"कॉपी हो गया! WhatsApp में पेस्ट करें", waCopy:"WhatsApp कॉपी", copied:"✓ कॉपी हो गया",
     quickLinks:"त्वरित लिंक", learn:"पढ़ाई", aboutCol:"जानकारी", allJobs:"सभी नौकरियां",
     langLabel:"भाषा",
     All:"सभी", "Central Govt":"केंद्र सरकार", "State PSC":"राज्य PSC", Banking:"बैंकिंग", Railway:"रेलवे",
@@ -172,7 +172,7 @@ const T = {
     posts:"పోస్టులు", post:"పోస్టు", seeNotice:"పోస్టులు: నోటిఫికేషన్ చూడండి", qualNotice:"అర్హత: నోటిఫికేషన్ చూడండి", lastDay:"ఈరోజే చివరి రోజు", noDate:"చివరి తేదీ: నోటిఫికేషన్ చూడండి", daysLeft:n=>`ఇంకా ${n} రోజులు`,
     "Very Hard":"చాలా కష్టం", Hard:"కష్టం", Medium:"మధ్యస్థం", Easy:"సులభం",
     back:"← అన్ని ఉద్యోగాలు", shareWa:"WhatsAppలో షేర్ చేయండి", shareTg:"Telegramలో షేర్",
-    copy:"పూర్తి కాపీ", waCopy:"WhatsApp కాపీ", copied:"✓ కాపీ అయింది",
+    copy:"పూర్తి కాపీ", copyShort:"కాపీ", copiedWa:"కాపీ అయింది! WhatsAppలో పేస్ట్ చేయండి", waCopy:"WhatsApp కాపీ", copied:"✓ కాపీ అయింది",
     quickLinks:"క్విక్ లింకులు", learn:"నేర్చుకోండి", aboutCol:"మా గురించి", allJobs:"అన్ని ఉద్యోగాలు",
     langLabel:"భాష",
     All:"అన్నీ", "Central Govt":"కేంద్ర ప్రభుత్వం", "State PSC":"రాష్ట్ర PSC", Banking:"బ్యాంకింగ్", Railway:"రైల్వే",
@@ -776,11 +776,43 @@ Keep response brief and encouraging.`}]})
    DETAIL PAGE
 ═══════════════════════════════════════════════════════ */
 // Shared links open the ready-made article page in the reader's language, so WhatsApp and Google can read it
-const jobLink = job => {
+const linkLang = job => {
   let l="en"; try{l=localStorage.getItem("jgw_lang")||"en";}catch(e){}
   if(job.articleUrl) l="te";
   else if(l==="te"&&!job.teluguTitle) l="en"; // posts for other states have no Telugu page
-  return `https://www.jobguruworld.com${jobPath(job,l)}`;
+  else if(l==="hi"&&!job.hindiTitle) l="en";
+  return l;
+};
+const jobLink = job => `https://www.jobguruworld.com${jobPath(job,linkLang(job))}`;
+
+// Share and Copy on a job page (her format, Dec 24): title, qualification, salary, last date, then ONE link
+// (this job's page, in the language open on the site) on its own line with a blank line before it, so WhatsApp
+// shows it blue with the photo preview. No homepage, PDF or apply links; every value comes from the job's own data.
+const waShareText = job => {
+  const l=linkLang(job);
+  const title=(l==="te"&&job.teluguTitle)||(l==="hi"&&job.hindiTitle)||job.title||"";
+  const facts=!["result","admit","guide"].includes(job.category);
+  const posts=facts&&job.posts&&!new RegExp(`\\b${job.posts}\\b`).test(title.replace(/,/g,""))?` - ${job.posts} Posts`:"";
+  const qual=facts?(job.cardQual||shortText(job.qual,110)):"";
+  const pay=job.category==="job"?String(job.cardPay||job.salary||"").trim():"";
+  const payLine=!pay?null:/\d/.test(pay)?`🔹 Salary: Rs. ${shortText(pay.replace(/^(rs\.?|₹|inr)\s*/i,""),80)}`:`🔹 Salary: ${shortText(pay,80)}`;
+  const last=facts&&job.lastDate?`⏰ Last Date: ${job.lastDate}`:null;
+  const lines=[`📢 ${title}${posts}`];
+  const mid=[qual?`🔹 Qualification: ${qual}`:null,payLine,last].filter(Boolean);
+  if(mid.length) lines.push("",...mid);
+  lines.push("","Full Details:","",jobLink(job));
+  return lines.join("\n");
+};
+const isMobileDevice = () => { try{ return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||"")); }catch(e){ return false; } };
+// Phones: the phone's own share sheet (WhatsApp is in it). Computers, or if that is not there: WhatsApp's own link.
+const shareJob = async job => {
+  const text=waShareText(job);
+  if(isMobileDevice()&&navigator.share){
+    try{ await navigator.share({text}); return; }catch(e){ if(e&&e.name==="AbortError") return; }
+  }
+  const wa=`https://wa.me/?text=${encodeURIComponent(text)}`;
+  const w=window.open(wa,"_blank");
+  if(w){ try{ w.opener=null; }catch(e){} } else window.location.href=wa;
 };
 // One message with everything: title, key facts, full article, official PDF and apply links
 const shareText = (job,withLink=true) => job.shareText ? [
@@ -891,6 +923,7 @@ const fullCopyText = (job, iframeDoc, lang="te") => {
     en:["Official notification","Official website","More jobs"],
   }[lang]||[];
   const end=[
+    `📖 Full details:\n\n${jobLink(job)}`,
     pdf?`📄 ${L[0]}:\n${pdf}`:null,
     site?`✅ ${L[1]}:\n${site}`:null,
     `🌐 ${L[2]}:\nhttps://www.jobguruworld.com/`
@@ -970,10 +1003,28 @@ const copyText = async text => {
   }catch(e){ return false; }
 };
 
+// If the phone will not copy, show the message in a box with all of it selected, so it can be copied by hand
+function CopyByHand({text,lang,onClose}){
+  const box=useRef(null);
+  useEffect(()=>{try{box.current.focus();box.current.select();box.current.setSelectionRange(0,text.length);}catch(e){}},[text]);
+  const L={en:["Copy this message","Press and hold the text, choose Copy, then paste it in WhatsApp.","Close"],hi:["यह संदेश कॉपी करें","टेक्स्ट को दबाकर रखें, Copy चुनें, फिर WhatsApp में पेस्ट करें।","बंद करें"],te:["ఈ సందేశాన్ని కాపీ చేయండి","టెక్స్ట్‌ను నొక్కి పట్టుకుని Copy ఎంచుకోండి, తర్వాత WhatsAppలో పేస్ట్ చేయండి.","మూసివేయండి"]}[lang]||["Copy this message","Press and hold the text, choose Copy, then paste it in WhatsApp.","Close"];
+  return(
+    <div role="dialog" aria-modal="true" aria-label={L[0]} onClick={e=>{if(e.target===e.currentTarget)onClose();}} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+      <div style={{background:"#fff",borderRadius:10,padding:16,width:"100%",maxWidth:520}}>
+        <div style={{fontWeight:800,fontSize:16,color:C.navy,marginBottom:6}}>{L[0]}</div>
+        <div style={{fontSize:13,color:"#444",marginBottom:8}}>{L[1]}</div>
+        <textarea ref={box} readOnly value={text} onFocus={e=>e.target.select()} style={{width:"100%",height:220,fontSize:14,padding:8,boxSizing:"border-box",border:"1px solid #ccc",borderRadius:6}}/>
+        <button type="button" onClick={onClose} style={{marginTop:10,background:C.navy,color:"#fff",border:"none",borderRadius:6,padding:"8px 16px",fontSize:14,fontWeight:700,cursor:"pointer"}}>{L[2]}</button>
+      </div>
+    </div>
+  );
+}
+
 function ArticleView({job,onBack,onOpen}){
   const ref=useRef(null);
   const [h,setH]=useState(1200);
   const [copied,setCopied]=useState("");
+  const [manual,setManual]=useState("");
   const {lang}=useLang();
   const t=useT();
   // Keep the article's own language buttons in step with the site switch
@@ -988,13 +1039,14 @@ function ArticleView({job,onBack,onOpen}){
     <div style={{maxWidth:760,margin:"0 auto",padding:"12px 0 24px"}}>
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 16px",flexWrap:"wrap"}}>
         <BackButton lang={lang} onClick={()=>goBack(onBack)}/>
-        <a href={`https://wa.me/?text=${encodeURIComponent(shareText(job))}`} target="_blank" rel="noreferrer" style={{background:"#1f9e54",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareWa")}</a>
+        <button type="button" onClick={()=>shareJob(job)} style={{background:"#1f9e54",color:"#fff",border:"none",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t("shareWa")}</button>
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"Download PDF",hi:"PDF डाउनलोड",te:"PDF డౌన్‌లోడ్"}[lang]||"Download PDF"}</a>}
         <InstallApp lang={lang} big/>
-        {[["full",fullCopyText,t("copy")]].map(([k,make,label])=>(
-          <button key={k} onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}copyText(make(job,d,lang)).then(ok=>{if(ok){setCopied(k);setTimeout(()=>setCopied(""),2500);}});}} style={{background:copied===k?"#1f9e54":"#fff",color:copied===k?"#fff":C.navy,border:`2px solid ${copied===k?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied===k?t("copied"):label}</button>
+        {[job.category==="guide"?["full",fullCopyText,t("copy"),t("copied")]:["share",j=>waShareText(j),t("copyShort"),t("copiedWa")]].map(([k,make,label,done])=>(
+          <button key={k} onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}const text=make(job,d,lang);copyText(text).then(ok=>{if(ok){setCopied(k);setTimeout(()=>setCopied(""),3000);}else setManual(text);});}} style={{background:copied===k?"#1f9e54":"#fff",color:copied===k?"#fff":C.navy,border:`2px solid ${copied===k?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied===k?done:label}</button>
         ))}
+        {manual&&<CopyByHand text={manual} lang={lang} onClose={()=>setManual("")}/>}
       </div>
       {job.category!=="guide"&&jobClosed(job)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}><b style={{display:"inline-block",background:"#c62828",color:"#fff",fontWeight:900,padding:"2px 10px",borderRadius:5,marginRight:6}}>{{en:"CLOSED",hi:"बंद",te:"ముగిసింది"}[lang]||"CLOSED"}</b>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
       {!gtLang()&&needsMt(job,lang)&&<div className="notranslate" style={{margin:"12px 16px 0",background:"#fff8e1",border:"1px solid #f0c36d",borderRadius:8,padding:"8px 12px",fontSize:13,color:"#6b4e00",lineHeight:1.5}}>{lang==="te"?"ఈ గైడ్‌ను Google ఉచిత అనువాదంతో తెలుగులో చూపిస్తున్నాం. కొన్ని పదాలు తప్పుగా ఉండవచ్చు.":"यह गाइड Google के मुफ़्त अनुवाद से हिंदी में दिखाई जा रही है। कुछ शब्द गलत हो सकते हैं।"}</div>}
@@ -1139,7 +1191,7 @@ function OldJobDetailPage({job,onBack}){
             ))}
           </div>
           <div style={{flex:1}}/>
-          <button onClick={()=>window.open(`https://wa.me/?text=${encodeURIComponent(`🎓 JobGuruWorld.com — ${job.title}\n📌 Posts: ${job.posts||"See notice"}\n💰 ${job.salary}\n📅 Last Date: ${job.lastDate}\njobguruworld.com`)}`)} style={{background:"#25D366",color:"#fff",border:"none",borderRadius:6,padding:"6px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>📤 WhatsApp</button>
+          <button onClick={()=>shareJob(job)} style={{background:"#25D366",color:"#fff",border:"none",borderRadius:6,padding:"6px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>📤 WhatsApp</button>
           <a href="https://tspsc.gov.in" target="_blank" rel="noreferrer" style={{background:"#f1f5f9",color:C.blue,borderRadius:6,padding:"6px 12px",fontSize:11,fontWeight:700,textDecoration:"none"}}>📄 Notification</a>
           <a href="https://tspsc.gov.in/apply" target="_blank" rel="noreferrer" style={{background:C.gold,color:"#fff",borderRadius:6,padding:"6px 14px",fontSize:11,fontWeight:900,textDecoration:"none"}}>✅ Apply Now →</a>
         </div>
@@ -1416,7 +1468,7 @@ function OldJobDetailPage({job,onBack}){
             <div style={{fontSize:12,fontWeight:900,color:C.navy,marginBottom:9}}>Quick Actions</div>
             {[["✅ Apply Now →",C.gold,"#fff",job.applyUrl],["📄 Official Notification","#dbeafe",C.blue,job.pdfUrl],["📤 WhatsApp Share","#dcfce7",C.green,null],["🌐 Translate to My Language",C.goldLight,"#92400e",null]].filter(([l,,,h])=>h||l.includes("WhatsApp")||l.includes("Translate")).map(([l,bg,col,href])=>(
               href?<a key={l} href={href} target="_blank" rel="noreferrer" style={{display:"block",background:bg,color:col,borderRadius:7,padding:"8px 12px",fontSize:12,fontWeight:700,marginBottom:6,textDecoration:"none",textAlign:"center"}}>{l}</a>
-              :<button key={l} onClick={l.includes("WhatsApp")?()=>window.open(`https://wa.me/?text=${encodeURIComponent(`JobGuruWorld: ${job.title} — ${job.salary} — Last Date: ${job.lastDate}\njobguruworld.com`)}`):()=>setTab("language")} style={{display:"block",width:"100%",background:bg,color:col,border:"none",borderRadius:7,padding:"8px 12px",fontSize:12,fontWeight:700,marginBottom:6,cursor:"pointer",textAlign:"left"}}>{l}</button>
+              :<button key={l} onClick={l.includes("WhatsApp")?()=>shareJob(job):()=>setTab("language")} style={{display:"block",width:"100%",background:bg,color:col,border:"none",borderRadius:7,padding:"8px 12px",fontSize:12,fontWeight:700,marginBottom:6,cursor:"pointer",textAlign:"left"}}>{l}</button>
             ))}
           </div>
         </div>

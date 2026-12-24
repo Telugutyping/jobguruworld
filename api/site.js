@@ -70,6 +70,23 @@ const backBar = l => `<div class="jgback"><a href="/"${l ? '' : ' data-auto'}>${
 // Install app button on server pages: shown unless already inside the installed app; uses the browser's prompt, else short steps
 const INST_JS = `<script>(function(){var b=document.querySelector('.jginst');if(!b)return;var st=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;if(st)return;b.hidden=false;var l=document.documentElement.lang||'en';try{l=localStorage.getItem('jgw_lang')||l;}catch(e){}var A={"en": "Tap the ⋮ menu at the top right of your browser, then \\"Install app\\" or \\"Add to Home screen\\".", "hi": "ब्राउज़र में ऊपर दाईं ओर ⋮ मेनू दबाएँ, फिर \\"Install app\\" या \\"Add to Home screen\\" चुनें।", "te": "బ్రౌజర్‌లో పైన కుడివైపు ⋮ మెనూ నొక్కి, \\"Install app\\" లేదా \\"Add to Home screen\\" ఎంచుకోండి."},I={"en": "On iPhone: tap Share, then \\"Add to Home Screen\\".", "hi": "iPhone पर: Share दबाएँ, फिर \\"Add to Home Screen\\" चुनें।", "te": "iPhoneలో: Share నొక్కి, \\"Add to Home Screen\\" ఎంచుకోండి."};b.addEventListener('click',function(){var e=window.__jgInstall;if(e){e.prompt();window.__jgInstall=null;return;}var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);var m=ios?I:A;alert(m[l]||m.en);});})();</script>`;
 
+// The WhatsApp message and preview text for a job (her format, Dec 24). App.jsx waShareText builds the same message, keep both alike.
+const shortT = (v, n) => { const x = String(v || '').replace(/\s+/g, ' ').trim(); if (x.length <= n) return x; const c = x.slice(0, n); return c.slice(0, Math.max(c.lastIndexOf(' '), n - 15)).replace(/[,;:(\-]+$/, '') + '…'; };
+const payText = p => { const x = String(p || '').trim(); return !x ? '' : /\d/.test(x) ? 'Rs. ' + shortT(x.replace(/^(rs\.?|₹|inr)\s*/i, ''), 80) : shortT(x, 80); };
+const factsOf = r => {
+  const d = r.details_json || {}, facts = !['result', 'admit', 'guide'].includes(r.category);
+  return { qual: facts ? (d.card_qual || shortT(r.qualification, 110)) : '', pay: r.category === 'job' ? payText(d.card_pay || r.salary) : '', last: facts ? String(r.last_date || '').trim() : '' };
+};
+export function waText(r, l, url) {
+  const title = titleOf(r, l), f = factsOf(r), n = parseInt(String(r.vacancies || '').replace(/,/g, ''), 10);
+  const posts = !['result', 'admit', 'guide'].includes(r.category) && n > 0 && !new RegExp(`\\b${n}\\b`).test(title.replace(/,/g, '')) ? ` - ${n} Posts` : '';
+  const mid = [f.qual ? `🔹 Qualification: ${f.qual}` : '', f.pay ? `🔹 Salary: ${f.pay}` : '', f.last ? `⏰ Last Date: ${f.last}` : ''].filter(Boolean);
+  return [`📢 ${title}${posts}`, ...(mid.length ? ['', ...mid] : []), '', 'Full Details:', '', url].join('\n');
+}
+const ogDesc = r => { const f = factsOf(r); return [f.qual && `Qualification: ${f.qual}`, f.pay && `Salary: ${f.pay}`, f.last && `Last Date: ${f.last}`].filter(Boolean).join(' | '); };
+// Phones open their own share sheet with the same message; computers (or no share sheet) use the WhatsApp link
+const WA_JS = `<script>(function(){var a=document.querySelector(".jgbar a.wa");if(!a||!navigator.share)return;var m=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||""));if(!m)return;a.addEventListener("click",function(e){e.preventDefault();navigator.share({text:a.getAttribute("data-text")}).catch(function(x){if(!x||x.name!=="AbortError")location.href=a.href;});});})();</script>`;
+
 const CLOSED = { en: 'This job is closed. Applications closed on {d}.', hi: 'यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि {d} थी।', te: 'ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ {d}.' };
 const LATEST = { en: 'See the latest jobs', hi: 'नई नौकरियाँ देखें', te: 'తాజా ఉద్యోగాలు చూడండి' };
 export function jobPage(r, html, l) {
@@ -100,15 +117,17 @@ export function jobPage(r, html, l) {
   if (job) data.push(job);
 
   const draft = !KIND[r.category];
+  const ogTitle = /jobguruworld/i.test(gTitle || title) ? (gTitle || title) : `${gTitle || title} - JobGuruWorld`;
+  const ogD = (r.category === 'job' && ogDesc(r)) || gDesc;
   const head = `${draft ? '<meta name="robots" content="noindex,nofollow">' : ''}<title>${esc(gTitle || title + ' | JobGuruWorld')}</title>
 <meta name="description" content="${esc(gDesc)}"><link rel="canonical" href="${langs.includes(l) ? url : SITE + pathOf(r, langs[0] || 'en')}">${alt}
-<meta property="og:type" content="article"><meta property="og:site_name" content="JobGuruWorld"><meta property="og:title" content="${esc(gTitle || title)}"><meta property="og:description" content="${esc(gDesc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="article"><meta property="og:site_name" content="JobGuruWorld"><meta property="og:title" content="${esc(ogTitle)}"><meta property="og:description" content="${esc(ogD)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 ${data.map(ld).join('\n')}
 ${BAR_CSS}${BACK_CSS}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>
 ${CLARITY}</head>`;
-  const share = `https://wa.me/?text=${encodeURIComponent(title + '\n' + url)}`;
-  const bar = `<nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a>${MENU}<a href="/?job=${r.id}">Copy / PDF</a><a class="wa" href="${esc(share)}" target="_blank" rel="noopener">WhatsApp</a></nav>` + backBar(LANGS.includes(l) ? l : 'en') + BACK_JS + INST_JS
+  const msg = waText(r, l, url), share = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  const bar = `<nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a>${MENU}<a href="/?job=${r.id}">Copy / PDF</a><a class="wa" href="${esc(share)}" data-text="${esc(msg)}" target="_blank" rel="noopener">WhatsApp</a></nav>` + backBar(LANGS.includes(l) ? l : 'en') + BACK_JS + INST_JS + WA_JS
     + (r.category === 'guide' && r.details_json?.last_updated ? `<p class="jgupd">${l === 'te' ? 'చివరిసారి నవీకరించబడింది' : l === 'hi' ? 'अंतिम अपडेट' : 'Last updated'}: ${esc(r.details_json.last_updated)}</p>` : '')
     + (closed && r.category !== 'guide' ? `<div class="jgclosed" role="alert"><b class="jgcl">${l === 'te' ? 'ముగిసింది' : l === 'hi' ? 'बंद' : 'CLOSED'}</b> ${esc(CLOSED[l] || CLOSED.en).replace('{d}', esc(r.last_date || r.details_json?.exam_date || ''))} <a href="/latest">${esc(LATEST[l] || LATEST.en)}</a></div>` : '');
   let out = html.replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<\/head>/i, () => head).replace(/<body([^>]*)>/i, (m) => m + '\n' + bar);
