@@ -788,19 +788,28 @@ const jobLink = job => `https://www.jobguruworld.com${jobPath(job,linkLang(job))
 // Share and Copy on a job page (her format, Dec 24): title, qualification, salary, last date, then ONE link
 // (this job's page, in the language open on the site) on its own line with a blank line before it, so WhatsApp
 // shows it blue with the photo preview. No homepage, PDF or apply links; every value comes from the job's own data.
+// Short facts (her rules, Dec 24): qualification at most 50 characters, cut at a whole word with no "…";
+// pay without notes in brackets such as "(depends on the post)". The short forms come first from the card text,
+// then from the English article's own fact box and pay box, and only then from the long database line.
+// api/site.js has the same helpers, keep both alike.
+const waStrip=h=>String(h||"").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+const waCut=(v,n)=>{let x=waStrip(v);if(x.length<=n)return x;x=x.slice(0,n+1);x=x.slice(0,Math.max(x.lastIndexOf(" "),1));
+  if((x.match(/\(/g)||[]).length>(x.match(/\)/g)||[]).length)x=x.slice(0,x.lastIndexOf("("));
+  return x.replace(/(\s+(and|or|for|of|in|with|to))+\s*$/i,"").replace(/[\s,;:/(\-–&]+$/,"").trim();};
+const waNoNotes=v=>waStrip(v).replace(/\s*\([^)]*\)/g,"").replace(/[,;]\s*(depend|as per|based on|varies)[\s\S]*$/i,"").trim();
+const waEnFacts=html=>{const part=(String(html||"").match(/<article[^>]*id="en"[\s\S]*?<\/article>/)||[])[0]||"";let qual="";
+  for(const m of part.matchAll(/<small>([\s\S]*?)<\/small>\s*<span>([\s\S]*?)<\/span>/g)){if(/qualif|eligib/i.test(waStrip(m[1]))){qual=waStrip(m[2]);break;}}
+  const pay=waStrip((part.match(/<div class="pay"[\s\S]*?<strong>([\s\S]*?)<\/strong>/)||[])[1]);return {qual,pay};};
+const waPay=p=>{const x=waNoNotes(p);return !x?"":/\d/.test(x)?"Rs. "+waCut(x.replace(/^(rs\.?|₹|inr)\s*/i,"").replace(/\s+to\s+(?=(rs\.?\s*|₹\s*)?\d)/gi," - "),60):waCut(x,60);};
 const waShareText = job => {
-  const l=linkLang(job);
-  const title=(l==="te"&&job.teluguTitle)||(l==="hi"&&job.hindiTitle)||job.title||"";
-  const facts=!["result","admit","guide"].includes(job.category);
+  // title in English like the labels (her sample, Dec 24); the link opens the page in the language open on the site
+  const title=job.title||"";
+  const facts=!["result","admit","guide"].includes(job.category), en=facts?waEnFacts(job.articleHtml):{};
   const posts=facts&&job.posts&&!new RegExp(`\\b${job.posts}\\b`).test(title.replace(/,/g,""))?` - ${job.posts} Posts`:"";
-  const qual=facts?(job.cardQual||shortText(job.qual,110)):"";
-  const pay=job.category==="job"?String(job.cardPay||job.salary||"").trim():"";
-  const payLine=!pay?null:/\d/.test(pay)?`🔹 Salary: Rs. ${shortText(pay.replace(/^(rs\.?|₹|inr)\s*/i,""),80)}`:`🔹 Salary: ${shortText(pay,80)}`;
-  const last=facts&&job.lastDate?`⏰ Last Date: ${job.lastDate}`:null;
-  const lines=[`📢 ${title}${posts}`];
-  const mid=[qual?`🔹 Qualification: ${qual}`:null,payLine,last].filter(Boolean);
-  if(mid.length) lines.push("",...mid);
-  lines.push("","Full Details:","",jobLink(job));
+  const qual=facts?waCut(job.cardQual||en.qual||job.qual,50):"";
+  const pay=job.category==="job"?waPay(job.cardPay||en.pay||job.salary):"";
+  const mid=[qual?`🔹 Qualification: ${qual}`:null,pay?`🔹 Salary: ${pay}`:null,facts&&job.lastDate?`⏰ Last Date: ${job.lastDate}`:null].filter(Boolean);
+  const lines=[`📢 ${title}${posts}`,...(mid.length?["",...mid]:[]),"","Full Details:","",jobLink(job),"","Share to friends 🙏"];
   return lines.join("\n");
 };
 const isMobileDevice = () => { try{ return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||"")); }catch(e){ return false; } };
