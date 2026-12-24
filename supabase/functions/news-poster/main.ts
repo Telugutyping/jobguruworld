@@ -76,13 +76,34 @@ export const PAGES: [string, string, string, number][] = [
   [EEN + "/admissions/1-8-28", "admission", "telangana", 12],
   [EEN + "/notifications/latestnotifications/scholarships/2-8-31", "scholarship", "", 20],
   [EEN + "/scholarships/1-8-31", "scholarship", "telangana", 20],
+  // owner, 24 Dec 2026: watch only the big job sites. Tested from Supabase on 24 Dec: these four open for the robot.
+  // Sakshi Education and Careers360 answer 403 (they turn robots away), Manabadi answers 400, Amar Ujala and Naukri
+  // build their lists with JavaScript, Employment News fails its security certificate check: left out.
+  ["https://www.adda247.com/jobs/", "job", "", 3],
+  ["https://www.sarkariresult.com/latestjob/", "job", "", 3],
+  ["https://www.jagranjosh.com/government-jobs", "job", "", 3],
+  ["https://www.sarkarijobs.com/", "job", "", 3],
 ];
+// the big job sites above that have no reader of their own: links on the site's own pages, read by their words
+export const EXTRA = ["adda247.com", "sarkariresult.com", "jagranjosh.com", "sarkarijobs.com"];
+const bareHost = (u: string) => hostOf(u).replace(/^www\./, "");
+export const isExtra = (page: string) => EXTRA.includes(bareHost(page));
+// what kind of news a link title is about; "" = not news for the site (study pages, answer keys, syllabus, coming soon)
+export function kindOf(t: string) {
+  if (/\b(answer key|syllabus|exam pattern|cut ?off|salary|previous year|question papers?|eligibility criteria|how to|preparation|books?|study|mock|quiz|upcoming|expected|tentative|soon|current affairs)\b/i.test(t)) return "";
+  if (/\b(admit cards?|hall tickets?|call letters?)\b/i.test(t)) return "admit";
+  if (/\b(results?|merit list|score ?card|selection list)\b/i.test(t)) return "result";
+  if (/\badmissions?\b/i.test(t)) return "admission";
+  if (/\bscholarships?\b/i.test(t)) return "scholarship";
+  if (/\b(recruitment|notification|vacanc(y|ies)|bharti|online form|apply|posts?|walk[- ]?in)\b/i.test(t)) return "job";
+  return "";
+}
 
 const OFFICIAL = [".gov.in", ".nic.in", ".ac.in", ".edu.in", ".res.in", ".bank.in", "rbi.org.in", "icar.org.in", "nirdpr.org.in", "cdfd.org.in", "usief.org.in", "sscner.org.in", "sscsr.gov.in", "sscer.org", "sscmpr.org", "sscwr.net", "tgprb.in", "ibps.in", ".cdac.in", "ecil.co.in", "bel-india.in", "hal-india.co.in", "bdl-india.in", "nmdc.co.in", "midhani-india.in", "ntpc.co.in", "aai.aero", "bank.sbi", "sbi.co.in", "scclmines.com", "tggenco.com", "iocl.com", "ongcindia.com", "bhel.com", "sail.co.in", "gailonline.com", "powergrid.in", "coalindia.in", "nlcindia.in", "licindia.in", "nabard.org", "sidbi.in", "bankofbaroda.in", "pnbindia.in", "bankofmaharashtra.in", "unionbankofindia.co.in", "indianbank.in", "canarabank.com", "ucobank.com", "centralbankofindia.co.in", "nhpcindia.com", "ircon.org", "indiaseeds.com", "myapplication.in", "ibpsreg.ibps.in", "ibpsonline.ibps.in", "icai.org", "icsi.edu", "rrcer.org", "amazon.jobs"]; // amazon.jobs: Amazon's own official job site, for private jobs (owner, 22 Dec 2026)
 // official sites with a private-looking name (rrcer.org): the trusted news page itself calls them the official website
 const TRUSTED = new Set<string>();
 export const trust = (hosts: any) => { TRUSTED.clear(); for (const h of Array.isArray(hosts) ? hosts : []) TRUSTED.add(String(h)); };
-const NEVER = /(^|\.)(freejobalert|eenadu|google|goo|gle|youtube|youtu|facebook|fb|instagram|telegram|t|whatsapp|wa|twitter|x|linkedin|reddit|apple|bit|tinyurl|blogspot|wordpress|naukri|indeed|sakshi|testbook|adda247|amazon|amazonaws|cloudfront|eenadupratibha|pratibha)\.[a-z.]{2,6}$/i;
+const NEVER = /(^|\.)(freejobalert|eenadu|google|goo|gle|youtube|youtu|facebook|fb|instagram|telegram|t|whatsapp|wa|twitter|x|linkedin|reddit|apple|bit|tinyurl|blogspot|wordpress|naukri|indeed|sakshi|testbook|adda247|amazon|amazonaws|cloudfront|eenadupratibha|pratibha|sarkariresult|jagranjosh|sarkarijobs|amarujala|careers360|manabadi)\.[a-z.]{2,6}$/i;
 export function officialHosts(text: string, links: string[], own: string) {
   const bare = (u: string) => hostOf(u).replace(/^www\./, ""), words = text.toLowerCase();
   return [...new Set(links.map((u, i) => {
@@ -157,6 +178,17 @@ export function listItems(page: string, kind: string, region: string, html: stri
     }
     // weekly Employment News rows:  Company | Post - 5 Vacancy | 30-12-2026 | Get Details [L77]
     if (page.includes("employment-news")) for (const m of flat.matchAll(/([^|]{3,160})\| ?([^|]{3,260}?) ?\| ?(\d\d-\d\d-\d{4}) ?\| ?Get Details \[L(\d+)\]/g)) add(Number(m[4]), `${m[1].replace(/^.*More Information/, "")} ${m[2]}`, m[1].replace(/^.*More Information/, ""), dmy(m[3]));
+  } else if (isExtra(page)) {
+    // owner, 24 Dec 2026: Adda247, Sarkari Result, Jagran Josh, SarkariJobs - only for finding, never for facts
+    const host = bareHost(page), yr = Number(now.slice(0, 4)), marks = [...text.matchAll(/\[L(\d+)\]/g)];
+    marks.forEach((m, i) => {
+      const u = links[Number(m[1])] || ""; if (bareHost(u) !== host || u.replace(/[?#].*$/, "").replace(/\/$/, "") === page.replace(/\/$/, "")) return;
+      const title = text.slice(i ? marks[i - 1].index! + marks[i - 1][0].length : 0, m.index!).split("\n").pop()!.trim();
+      const years = (title.match(/\b20\d\d\b/g) || []).map(Number);
+      if (title.length < 15 || !years.some((y) => y >= yr)) return; // only this year's or next year's news
+      const k = kindOf(title); if (!k) return;
+      add(Number(m[1]), title, "", "", k);
+    });
   } else {
     // Eenadu Pratibha: the number in the address says what the item is (27, 32, 33 job; 28 admission; 31 scholarship)
     const SEC: Record<string, string> = { "27": "job", "32": "job", "33": "job", "28": "admission", "31": "scholarship" };
