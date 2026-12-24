@@ -35,7 +35,7 @@ export const stateKey = (x: any) => x.region === "central" ? "" : stateName(`${x
 // the big national recruiters go first inside the all-India share
 export const BROAD = /\b(10th|matric|ssc cgl|chsl|mts|gd|constable|clerk|apprentice|iti|inter(mediate)?|12th|ntpc|group[- ]?(c|d|4|iv)|assistant|po\b|probationary|teacher|tet|dsc|vro|vra|anganwadi|asha|home guard)\b/i;
 export const NICHE = /\b(mbbs|md\b|ms\b|ph\.?\s?d|phd|research|scientist|jrf|srf|fellow|guest faculty|faculty|professor|senior resident|junior resident|resident doctor|young professional|project (staff|associate|assistant)|post[- ]?doc|consultant)\b/i;
-export const NATIONAL = /\b(upsc|ssc|ibps|sbi|rbi|nabard|lic|rrb|rrc|railway|bank|bsf|crpf|cisf|itbp|ssb|army|navy|air force|coast guard|drdo|isro|aiims|esic|epfo|kvs|nvs|ntpc|ongc|bhel|iocl|gail|sail|coal india|powergrid|fci|nhpc|post office|india post|gds)\b/i;
+export const NATIONAL = /\b(upsc|ssc|ibps|sbi|rbi|nabard|lic|oicl|niacl|uiic|nicl|gic|sebi|insurance|rrb|rrc|railway|bank|bsf|crpf|cisf|itbp|ssb|army|navy|air force|coast guard|drdo|isro|aiims|esic|epfo|kvs|nvs|ntpc|ongc|bhel|iocl|gail|sail|coal india|powergrid|fci|nhpc|post office|india post|gds)\b/i;
 // owner, 23 Dec 2026: English and Hindi on every post; Telugu only where Telugu readers apply (Telangana, Andhra Pradesh
 // and the big all-India recruiters in NATIONAL), so the free Gemini allowance goes to more posts a day
 export function langsFor(it: any) {
@@ -1012,7 +1012,7 @@ export function jobGroups(done: any[], m = 1) {
 // lakhs of people apply for (MASS), other national or wide-qualification ones, and the number of posts.
 // MASS: the exams that lakhs of people across India sit; BIG: large state and force exams, school boards and entrance tests
 export const MASS = /\b(ssc|rrb|rrc|railways?|ibps|sbi|rbi|upsc|lic|gds|india post|post office|agniveer|neet|jee|cuet|c-?tet)\b/i;
-export const BIG = /\b(constables?|police|sub[- ]?inspector|si|bsf|crpf|cisf|itbp|ssb|army|navy|air force|tet|dsc|psc|group[- ]?(i|ii|iii|iv|1|2|3|4)|eamcet|eapcet|icet|ecet|polycet|10th|matric|inter(mediate)?|12th|board exams?|university|high court|degree results?|neet ?pg)\b/i; // owner, 24 Dec 2026: whatever lakhs wait for, any state or the centre
+export const BIG = /\b(constables?|police|sub[- ]?inspector|si|bsf|crpf|cisf|itbp|ssb|army|navy|air force|tet|dsc|psc|group[- ]?(i|ii|iii|iv|1|2|3|4)|eamcet|eapcet|icet|ecet|polycet|10th|matric|inter(mediate)?|12th|board exams?|university results?|degree results?|neet ?pg)\b/i; // owner, 24 Dec 2026: whatever lakhs wait for, any state or the centre
 export function demand(x: any) {
   const t = `${x.title_en || x.title || ""} ${x.organisation || ""}`, left = x.last_date ? daysFrom(x.last_date) : 15;
   const tier = NICHE.test(t) ? 0.5 : MASS.test(t) ? 200 : BIG.test(t) ? 100 : NATIONAL.test(t) || BROAD.test(t) ? 20 : 5;
