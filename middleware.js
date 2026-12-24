@@ -7,5 +7,5 @@ export const config = { matcher: '/home-test' };
 export default function middleware(request) {
   const url = new URL(request.url);
   if (url.pathname !== '/home-test') return;
-  return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/api/site?p=home&test=1', url).toString() } });
+  return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/api/site?p=home&test=1' + (url.searchParams.get('plain') ? '&plain=1' : ''), url).toString() } });
 }

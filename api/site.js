@@ -478,7 +478,7 @@ export function tabPage(name, list, base) {
   const g = TABS[name], Y = new Date().getFullYear(), url = SITE + '/' + name;
   const a = list.filter(r => shown(r) && r.category === g.kind && (g.kind === 'result' || g.kind === 'guide' || !isClosed(r))).slice(0, g.kind === 'result' ? 40 : 200);
   const title = `${g.title(Y)} | JobGuruWorld`;
-  const body = `<main style="max-width:760px;margin:0 auto;padding:24px 20px;line-height:1.6"><h1 style="font-size:26px">${esc(g.h1)}</h1><p style="margin:12px 0">${esc(g.desc)}</p>${a.length ? `<ul style="list-style:none">${a.map(li).join('')}</ul>` : '<p>Nothing is open here right now. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}</main>`;
+  const body = HOME_CSS + `<header class="jgs-top"><a href="/">JobGuru<b>World</b></a></header><main class="jgs"><h1>${esc(g.h1)}</h1><p style="margin:12px 0">${esc(g.desc)}</p>${a.length ? `<ul style="list-style:none">${a.map(li).join('')}</ul>` : '<p>Nothing is open here right now. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}</main>`;
   return injectShell(base, title, g.desc, url, body);
 }
 function injectShell(base, title, desc, url, body, head = '') {
@@ -501,11 +501,24 @@ async function appShell(req) {
 
 // The front page (Dec 25 fix): the first HTML already lists the newest jobs, results, hall tickets and admissions,
 // so Google finds new posts on the page it visits most. The app draws the same page over it when it starts.
+// the first view of the front page, before the app takes over: in the site's colours, one job per row
+const HOME_CSS = `<style>
+.jgs-top{background:#0a1f3d;padding:14px 18px;border-bottom:3px solid #f59e0b}
+.jgs-top a{color:#fff;font-size:20px;font-weight:800;text-decoration:none}.jgs-top b{color:#f59e0b}
+.jgs{max-width:760px;margin:0 auto;padding:18px 14px 40px;line-height:1.5;color:#0a1f3d;background:#f8fafc}
+.jgs h1{font-size:22px;line-height:1.3;margin-bottom:8px}.jgs>p{color:#475569;font-size:14px;margin-bottom:6px}
+.jgs h2{font-size:18px;margin:24px 0 10px;padding:8px 12px;background:#1a3c6e;color:#fff;border-radius:8px}
+.jgs ul{list-style:none}.jgs li{background:#fff;border:1px solid #e2e8f0;border-left:4px solid #f59e0b;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.jgs li a{display:block;font-size:15px;font-weight:700;color:#0a1f3d;text-decoration:none;line-height:1.35}
+.jgs li span{display:block;font-size:13px;margin-top:3px;color:#334155}.jgs li .d{color:#dc2626;font-weight:600}
+.jgs .more{margin:4px 0 8px}.jgs .more a{color:#2563eb;font-weight:700;text-decoration:none}
+.jgs a{color:#2563eb}
+</style>`;
 export function homePage(list, base) {
   const open = list.filter(r => shown(r) && !isClosed(r)), Y = new Date().getFullYear();
-  const part = (h, a, more) => a.length ? `<h2 style="font-size:21px;margin:28px 0 6px">${h}</h2><ul style="list-style:none;padding:0">${a.map(li).join('')}</ul><p><a href="${more}">See all ${h.toLowerCase()} →</a></p>` : '';
+  const part = (h, a, more) => a.length ? `<h2>${h}</h2><ul>${a.map(li).join('')}</ul><p class="more"><a href="${more}">See all ${h.toLowerCase()} →</a></p>` : '';
   const res = list.filter(r => shown(r) && r.category === 'result').slice(0, 15);
-  const body = `<main style="max-width:760px;margin:0 auto;padding:24px 20px;line-height:1.6"><h1 style="font-size:26px">Latest Government Jobs ${Y}, Results and Hall Tickets</h1><p style="margin:12px 0">Central government and state government jobs from all over India, in English, Hindi and Telugu, with last dates and official links.</p>`
+  const body = HOME_CSS + `<header class="jgs-top"><a href="/">JobGuru<b>World</b></a></header><main class="jgs"><h1>Latest Government Jobs ${Y}, Results and Hall Tickets</h1><p style="margin:12px 0">Central government and state government jobs from all over India, in English, Hindi and Telugu, with last dates and official links.</p>`
     + part('Latest jobs', open.filter(r => r.category === 'job').slice(0, 40), '/jobs')
     + part('Results', res, '/results')
     + part('Hall tickets', open.filter(r => r.category === 'admit').slice(0, 15), '/admit-cards')
@@ -538,7 +551,10 @@ export default async function handler(req, res) {
       if (!base) { const x = homePage(list, '<head></head><body><div id="root"></div></body>'); const body = (x.match(/<div id="root">([\s\S]*)<\/div>\s*<\/body>/) || [])[1] || ''; return html(200, shell('JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'Latest central and state government jobs, results, hall tickets and admissions from all over India, with last dates.', SITE + '/', body.replace(/^<main[^>]*>|<\/main>$/g, '')), 60); }
       // the hidden test address (/home-test) is never shown in Google
       const page = homePage(list, base);
-      return html(200, req.query.test ? page.replace(/<\/head>/i, '<meta name="robots" content="noindex,nofollow"></head>') : page);
+      if (!req.query.test) return html(200, page);
+      // test only: ?plain=1 shows the first view without the app, to check how it looks before the app loads
+      const t = page.replace(/<\/head>/i, '<meta name="robots" content="noindex,nofollow"></head>');
+      return html(200, req.query.plain ? t.replace(/<script\b[\s\S]*?<\/script>/gi, '') : t, 60);
     }
     if (p === 'latest') return html(200, latestPage(await rows(LIST)));
     if (p === 'states') return html(200, statesPage());
