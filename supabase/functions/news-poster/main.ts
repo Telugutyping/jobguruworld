@@ -634,7 +634,7 @@ export function localText(t: any, l: string) {
   const w = l === "te" ? ["ఉదయం", "మధ్యాహ్నం", "సెషన్", "నుండి"] : ["सुबह", "दोपहर", "सत्र", "से"];
   return s.replace(/\bForenoon\b/g, w[0]).replace(/\bAfternoon\b/g, w[1]).replace(/\bSession\b/g, w[2]).replace(/\bOnly\b/g, l === "te" ? "మాత్రమే" : "केवल").replace(/\b(AM|PM) (?:to|-) (?=\d)/g, `$1 ${w[3]} `).replace(/(\d) to (?=\d)/g, `$1 ${w[3]} `);
 }
-const UNKNOWN = /\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|\b(check|refer( to)?|see) (the )?(official )?(web )?(notification|notice)\b|నోటిఫికేషన్ చూడండి|अधिसूचना देखें|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
+const UNKNOWN = /\bas per (the )?[^.<>]{0,60}?\b(rules|norms|schedule)\b|\bto be (announced|notified)( later)?\b|नियमानुसार|नियमों के अनुसार|నిబంధనల ప్రకారం|\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|\b(check|refer( to)?|see) (the )?(official )?(web )?(notification|notice)\b|నోటిఫికేషన్ చూడండి|अधिसूचना देखें|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
 export function tidy(a: any, f: any, kind = "job", l = "en") {
   a = oneScript(a, l);
   const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*\bas per (the )?(govt\.? |government )?(rules|norms)\b.*|.*\b(check|refer( to)?|see) (the )?(official )?(web )?(notification|notice)\b.*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं|నిబంధనల ప్రకారం|नियमानुसार|नियमों के अनुसार).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
@@ -652,6 +652,12 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   a.org_line = strip(a.org_line).split(" · ").filter((x: string) => !UNKNOWN.test(x)).join(" · ");
   if (UNKNOWN.test(strip(a.pay_note))) a.pay_note = "";
   if (!strip(f.pay)) { a.pay = ""; a.pay_note = ""; }
+  // owner, 24 Dec 2026: never "as per rules", "as per schedule", "check notification": a table row or a sentence that says only
+  // that is taken out, whichever free AI wrote it; the rest of the paragraph stays
+  const vague = new RegExp(UNKNOWN.source, "i");
+  const cut = (h: string) => ("<>" + String(h)).replace(/<tr\b[^>]*>((?:(?!<\/tr>)[\s\S])*)<\/tr>/gi, (t, inner) => vague.test(strip(inner)) ? "" : t)
+    .replace(/>([^<]+)(?=<|$)/g, (_t, txt) => ">" + txt.split(/(?<=[.!?।])\s+/).filter((x: string) => !vague.test(x)).join(" ")).slice(2).replace(/<(li|p)\b[^>]*>\s*<\/\1>/gi, "");
+  a.intro = cut(a.intro || ""); a.sections = a.sections.map((s: any) => [s[0], cut(s[1])]).filter((s: any) => strip(s[1]).length > 3);
   const unknown = UNKNOWN;
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => unknown.test(strip(inner)) && strip(inner).length < 160 ? "" : t)]).filter((s: any) => strip(s[1]).length > 3);
   // the same sentence or point written twice: keep the first one
