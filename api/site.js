@@ -491,9 +491,26 @@ function injectShell(base, title, desc, url, body, head = '') {
   if (head) h = h.replace(/<\/head>/i, head + '</head>');
   return h.replace(/<div id="root">[\s\S]*<\/div>(\s*<\/body>)/i, (m, end) => `<div id="root">${body}</div>${end}`);
 }
-async function appShell() {
-  if (!shellHtml) { try { const b = await fetch(SITE + '/index.html'); const t = b.ok ? await b.text() : ''; if (/<div id="root">/.test(t) && /<script/.test(t)) shellHtml = t; } catch (e) { console.error(e); } }
+async function appShell(req) {
+  // a test copy (*.vercel.app) reads its own app page; the live site reads www.jobguruworld.com
+  const h = String(req?.headers?.host || ''), from = /(^|\.)vercel\.app$/.test(h) ? 'https://' + h : SITE;
+  if (!shellHtml) { try { const b = await fetch(from + '/index.html'); const t = b.ok ? await b.text() : ''; if (/<div id="root">/.test(t) && /<script/.test(t)) shellHtml = t; } catch (e) { console.error(e); } }
   return shellHtml;
+}
+
+// The front page (Dec 25 fix): the first HTML already lists the newest jobs, results, hall tickets and admissions,
+// so Google finds new posts on the page it visits most. The app draws the same page over it when it starts.
+export function homePage(list, base) {
+  const open = list.filter(r => shown(r) && !isClosed(r)), Y = new Date().getFullYear();
+  const part = (h, a, more) => a.length ? `<h2 style="font-size:21px;margin:28px 0 6px">${h}</h2><ul style="list-style:none;padding:0">${a.map(li).join('')}</ul><p><a href="${more}">See all ${h.toLowerCase()} →</a></p>` : '';
+  const res = list.filter(r => shown(r) && r.category === 'result').slice(0, 15);
+  const body = `<main style="max-width:760px;margin:0 auto;padding:24px 20px;line-height:1.6"><h1 style="font-size:26px">Latest Government Jobs ${Y}, Results and Hall Tickets</h1><p style="margin:12px 0">Central government and state government jobs from all over India, in English, Hindi and Telugu, with last dates and official links.</p>`
+    + part('Latest jobs', open.filter(r => r.category === 'job').slice(0, 40), '/jobs')
+    + part('Results', res, '/results')
+    + part('Hall tickets', open.filter(r => r.category === 'admit').slice(0, 15), '/admit-cards')
+    + part('Admissions', open.filter(r => r.category === 'admission').slice(0, 10), '/admissions')
+    + `${BROWSE}</main>`;
+  return injectShell(base, 'JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'JobGuru World (jobguruworld.com): latest central and state government jobs 2026, results, hall tickets and admissions in Telugu, Hindi and English, with last dates.', SITE + '/', body);
 }
 
 export function sitemap(list) {
@@ -512,17 +529,24 @@ export default async function handler(req, res) {
       res.setHeader('Content-Type', 'application/xml; charset=utf-8'); res.setHeader('Cache-Control', 'public, s-maxage=600');
       return res.status(200).send(x);
     }
+    if (p === 'home') {
+      // never fails: without the list or the app page, the front page still opens as before
+      const base = await appShell(req);
+      if (!base) { const r = await fetch(SITE + '/index.html'); return html(r.ok ? 200 : 503, await r.text(), 60); }
+      let list = []; try { list = await rows(LIST); } catch (e) { console.error(e); return html(200, base, 60); }
+      return html(200, homePage(list, base));
+    }
     if (p === 'latest') return html(200, latestPage(await rows(LIST)));
     if (p === 'states') return html(200, statesPage());
     if (p === 'tab' && TABS[req.query.name]) {
       const list = await rows(LIST);
-      await appShell();
+      await appShell(req);
       // if the app's page could not be read, the same list is served as a plain page, so the address never fails
       if (!shellHtml) { const g = TABS[req.query.name]; return html(200, shell(`${g.title(new Date().getFullYear())} | JobGuruWorld`, g.desc, SITE + '/' + req.query.name, tabPage(req.query.name, list, '<div id="root"></div></body>').replace(/^<div id="root">|<\/div><\/body>$/g, '')), 60); }
       return html(200, tabPage(req.query.name, list, shellHtml));
     }
     if (p === 'topic' && LANDING[req.query.key]) {
-      const list = await rows(LIST), base = await appShell();
+      const list = await rows(LIST), base = await appShell(req);
       // if the app's page could not be read, the plain topic page is served, so the address never fails
       return base ? html(200, topicPage(req.query.key, list, base)) : html(200, landingPage(req.query.key, list), 60);
     }
