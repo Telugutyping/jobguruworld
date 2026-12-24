@@ -266,7 +266,7 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
   // Backups outside Google, all free, one after another as each free limit runs out (owner, 24 Dec 2026: "use all free ones,
   // one by one, with no double posting"): Groq, then Mistral's free plan, then OpenRouter's free models. Each is used only once
   // the owner has saved its key in Supabase's function secrets. None of them reads PDFs, so a PDF is first turned into text here.
-  const backups = BACKUPS.filter((b) => env(b.key) && (!onlyWriter || b.name.toLowerCase() === onlyWriter));
+  const backups = BACKUPS.filter((b) => env(b.key) && (!onlyWriter || onlyWriter === "backups" || b.name.toLowerCase() === onlyWriter));
   if (backups.length) {
     const texts: string[] = []; let ok = true;
     for (const p of parts) {
@@ -1069,7 +1069,7 @@ async function run(body: any) {
     return ["new links on " + it.posted_id];
   }
   const t0 = Date.now(), log: string[] = [], live = (await setting("np_mode")) === "live";
-  onlyWriter = String((await setting("np_writer")) || "").toLowerCase(); // test switch: setting np_writer "groq", "openrouter" or "mistral" skips Gemini and uses only that free writer, so it can be watched
+  onlyWriter = String((await setting("np_writer")) || "").toLowerCase(); // test switch: setting np_writer "groq", "openrouter" or "mistral" skips Gemini and uses only that free writer ("backups": all free writers in turn), so it can be watched
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, night = h >= 3 && h < 8;
   const kinds = body.kinds || ["result", "admit", "job", "admission", "scholarship", "job"]; // all day, one article after another
 
