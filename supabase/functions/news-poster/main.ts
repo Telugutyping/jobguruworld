@@ -264,7 +264,7 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
     } catch (e) { last = model + " " + errText(e); }
   }
   // Backups outside Google, all free, one after another as each free limit runs out (owner, 24 Dec 2026: "use all free ones,
-  // one by one, with no double posting"): Groq, then OpenRouter's free models, then Mistral's free plan. Each is used only once
+  // one by one, with no double posting"): Groq, then Mistral's free plan, then OpenRouter's free models. Each is used only once
   // the owner has saved its key in Supabase's function secrets. None of them reads PDFs, so a PDF is first turned into text here.
   const backups = BACKUPS.filter((b) => env(b.key) && (!onlyWriter || b.name.toLowerCase() === onlyWriter));
   if (backups.length) {
@@ -279,7 +279,7 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
       } catch (e) { ok = false; last += " | pdf to text " + errText(e); break; }
     }
     if (ok) for (const b of backups) for (const model of b.models) {
-      try { const answer = await chat(b, model, texts.join("\n\n"), max); wroteBy?.(b.name); return answer; } catch (e) { last += ` | ${b.name} ${model} ` + errText(e).slice(0, 120); }
+      try { const answer = await chat(b, model, texts.join("\n\n"), max); wroteBy?.(b.name); return answer; } catch (e) { last += ` | ${b.name} ${model} ` + errText(e).replace(/organization `[^`]*`/g, "").slice(0, 220); }
     }
   }
   throw new Error("Gemini: " + last);
@@ -307,9 +307,10 @@ export const GROQ_MODEL = "openai/gpt-oss-120b";
 // only free models: Groq's free plan, OpenRouter models marked ":free" (no billing is set up, so a paid model could not run anyway),
 // and Mistral's free "Experiment" plan
 export const BACKUPS = [
-  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL], cap: 8192, json: false },
-  { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "openrouter/free"], cap: 16000, json: true },
+  // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too
+  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.3-70b-versatile"], cap: 8192, json: false },
   { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
+  { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "openrouter/free"], cap: 16000, json: true },
 ];
 async function chat(b: (typeof BACKUPS)[number], model: string, text: string, max: number): Promise<any> {
   if (b.name === "OpenRouter" && !/:free$|^openrouter\/free$/.test(model)) throw new Error("not a free model");
