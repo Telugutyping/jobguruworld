@@ -549,12 +549,8 @@ export default async function handler(req, res) {
       let list = []; try { list = await rows(LIST); } catch (e) { console.error(e); if (base) return html(200, base, 60); }
       // without the app page, a plain page with the same lists (never another copy's app page, whose scripts would not load here)
       if (!base) { const x = homePage(list, '<head></head><body><div id="root"></div></body>'); const body = (x.match(/<div id="root">([\s\S]*)<\/div>\s*<\/body>/) || [])[1] || ''; return html(200, shell('JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'Latest central and state government jobs, results, hall tickets and admissions from all over India, with last dates.', SITE + '/', body.replace(/^<main[^>]*>|<\/main>$/g, '')), 60); }
-      // the hidden test address (/home-test) is never shown in Google
       const page = homePage(list, base);
-      if (!req.query.test) return html(200, page);
-      // test only: ?plain=1 shows the first view without the app, to check how it looks before the app loads
-      const t = page.replace(/<\/head>/i, '<meta name="robots" content="noindex,nofollow"></head>');
-      return html(200, req.query.plain ? t.replace(/<script\b[\s\S]*?<\/script>/gi, '') : t, 60);
+      return html(200, page);
     }
     if (p === 'latest') return html(200, latestPage(await rows(LIST)));
     if (p === 'states') return html(200, statesPage());
