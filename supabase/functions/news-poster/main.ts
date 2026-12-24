@@ -443,6 +443,7 @@ const writePrompt = (it: any, lang: string, part: number, parts: number) => SHOR
   "- Introduction: exactly 2 short paragraphs, 2 or 3 sentences each: who released what, for which exam or posts and how many vacancies; how to download or check it (which login details), and the next stage if it is named.",
   "- Then only the 2 small sections listed below. Nothing else: no exam rules, no what to carry, no details printed on the hall ticket, no exam pattern, no marks, no syllabus, no selection process, no key points.",
   "- No praise, no advice, no warnings, no sentence that gives no fact. If a fact is missing, leave it out; never write that it is not mentioned. Never add a fact from your own knowledge.",
+  "- Owner, 24 Dec 2026: write as simply as Eenadu Pratibha, so a job seeker gets each point within seconds. Short plain sentences, no extra words. Write only what the notice really says. If the notice does not give a fact (salary, stipend, age, fee or any other), leave that line out completely: never write 'as per rules', 'as per norms', 'check the notification' or a guessed amount. Leave out any line that is confusing or adds nothing.",
   "- Your own sentences: do not copy sentences of the source text. No website names except official ones.", TITLE_RULE(it.kind, lang),
   lang === "en" ? "" : `- Everything a reader reads must be in ${lang === "te" ? "Telugu" : "Hindi"} script. English letters only for abbreviations (IBPS, CBT, OMR), web addresses, and button names on the official website.`,
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
@@ -458,6 +459,7 @@ const writePrompt = (it: any, lang: string, part: number, parts: number) => SHOR
   "- No unwanted words: no praise, no advice, no general statements such as 'this is a great opportunity', 'candidates are advised', 'read carefully', 'interested candidates should note', 'the process is designed to'. No sentence that gives no fact.",
   "- Introduction: 2 or 3 short paragraphs: who released what, for how many and which posts or which exam, what kind of appointment, who in general can apply, how selection is done.",
   "- If a fact is missing, leave the point and its section out. Never write that something is not mentioned, not specified or free. Never add a fact from your own knowledge.",
+  "- Owner, 24 Dec 2026: write as simply as Eenadu Pratibha, so a job seeker gets each point within seconds. Short plain sentences, no extra words. Write only what the notice really says. If the notice does not give a fact (salary, stipend, age, fee or any other), leave that line out completely: never write 'as per rules', 'as per norms', 'check the notification' or a guessed amount. Leave out any line that is confusing or adds nothing.",
   "- Your own sentences: do not copy sentences of the source text. No warnings about money or cheats. No website names except official ones.", part ? "" : TITLE_RULE(it.kind, lang),
   lang === "en" ? "" : `- Everything a reader reads (introduction, steps, headings, labels, buttons, tables, post names) must be in ${lang === "te" ? "Telugu" : "Hindi"} script. English letters only for abbreviations (PGCRT, B.Ed, TET, OMR), web addresses, and button names on the official website. Translate the steps, and words such as Forenoon, Afternoon, Session, years, or.`,
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
@@ -545,10 +547,10 @@ export function localText(t: any, l: string) {
   const w = l === "te" ? ["ఉదయం", "మధ్యాహ్నం", "సెషన్", "నుండి"] : ["सुबह", "दोपहर", "सत्र", "से"];
   return s.replace(/\bForenoon\b/g, w[0]).replace(/\bAfternoon\b/g, w[1]).replace(/\bSession\b/g, w[2]).replace(/\bOnly\b/g, l === "te" ? "మాత్రమే" : "केवल").replace(/\b(AM|PM) (?:to|-) (?=\d)/g, `$1 ${w[3]} `).replace(/(\d) to (?=\d)/g, `$1 ${w[3]} `);
 }
-const UNKNOWN = /\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
+const UNKNOWN = /\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|\b(check|refer( to)?|see) (the )?(official )?(web )?(notification|notice)\b|నోటిఫికేషన్ చూడండి|अधिसूचना देखें|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
 export function tidy(a: any, f: any, kind = "job", l = "en") {
   a = oneScript(a, l);
-  const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
+  const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*\bas per (the )?(govt\.? |government )?(rules|norms)\b.*|.*\b(check|refer( to)?|see) (the )?(official )?(web )?(notification|notice)\b.*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं|నిబంధనల ప్రకారం|नियमानुसार|नियमों के अनुसार).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
   a.box = (a.box || []).filter((p: any) => Array.isArray(p) && p[0] && strip(p[1]) && !none.test(strip(p[1])) && !UNKNOWN.test(strip(p[1])) && (f.fee || !feeWord.test(p[0]))).map((p: any) => [strip(p[0]), strip(p[1])]).slice(0, 4);
   a.sections = (a.sections || []).filter((s: any) => Array.isArray(s) && s[0] && strip(s[1]).length > 3 && (f.fee || !feeWord.test(s[0])));
   for (const [k, v] of [["link_apply", a.button || "Official link"], ["link_pdf", "PDF"], ["link_site", "Official website"]]) if (!strip(a[k]) || /https?:|www\./i.test(a[k])) a[k] = v;
