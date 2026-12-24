@@ -295,7 +295,7 @@ export const score = (region: string, vacancies: number | null, last: string | n
   (WEIGHT[region] ?? 40) + Math.min(40, Math.log2(Math.max(1, vacancies || 2)) * 5) - (vacancies && vacancies < 3 ? 35 : 0) - (last && daysFrom(last) < 2 ? 60 : 0);
 
 async function triage() {
-  const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date").eq("status", "new").order("id").limit(45);
+  const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date,fails").eq("status", "new").order("id").limit(20); // 24 Dec 2026: 20 at a time, so the free writer answers for every item
   if (!items?.length) return "";
   const { data: have } = await db.from("updates").select("title_en,organization,category").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).limit(300);
   const { data: queued } = await db.from("news_finder_items").select("title,title_en,kind").in("status", ["ready", "sourced", "facts", "written", "posted", "preview"]).order("id", { ascending: false }).limit(120);
@@ -311,7 +311,8 @@ async function triage() {
   let ready = 0;
   for (const it of items) {
     const x: any = by.get(it.id);
-    if (!x) { await db.from("news_finder_items").update({ status: "skipped", notes: "not sorted" }).eq("id", it.id); continue; }
+    // an item the writer left out of its answer is tried again on the next run, and only skipped after 3 tries
+    if (!x) { const f = (it.fails || 0) + 1; await db.from("news_finder_items").update(f >= 3 ? { status: "skipped", notes: "not sorted", fails: 0 } : { fails: f }).eq("id", it.id); continue; }
     const region = WEIGHT[x.region] ? x.region : it.region || "central", dup = String(x.same_as || "").trim();
     const ok = x.ok !== false && !dup; if (ok) ready++;
     await db.from("news_finder_items").update({ region, organisation: x.org || it.organisation, title_en: x.title || it.title, score: score(region, it.vacancies, it.last_date),
