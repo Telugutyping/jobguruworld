@@ -1,54 +1,14 @@
 /* JobGuru World app worker.
-   Pages and job lists always come from the network first, so nothing goes stale.
-   Only the app's own fixed files (scripts, styles, icons) are kept for speed,
-   and a saved copy of a page is shown only when the phone is offline. */
-const VER = "jg-v3";
-const SHELL = ["/", "/icon-192.png", "/icon-512.png", "/site.webmanifest"];
-
-self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
-});
+   It no longer steps in when a page or file is opened: that made pages wait about 10 seconds
+   on some computers before anything came (measured 25 Dec 2026: 0.1 s without it, 10.2 s with it).
+   Scripts, styles and icons are already kept by the browser itself (see Cache-Control in vercel.json).
+   There must be no "fetch" listener here. This version also clears the copies the old one saved. */
+self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VER).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("jg-")).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
-});
-
-const fixedFile = url =>
-  url.pathname.startsWith("/static/") ||
-  /^\/(icon-[a-z0-9-]+|apple-touch-icon|favicon)\.(png|ico)$/.test(url.pathname) ||
-  url.pathname.startsWith("/slides/");
-
-self.addEventListener("fetch", e => {
-  const req = e.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;          // Supabase, Clarity, translator: untouched
-  if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;
-
-  // Pages: network first, saved copy only when offline
-  if (req.mode === "navigate") {
-    e.respondWith(
-      fetch(req)
-        .then(res => {
-          if (res.ok) { const copy = res.clone(); caches.open(VER).then(c => c.put(req, copy)); }
-          return res;
-        })
-        .catch(() => caches.match(req).then(r => r || caches.match("/")))
-    );
-    return;
-  }
-
-  // Fixed files (names change when they change): saved copy first
-  if (fixedFile(url)) {
-    e.respondWith(
-      caches.match(req).then(hit => hit || fetch(req).then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(VER).then(c => c.put(req, copy)); }
-        return res;
-      }))
-    );
-  }
 });
