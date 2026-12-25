@@ -272,7 +272,6 @@ const NAV_ITEMS = [
   {id:"scholarships",label:"Scholarships",icon:"🎓",sub:[]},
   {id:"job-mela",label:"Job Mela",icon:"💼",sub:[]},
   {id:"ai-chat",label:"AI Guru",icon:"🤖",sub:[]},
-  {id:"premium",label:"Premium",icon:"⭐",sub:[]},
 ];
 
 /* ═══════════════════════════════════════════════════════
@@ -588,7 +587,7 @@ User question: ${userMsg}`}
         <div style={{width:40,height:40,background:C.gold,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}>🤖</div>
         <div>
           <div style={{color:"#fff",fontWeight:800,fontSize:15}}>JobGuru AI Mentor</div>
-          <div style={{color:"#93c5fd",fontSize:11}}>Telugu · Hindi · English · 22 Languages · Available 24/7</div>
+          <div style={{color:"#93c5fd",fontSize:11}}>English · Hindi · Telugu</div>
         </div>
         <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:5}}>
           <div style={{width:8,height:8,background:"#22c55e",borderRadius:"50%"}}/>
@@ -2105,7 +2104,7 @@ function AnswerKeysPage(){
   return(
     <div style={{maxWidth:960,margin:"0 auto",padding:"24px 16px"}}>
       <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:6}}>🔑 Answer Keys — సమాధాన తాళాలు</h1>
-      <p style={{fontSize:13,color:C.muted,marginBottom:20}}>Official and unofficial answer keys with AI-powered score estimation!</p>
+      <p style={{fontSize:13,color:C.muted,marginBottom:20}}>Official answer keys of government exams</p>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:12,marginBottom:20}}>
         {ANSWER_KEYS.map((a,i)=>(
           <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:16,borderLeft:`4px solid ${a.color}`}}>
@@ -2376,32 +2375,6 @@ function JobMelaPage(){
   );
 }
 
-function PremiumPage(){
-  return(
-    <div style={{maxWidth:900,margin:"0 auto",padding:"28px 16px"}}>
-      <div style={{textAlign:"center",marginBottom:28}}>
-        <div style={{fontSize:40,marginBottom:10}}>⭐</div>
-        <div style={{fontSize:11,color:C.gold,fontWeight:800,letterSpacing:"0.12em",marginBottom:4}}>JOBGURU PREMIUM</div>
-        <h1 style={{fontSize:26,fontWeight:900,color:C.navy,marginBottom:6}}>Unlock All 26 Features</h1>
-        <div style={{fontSize:36,fontWeight:900,color:C.navy}}>₹149<span style={{fontSize:16,fontWeight:400,color:C.muted}}>/month</span></div>
-        <div style={{fontSize:13,color:C.muted}}>= ₹5/day · Less than one chai ☕ · Cancel anytime</div>
-      </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:12,marginBottom:24}}>
-        {[["🔒","Unlimited Mock Tests","Full tests for every exam with detailed solutions and AI analysis"],["🌐","22 Language Everything","All sections in Telugu, Hindi, Tamil, Kannada and 18 more"],["🤖","AI Mentor Unlimited","Unlimited questions to AI Guru in Telugu 24/7"],["📥","PDF Downloads","Study plans, notes, question banks for offline studying"],["📰","The Hindu Full Analysis","Daily editorial with UPSC questions and vocabulary in Telugu"],["🗣️","English Practice Premium","All 3 levels + AI speaking coach + pronunciation feedback"],["📊","Score Predictor","AI predicts your selection chances based on your mock scores"],["🔔","Smart Personalized Alerts","Get jobs matching YOUR qualification, age, state preferences"]].map(([ic,t,d])=>(
-          <div key={t} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:16}}>
-            <div style={{fontSize:26,marginBottom:8}}>{ic}</div>
-            <div style={{fontSize:14,fontWeight:800,color:C.navy,marginBottom:5}}>{t}</div>
-            <div style={{fontSize:12,color:C.muted,lineHeight:1.6}}>{d}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{textAlign:"center"}}>
-        <button style={{background:C.gold,color:"#fff",border:"none",borderRadius:10,padding:"14px 36px",fontSize:16,fontWeight:900,cursor:"pointer",display:"inline-block",marginBottom:8}}>Start Premium — ₹149/month →</button>
-        <div style={{fontSize:12,color:C.muted}}>🔒 Secure payment via Razorpay · UPI / Card / NetBanking</div>
-      </div>
-    </div>
-  );
-}
 
 function ContactPage(){
   return(
@@ -2558,7 +2531,6 @@ function Site(){
     "scholarships":<ScholarshipsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "job-mela":<JobMelaPage/>,
     "ai-chat":<div style={{maxWidth:860,margin:"0 auto",padding:"24px 16px"}}><h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:16}}>🤖 AI Guru — Telugu లో అడగండి</h1><AIChat lang="te"/></div>,
-    "premium":<PremiumPage/>,
     "contact":<ContactPage/>,
     "job-detail":<JobDetailPage job={selectedJob} onOpen={setSelectedJob} onBack={()=>setPage(selectedJob?.category==="guide"?"prepare":"jobs")}/>,
   };
@@ -2605,8 +2577,6 @@ function Site(){
             {/* One language control: our own English/Hindi/Telugu, then a "More" segment for the 20 translated languages */}
             <LangSwitch more={{open:lgMenu,onClick:()=>{setLgMenu(o=>!o);setStMenu(false);},aria:L3({en:"More languages",hi:"और भाषाएँ",te:"మరిన్ని భాషలు"},lang),label:<>{(MORE_LANGS.find(x=>x[0]===gtLang())||[])[1]||"🌐"} {lgMenu?"▴":"▾"}</>}}/>
           </div>
-
-          {PREVIEW&&<button onClick={()=>setPage("premium")} style={{background:C.gold,color:"#fff",border:"none",borderRadius:7,padding:"6px 12px",fontSize:11,fontWeight:900,cursor:"pointer",flexShrink:0,whiteSpace:"nowrap"}}>⭐ Premium ₹149</button>}
         </div>
 
         {/* SECOND MENU ROW (Dec 23 fix report): one row on computers, with the four new lists before Walk-in and Private Jobs; About and Contact live in the footer.
