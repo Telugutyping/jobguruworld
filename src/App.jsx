@@ -1755,13 +1755,13 @@ const photoFallback=k=>e=>{const im=e.currentTarget;if(!im.dataset.fb){im.datase
 // Big header for a topic page (a tab such as Central Govt, 10th, Railway, or a state), so readers see a new page.
 const TOPIC_PIC={"railway-jobs":"railway","bank-jobs":"bank","police-jobs":"police","defence-jobs":"defence","teaching-jobs":"teaching","psc-jobs":"psc","bed-jobs":"teaching","answer-keys":"teaching"};
 const topicPic=x=>TOPIC_PIC[x[0]]||(topicGroup(x)==="edu"?"teaching":topicGroup(x)==="state"?"psc":"job");
-// One message with every open post of a state, for WhatsApp groups (owner, 25 Dec 2026): each post in two short lines
-// with its own page on our site, a blank line between posts, and the state's page at the end. Only our own links.
+// One message with every open post of a state, for WhatsApp groups (owner, 25 Dec 2026): each post in two short lines,
+// a blank line between posts, and ONE link only, the state's page at the end (her rule: many links can get a WhatsApp number banned).
 const topicShareText=(topic,title,items,lang)=>{
   const P={en:"posts",hi:"पद",te:"పోస్టులు"}, MORE={en:"All these jobs in one place",hi:"ये सभी नौकरियाँ एक जगह",te:"ఈ ఉద్యోగాలన్నీ ఒకే చోట"};
   const blocks=items.map((j,i)=>{const facts=[j.posts?`${Number(String(j.posts).replace(/,/g,""))?Number(String(j.posts).replace(/,/g,"")).toLocaleString("en-IN"):j.posts} ${L3(P,lang)}`:null,
       j.lastDate?`${L3(isWalkin(j)?WALKIN_L:LASTDATE,lang)}: ${j.lastDate}`:null].filter(Boolean).join(" · ");
-    return [`${i+1}. ${titleIn(j,lang)}`,facts?`🔹 ${facts}`:null,`👉 https://www.jobguruworld.com${hrefIn(j,lang)}`].filter(Boolean).join("\n");});
+    return [`${i+1}. ${titleIn(j,lang)}`,facts?`🔹 ${facts}`:null].filter(Boolean).join("\n");});
   return [`📢 ${title}`,"",blocks.join("\n\n\n"),"",`🌐 ${L3(MORE,lang)}:`,`https://www.jobguruworld.com/${topic[0]}`].join("\n");
 };
 // preview first (owner, 25 Dec 2026): the two buttons show only with ?sharetest=1 until she says yes; then set this to true
