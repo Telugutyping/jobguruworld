@@ -38,6 +38,18 @@
       "destination": "/api/site?p=list&key=:key"
     },
     {
+      "source": "/post-a-job",
+      "destination": "/api/site?p=postjob"
+    },
+    {
+      "source": "/approve-jobs",
+      "destination": "/api/site?p=approve"
+    },
+    {
+      "source": "/private-jobs",
+      "destination": "/api/site?p=private"
+    },
+    {
       "source": "/latest",
       "destination": "/api/site?p=latest"
     },

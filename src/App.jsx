@@ -1815,6 +1815,7 @@ const boxName=(j,lang)=>pillName(j,lang).replace(/\s*,\s*walk[- ]?in\b.*$/i,"").
 const pickDated=(a,n)=>{const g=j=>isBig(j)||(j.posts||0)>=100;return [...a.filter(g),...a.filter(j=>!g(j))].slice(0,n).sort((x,y)=>x.examDate.localeCompare(y.examDate));};
 // the State button on the front page opens the menu's box of states (her choice, 25 Dec 2026: a box, not one long list)
 const openStates=()=>window.dispatchEvent(new Event("jgw-states"));
+const PRIV_L={en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"}, POST_L={en:"Post your job here",hi:"अपनी नौकरी यहाँ डालें",te:"మీ ఉద్యోగ ప్రకటన ఇక్కడ ఇవ్వండి"};
 function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
   const T=o=>L3(o,lang), go=x=>inApp(()=>pickState(x));
   const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:42,padding:"0 15px",display:"inline-flex",alignItems:"center",background:"none",cursor:"pointer",whiteSpace:"nowrap"};
@@ -1832,6 +1833,8 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
       <button type="button" onClick={()=>setSearch("SSC")} style={pill}>SSC</button>
       {["police-jobs","defence-jobs","teaching-jobs"].map(sec).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
       <a href="/jobs-by-state" onClick={inApp(openStates)} style={pill}>{T(HN.states)} ▾</a>
+      <a href="/private-jobs" style={pill}>{T(PRIV_L)}</a>
+      <a href="/post-a-job" style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}>{T(POST_L)}</a>
     </div>
     {trending.length>0&&<div className="jgquick" style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}>
       <strong style={{color:C.gold,fontSize:15}}>{T(HN.trend)}</strong>
@@ -2012,7 +2015,7 @@ function HomePage({setPage,setSelectedJob}){
           </details>
           <p style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}>{[["central",TOPICS.state[0]],...["apprentice","fresher","intern","scholar"].filter(k=>specialOf(k).length>0).map(k=>[k,k]),...(jobs.some(j=>j.type==="Private")?[["private","private"]]:[]),...(walkins.length?[["walkin","walkin"]]:[])].map(([k,v],n)=>{
             const name=k==="central"?topicName(v,lang):k==="private"?L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang):k==="walkin"?L3(HN.walk,lang):L3(SPECIAL[k].name,lang);
-            return <span key={k}>{n>0&&" · "}<a href={k==="central"?"/"+v[0]:"/jobs"} onClick={inApp(()=>pickState(v))} style={{color:C.blue,fontWeight:700}}>{name}</a></span>;})}</p>
+            return <span key={k}>{n>0&&" · "}<a href={k==="central"?"/"+v[0]:k==="private"?"/private-jobs":"/jobs"} onClick={k==="private"?undefined:inApp(()=>pickState(v))} style={{color:C.blue,fontWeight:700}}>{name}</a></span>;})}</p>
           {QUICK.map(([label,list])=><p key={label.en} style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}><strong style={{color:C.navy}}>{L3(label,lang)}: </strong>{list.map(([u,n],i)=><span key={u}>{i>0&&" · "}<a href={"/"+u} style={{color:C.blue,fontWeight:700}}>{L3(n,lang)}</a></span>)}</p>)}
           <p style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}><strong style={{color:C.navy}}>{L3(BIG_EX,lang)}: </strong>{EXAM_PAGES.map((x,i)=><span key={x[0]}>{i>0&&" · "}<a href={"/"+x[0]} style={{color:C.blue,fontWeight:700}}>{x[1]}</a></span>)}</p>
           {[[h.byEdu,TOPICS.edu],[h.bySector,TOPICS.sector]].map(([label,list])=>(
@@ -2512,7 +2515,7 @@ function Site(){
       ...["intern","apprentice","fresher","scholar"].filter(has).map(k=>{const on=page==="home"&&curTopic===k;
         return <button key={k} onClick={go(()=>chooseState(k))} aria-pressed={on} style={tile?tileSt(on):on?{background:C.gold,color:"#1e1b4b",border:"none",fontWeight:900,fontSize:14,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}:{background:"none",color:"#e2e8f0",border:"none",fontWeight:700,fontSize:14,whiteSpace:"nowrap",padding:"6px 6px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3(SPECIAL[k].name,lang)}</button>;}),
       has("walkin")&&<button key="walkin" onClick={go(()=>chooseState("walkin"))} style={tile?{...tileSt(false),background:"#be185d",color:"#fff"}:{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:14,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>,
-      has("private")&&<button key="private" onClick={go(()=>chooseState("private"))} style={tile?{...tileSt(false),background:"#0f766e",color:"#fff"}:{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:14,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</button>];
+      <a key="private" href="/private-jobs" style={tile?{...tileSt(false),background:"#0f766e",color:"#fff"}:{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:14,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</a>];
     return items.filter(Boolean);};
 
   const [curTopic,setCurTopic]=useState(()=>{const x=topicFromPath();return x?x[0]:null;});
@@ -2609,7 +2612,7 @@ function Site(){
                 {t(id)}
               </a>
             ))}
-            {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
+            {NEWROWS&&[["/post-a-job",{en:"Post a Job",hi:"नौकरी डालें",te:"ఉద్యోగం పోస్ట్ చేయండి"}],["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
               <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
           </div>
 
