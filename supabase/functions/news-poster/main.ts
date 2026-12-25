@@ -429,7 +429,7 @@ async function source(it: any) {
   const item = [it.title_en || it.title, it.vacancies ? it.vacancies + " posts" : "", it.last_date ? "last date " + it.last_date : ""].filter(Boolean).join(", ");
   const ref = articleText(html, it.url);
   const stage = it.kind === "job" ? "" : it.kind === "news" ? ` The news is that the number of posts, the last date or the exam date CHANGED. The right document is the office's own paper of the change: a corrigendum, an extension notice, or an updated vacancy list (annexure) of this recruitment, also when it is only a table of numbers. Such a paper IS the same (same: true); give in "facts" the date of the paper, the new total and the new dates. The first notification from before the change is NOT the same.` : ` The news is about this stage: "${ref.split("\n")[0].slice(0, 160)}"${/Updated ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(ref.slice(0, 600)) ? " of " + RegExp.$1 : ""}. A notice about an earlier or later stage of the same recruitment (an old exam, an old admit card) is NOT the same.`;
-  let pdf = "", notice = "";
+  let pdf = "", notice = "", raw = "";
   if (list.length) {
     const a = await gemini([{ text: `Which of these official links is the official notification PDF for: ${item}?${stage}\nReturn JSON {"best":[up to 2 numbers, best first; empty if none fits]}. Never pick holiday lists, handbooks, reports, forms, or notices for other posts.\n` + list.map((c, i) => `${i}. ${c.t.slice(-120)} => ${c.u}`).join("\n") }], 400);
     for (const n of (a.best || []).slice(0, 2)) {
@@ -443,7 +443,7 @@ async function source(it: any) {
           if (/updated|revised|corrigendum|extend|addendum/i.test(t) && nums.some((n) => new RegExp(`(^|\\D)${n}(\\D|$)`).test(flat))) { v.same = true; v.what = "the new number is in this paper"; v.facts = t.slice(0, 9000); }
         }
         tried.push((v.same ? "match: " : "other document: ") + u + " - " + String(v.what || "").slice(0, 120));
-        if (v.same === true) { pdf = u; notice = String(v.facts || ""); break; }
+        if (v.same === true) { if (it.kind === "news") raw = await pdfText(p.bytes).catch(() => ""); pdf = u; notice = String(v.facts || ""); break; }
       } catch (e) { tried.push(u + ": " + errText(e).slice(0, 80)); }
     }
   }
@@ -455,7 +455,7 @@ async function source(it: any) {
     if (v.same === true && v.facts) { notice = String(v.facts); break; }
   } catch (e) { tried.push("copy: " + errText(e).slice(0, 80)); }
   if (!notice && ref.length < 300) return { status: "skipped", notes: "no readable details", detail: { ...it.detail, tried } };
-  return { status: "sourced", official_url: pdf || null, detail: { tried, notice, ref, hosts, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 30) } };
+  return { status: "sourced", official_url: pdf || null, detail: { ...(it.kind === "news" ? { printed: [...new Set((raw + " " + ref + " " + it.title).replace(/(\d),(?=\d)/g, "$1").match(/\d{2,6}/g) || [])].slice(0, 3000) } : {}), tried, notice, ref, hosts, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 30) } };
 }
 // the news article itself: from its headline, without menus, side lists and the end of the page
 export function articleText(html: string, url: string) {
@@ -484,8 +484,10 @@ const NEWS_FACTS = 'This item is news about a CHANGE to a recruitment or exam: m
 async function facts(it: any) {
   if (it.kind === "news") {
     const f = await factsOf(it), age = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null, day = isoOk(f.last_date);
-    const bad = SCAM.test(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice" : !it.official_url ? "no official paper found for this change" : f.relevant === false || !f.new_value ? "the change is not clear" : age !== null && age > 10 ? "old news" : f.change === "last_date" && (!day || daysFrom(day) < 0) ? "the new last date is over or not given" : "";
+    const bad = SCAM.test(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice" : !it.official_url ? "no official paper found for this change" : f.relevant === false || !f.new_value ? "the change is not clear" : f.change === "more_posts" && !(it.detail.printed || []).includes(String(f.new_value).replace(/(\d),(?=\d)/g, "$1").match(/\d+/)?.[0]) ? "the new number is not printed in the paper: " + f.new_value // 25 Dec 2026: a writer added up a long table wrongly; only a printed number is ever posted
+      : age !== null && age > 10 ? "old news" : f.change === "last_date" && (!day || daysFrom(day) < 0) ? "the new last date is over or not given" : "";
     if (bad) return { status: "skipped", notes: bad };
+    if (f.change === "more_posts") { f.vacancies = String(f.new_value).replace(/(\d),(?=\d)/g, "$1").match(/\d+/)![0]; if (!(it.detail.printed || []).includes(String(f.old_value || "").replace(/(\d),(?=\d)/g, "$1").match(/\d+/)?.[0])) f.old_value = ""; }
     if (day && daysFrom(day) < 0) f.last_date = ""; // the form is closed: no last date line and no apply button
     for (const k of ["breakup", "places", "selection", "syllabus", "steps", "documents", "files", "other"]) f[k] = [];
     return { status: "facts", region: it.region, detail: { ...it.detail, facts: f } };
@@ -584,7 +586,7 @@ const sectionsOf = (kind: string, part: number, parts: number) => { const a = SE
 const SHORT_KINDS = ["admit", "result", "news"];
 // owner, 22 Dec 2026: titles match what people type into Google (research: name + year first, then posts or "Out" and "Direct Link", about 60 letters)
 // owner, 25 Dec 2026: no more "Direct Link" in titles; a result or hall ticket ends with "Out" (e.g. "Kerala PSC Assistant Result 2026 Out"), in our own words
-const TITLE_RULE = (kind: string, lang = "en") => lang !== "en" ? `- TITLE and h1: written in ${lang === "te" ? "Telugu" : "Hindi"} script, only abbreviations (SSC, IBPS, BSF) in English letters. The well-known short name of the organisation or exam first, then the post, the kind of news (${lang === "te" ? "ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్" : "भर्ती, रिजल्ट, एडमिट कार्ड"}), the year, and the number of posts for a job. Short, no name twice, no notice number.` : "- TITLE: the words people type into Google come first: the short well-known name of the organisation or exam (UP Police, IBPS Clerk, SSC CGL; not the long official name), the post, then " +
+const TITLE_RULE = (kind: string, lang = "en") => lang !== "en" ? `- TITLE and h1: written in ${lang === "te" ? "Telugu" : "Hindi"} script, only abbreviations (SSC, IBPS, BSF) in English letters. The well-known short name of the organisation or exam first, then the post, the kind of news (${lang === "te" ? "ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్" : "भर्ती, रिजल्ट, एडमिट कार्ड"}), the year, and the number of posts for a job. For news about a change, the title says the change itself: ${lang === "te" ? "పోస్టులు 8,302కు పెంపు / చివరి తేదీ పొడిగింపు" : "पद बढ़कर 8,302 हुए / अंतिम तिथि बढ़ी"}. Short, no name twice, no notice number.` : "- TITLE: the words people type into Google come first: the short well-known name of the organisation or exam (UP Police, IBPS Clerk, SSC CGL; not the long official name), the post, then " +
   ({ job: "'Recruitment' and the year, then the number of posts. Then, only when the facts give one clear amount or range for all posts and it still fits: 'Pay ₹35,400' or 'Pay up to ₹1,42,400' (never a pay level number, never a guess). Else 'Apply by 31 Dec' (the real last date) if it fits.", news: "exactly what changed, with the new number or date: 'IBPS PO 2026 Posts Increased to 8,302' or 'UPTET 2026 Last Date Extended to 30 December' or 'Exam Postponed to ...'.", result: "'Result' (or the exact kind of list) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admit: "'Admit Card' (or the exact kind of schedule) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admission: "'Admission' and the year, then the course or seats." } as any)[kind === "scholarship" ? "admission" : kind] +
   " At most 60 letters in English. With many posts name the main one and 'Other Posts'. No notice number, no words such as Released for, no name twice, nothing that the facts do not say. The h1 has the same search words, and may be a little longer.";
 const writePrompt = (it: any, lang: string, part: number, parts: number) => SHORT_KINDS.includes(it.kind) ? [
