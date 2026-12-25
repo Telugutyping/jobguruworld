@@ -2601,18 +2601,18 @@ function Site(){
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
         @media(min-width:900px){.jgtwo{display:grid;grid-template-columns:1fr 1fr;align-content:start}.jgtwo>li{grid-column:1/-1}.jgtwo>li.jgrow{grid-column:auto;border-right:1px solid #dde3ec}}.jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}
         *{box-sizing:border-box}
-        .jgtick{display:flex;align-items:stretch;background:#fff;border:1px solid #d5deeb;border-radius:10px;overflow:hidden;margin-bottom:16px;min-height:46px}
-        .jgtick-l{background:#b3122e;color:#fff;font-weight:900;font-size:16px;padding:0 16px;display:flex;align-items:center;white-space:nowrap;flex-shrink:0}
+        .jgtick{display:flex;align-items:stretch;background:#fff;border:1px solid #d5deeb;border-radius:10px;overflow:hidden;margin-bottom:12px;height:36px}
+        .jgtick-l{background:#b3122e;color:#fff;font-weight:800;font-size:14.5px;padding:0 12px;display:flex;align-items:center;white-space:nowrap;flex-shrink:0}
         .jgtick-w{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
         .jgtick-t{display:flex;width:max-content;min-width:200%;animation:jgtick 30s linear infinite}
         .jgtick-h{display:flex;flex:1 0 50%;justify-content:space-around}
-        .jgtick-h a{color:#14336e;font-weight:800;font-size:16.5px;white-space:nowrap;padding:10px 26px;position:relative}
+        .jgtick-h a{color:#14336e;font-weight:700;font-size:15px;line-height:20px;white-space:nowrap;padding:8px 24px;position:relative}
         .jgtick-h a:before{content:"";position:absolute;left:4px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#f59e0b}
         .jgtick-w:hover .jgtick-t,.jgtick-w:focus-within .jgtick-t,.jgstop .jgtick-t{animation-play-state:paused}
-        .jgtick button{border:0;border-left:1px solid #d5deeb;background:#f1f5fb;color:#14336e;width:46px;font-size:14px;cursor:pointer;flex-shrink:0}
+        .jgtick button{border:0;border-left:1px solid #d5deeb;background:#f1f5fb;color:#14336e;width:38px;font-size:12px;cursor:pointer;flex-shrink:0}
         @keyframes jgtick{to{transform:translateX(-50%)}}
         @media(prefers-reduced-motion:reduce){.jgtick-t{animation:none;min-width:0}.jgtick-h[aria-hidden]{display:none}.jgtick-w{overflow-x:auto}}
-        @media(max-width:600px){.jgtick-l{padding:0 10px;font-size:14.5px}.jgtick-h a{font-size:15.5px}}
+        @media(max-width:600px){.jgtick-l{padding:0 9px;font-size:13.5px}}
         ::-webkit-scrollbar{width:5px;height:5px}
         ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
         /* the page's own drag bar: thick, with big up and down arrows (owner, 25 Dec 2026) */
