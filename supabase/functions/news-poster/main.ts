@@ -259,6 +259,12 @@ let onlyWriter = ""; // test switch, see run()
 // so the robot stays with the next writer for the rest of the day instead of asking the used-up one again for every article.
 // A per-minute limit is not "used up": that writer is simply tried again on the next article.
 let spent: Record<string, number> = {};
+// owner's yes, 25 Dec 2026: the server stops a run after about 150 seconds and nothing is saved, so the run kept starting over.
+// Each live run now has its own time limit: no writer is asked once too little time is left, and every call ends in time, so the run saves its work.
+export const OUT_OF_TIME = "out of time this run";
+let deadline = Infinity;
+export const timeLeft = () => deadline - Date.now();
+const callTime = () => Math.max(5_000, Math.min(80_000, timeLeft() - 10_000));
 export const DAILY_LIMIT = /per.?day|perday|daily|\bRPD\b|\bTPD\b|requests per day|tokens per day|HTTP 402|subscription|billing|credits/i;
 export function resetAt(name: string, now = Date.now()) { // Gemini's free limit resets at midnight Pacific time (08:00 UTC), the others at midnight UTC
   const d = new Date(now), h = name === "Gemini" ? 8 : 0, t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h);
@@ -269,9 +275,10 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
   let last = onlyWriter ? "test: " + onlyWriter + " only" : !onlyWriter && spent.Gemini ? "Gemini used up for today" : "";
   const tryGemini = onlyWriter ? onlyWriter === "gemini" : !spent.Gemini;
   for (const model of tryGemini ? [...MODELS, MODELS[0]] : []) {
+    if (timeLeft() < 20_000) { last = OUT_OF_TIME; break; }
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") }, signal: AbortSignal.timeout(80_000),
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") }, signal: AbortSignal.timeout(callTime()),
         body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, maxOutputTokens: max, responseMimeType: "application/json" } }),
       });
       const t = await r.text();
@@ -300,10 +307,12 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
     if (ok) for (const b of backups) {
       let used = 0;
       for (const model of b.models) {
+        if (timeLeft() < 20_000) { last += " | " + OUT_OF_TIME; break; }
         try { const answer = await chat(b, model, texts.join("\n\n"), max); wroteBy?.(b.name); return answer; }
         catch (e) { const t = errText(e).replace(/organization `[^`]*`/g, ""); last += ` | ${b.name} ${model} ` + t.slice(0, 220); if (DAILY_LIMIT.test(t)) used++; }
       }
       if (!onlyWriter && used === b.models.length) await markSpent(b.name);
+      if (timeLeft() < 20_000) break;
     }
   }
   throw new Error("Gemini: " + last);
@@ -357,7 +366,7 @@ async function chat(b: (typeof BACKUPS)[number], model: string, text: string, ma
   const url = b.url.replace(/\{([A-Z_]+)\}/g, (_m, k) => encodeURIComponent(env(k)));
   if (b.name === "OpenRouter" && !/:free$|^openrouter\/free$/.test(model)) throw new Error("not a free model");
   const r = await fetch(url, {
-    method: "POST", headers: { "Content-Type": "application/json", ...(b.headers || {}), Authorization: "Bearer " + env(b.key) }, signal: AbortSignal.timeout(80_000),
+    method: "POST", headers: { "Content-Type": "application/json", ...(b.headers || {}), Authorization: "Bearer " + env(b.key) }, signal: AbortSignal.timeout(callTime()),
     body: JSON.stringify({ model, temperature: 0.2, max_tokens: Math.min(max, b.cap), ...(b.json ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "system", content: SYSTEM + " Answer with one JSON object only." }, { role: "user", content: text }] }),
   });
   const t = await r.text();
@@ -997,7 +1006,11 @@ async function step(it: any, live: boolean) {
   switch (it.status) {
     case "ready": return await source(it);
     case "sourced": return await facts(it);
-    case "facts": { const art: any = {}; await Promise.all(langsFor(it).map(async (l) => { art[l] = await writeOne(it, l); })); return { status: "written", detail: { ...it.detail, art } }; }
+    case "facts": { // a language already written in an earlier run is kept, so a run cut short by time does not start the article again (25 Dec 2026)
+      const art: any = { ...(it.detail.part || {}) }, errs: any[] = [];
+      await Promise.all(langsFor(it).filter((l: string) => !art[l]).map(async (l: string) => { try { art[l] = await writeOne(it, l); } catch (e) { errs.push(e); } }));
+      if (errs.length) { if (Object.keys(art).length) await db.from("news_finder_items").update({ detail: { ...it.detail, part: art } }).eq("id", it.id); throw errs[0]; }
+      const d = { ...it.detail, art }; delete d.part; return { status: "written", detail: d }; }
     case "written": return await check(it);
     case "checked": return await post(it, live);
   }
@@ -1164,6 +1177,7 @@ async function run(body: any) {
     return ["new links on " + it.posted_id];
   }
   const t0 = Date.now(), log: string[] = [], live = (await setting("np_mode")) === "live";
+  deadline = t0 + 120_000;
   spent = Object.fromEntries(Object.entries(JSON.parse((await setting("np_spent")) || "{}")).filter((x: any) => x[1] > Date.now())) as Record<string, number>;
   onlyWriter = String((await setting("np_writer")) || "").toLowerCase(); // test switch: setting np_writer "groq", "openrouter" or "mistral" skips Gemini and uses only that free writer ("backups": all free writers in turn), so it can be watched
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, night = h >= 3 && h < 8;
@@ -1190,7 +1204,7 @@ async function run(body: any) {
         log.push(`${it.site} is not answering, trying again in 30 minutes`); continue;
       }
       const fails = (it.fails || 0) + 1; // Gemini too busy is nobody's fault: the same item is tried again on the next run
-      const busy = /Gemini:.*(HTTP (429|5\d\d)|timed out)/s.test(errText(e));
+      const busy = /Gemini:.*(HTTP (429|5\d\d)|timed out|out of time this run)/s.test(errText(e));
       up = busy ? { fails: it.fails || 0, notes: errText(e) } : { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) }; }
     const { error } = await db.from("news_finder_items").update({ tried_on: today(), ...up }).eq("id", it.id); if (error) throw new Error(error.message);
     log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
