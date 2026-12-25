@@ -30,7 +30,7 @@
       "destination": "/api/site?p=job&slug=:slug&l=:l"
     },
     {
-      "source": "/:key(rrb-group-d|ssc-gd|ssc-cgl|ibps-po|ibps-clerk|up-police-constable)",
+      "source": "/:key(rrb-group-d|ssc-gd|ssc-cgl|upsc-civil-services|ibps-po|ibps-clerk|up-police-constable)",
       "destination": "/api/site?p=exam&key=:key"
     },
     {

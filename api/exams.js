@@ -93,7 +93,10 @@ export const EXAMS = {
 <table><thead><tr><th>Category</th><th class="n">Marks out of 160</th></tr></thead><tbody>${[['UR', '151.59'], ['OBC', '150.20'], ['EWS', '147.27'], ['SC', '144.53'], ['ST', '138.99'], ['Ex-servicemen', '105.88']].map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('')}</tbody></table>` },
       { id: 'posts', nav: 'Posts', h: 'How many posts are there?', html: `
 <p>The number of posts for 2027 is not announced yet. SSC GD 2026 had 25,487 posts:</p>
-<table><thead><tr><th>Force</th><th class="n">Men</th><th class="n">Women</th><th class="n">Total</th></tr></thead><tbody>${GD().map(r => `<tr><td>${r[0]}</td>${[r[1], r[2], r[1] + r[2]].map(n => `<td class="n">${n.toLocaleString('en-IN')}</td>`).join('')}</tr>`).join('')}<tr class="t"><td>Total</td><td class="n">23,467</td><td class="n">2,020</td><td class="n">25,487</td></tr></tbody></table>` },
+<table><thead><tr><th>Force</th><th class="n">Men</th><th class="n">Women</th><th class="n">Total</th></tr></thead><tbody>${GD().map(r => `<tr><td>${r[0]}</td>${[r[1], r[2], r[1] + r[2]].map(n => `<td class="n">${n.toLocaleString('en-IN')}</td>`).join('')}</tr>`).join('')}<tr class="t"><td>Total</td><td class="n">23,467</td><td class="n">2,020</td><td class="n">25,487</td></tr></tbody></table>
+<h3>Posts in past years</h3>
+<table><thead><tr><th>Recruitment</th><th class="n">Posts</th></tr></thead><tbody><tr><td>SSC GD 2026</td><td class="n">25,487</td></tr><tr><td>SSC GD 2025</td><td class="n">39,481</td></tr><tr><td>SSC GD 2024 (final number)</td><td class="n">46,617</td></tr></tbody></table>
+<p>The 2025 number is from the first notification.</p>` },
       { id: 'eligibility', nav: 'Eligibility', h: 'Who can apply?', last: true, html: `
 <ul><li><strong>Education:</strong> 10th pass. You must have passed by 1 January 2026.</li><li><strong>Age:</strong> 18 to 23 years on 1 January 2026.</li></ul>
 <table><thead><tr><th>Group</th><th>Extra years allowed</th></tr></thead><tbody><tr><td>OBC</td><td>3 years</td></tr><tr><td>SC and ST</td><td>5 years</td></tr><tr><td>Ex-servicemen</td><td>3 years, after taking away the years of military service</td></tr></tbody></table>
@@ -158,6 +161,8 @@ export const EXAMS = {
       { id: 'cut-off', nav: 'Minimum marks', h: 'What are the minimum marks?', html: `
 <table><thead><tr><th>Category</th><th>Minimum marks</th><th>Typing mistakes allowed</th></tr></thead><tbody><tr><td>UR</td><td class="n">30%</td><td class="n">20%</td></tr><tr><td>OBC and EWS</td><td class="n">25%</td><td class="n">25%</td></tr><tr><td>All others</td><td class="n">20%</td><td class="n">30%</td></tr></tbody></table>
 <p>These are only the marks needed to qualify. The real cut-off is higher. The SSC CGL 2026 cut-off is not announced yet.</p>` },
+      { id: 'posts', nav: 'Posts', h: 'How many posts were there in past years?', html: `
+<table><thead><tr><th>Recruitment</th><th class="n">Posts</th></tr></thead><tbody><tr><td>SSC CGL 2025 (final number)</td><td class="n">15,118</td></tr><tr><td>SSC CGL 2024 (final number)</td><td class="n">18,174</td></tr><tr><td>SSC CGL 2023 (notification)</td><td class="n">About 7,500</td></tr></tbody></table>` },
       { id: 'eligibility', nav: 'Eligibility', h: 'Who can apply?', last: true, html: `
 <ul><li><strong>Education:</strong> any degree, completed by 1 August 2026. Statistics posts need extra subjects or marks.</li><li><strong>Age on 1 August 2026:</strong> 18 to 27, 20 to 30, 18 to 30 or 18 to 32 years. It depends on the post.</li></ul>
 <table><thead><tr><th>Group</th><th>Extra years allowed</th></tr></thead><tbody><tr><td>OBC</td><td>3 years</td></tr><tr><td>SC and ST</td><td>5 years</td></tr><tr><td>Persons with disability</td><td>10 years (UR, EWS), 13 years (OBC), 15 years (SC, ST)</td></tr><tr><td>Ex-servicemen</td><td>3 years, after taking away the years of military service</td></tr></tbody></table>
@@ -175,6 +180,51 @@ export const EXAMS = {
     ],
     links: [['Official SSC website', 'https://ssc.gov.in/'], ['SSC CGL 2026 notification (PDF)', 'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf']],
   },
+  'upsc-civil-services': {
+    name: 'UPSC Civil Services', topic: 'degree-jobs', updated: '25 December 2026', photo: true,
+    lastNote: 'From the UPSC Civil Services 2026 notification. The next notification may change this.',
+    match: /\bupsc\b.*\b(civil services?|cse|ias)\b|\bcivil services \(?(preliminary|main)/i,
+    title: 'UPSC Civil Services 2027: Exam Date, Age, Cut Off',
+    h1: 'UPSC Civil Services 2027 (IAS, IPS): form date, exam date and cut-off',
+    desc: 'UPSC Civil Services 2027 form is not open yet. See the planned form and exam dates, age limit, attempts, fee, exam pattern, posts and last cut-off marks.',
+    now: '<strong>The 2027 form is not open yet.</strong> The UPSC calendar plans the notification for 13 January 2027 and the prelims for 23 May 2027. The interviews of the 2026 exam are going on now.',
+    facts: [['Notification', '13 January 2027 (planned)'], ['Prelims', '23 May 2027 (planned)'], ['Education', 'Any degree'], ['Age', '21 to 32 years']],
+    stageTitle: 'UPSC Civil Services 2027 dates',
+    stages: [['next', 'Notification and form', '13 January 2027 (planned)'], ['', 'Last date', '2 February 2027 (planned)'], ['', 'Prelims', '23 May 2027 (planned)'], ['', 'Mains', 'From 20 August 2027, 5 days (planned)'], ['', 'Interview and final result', 'After the mains result']],
+    parts: [
+      { id: 'result', nav: '2026 result', h: 'Is the UPSC 2026 result out?', html: `
+<p><strong>The mains result is out.</strong> UPSC published it on 5 November 2026, and 2,526 candidates were called for the interview.</p>
+<table><thead><tr><th>UPSC Civil Services 2026</th><th>Date</th></tr></thead><tbody><tr><td>Prelims</td><td>24 May 2026</td></tr><tr><td>Prelims result (13,343 passed)</td><td>15 June 2026</td></tr><tr><td>Mains</td><td>21 to 30 August 2026</td></tr><tr><td>Mains result</td><td>5 November 2026</td></tr><tr><td>Interviews</td><td>7 December 2026 to 12 February 2027</td></tr></tbody></table>
+<p class="nx"><strong>What is next:</strong> the final result, after the interviews. UPSC has not announced its date.</p>` },
+      { id: 'posts', nav: 'Posts', h: 'How many posts are there?', html: `
+<p>The number of posts for 2027 will come with the notification.</p>
+<h3>Posts in past years</h3>
+<table><thead><tr><th>Exam</th><th class="n">Posts</th></tr></thead><tbody><tr><td>Civil Services 2026</td><td class="n">1,016</td></tr><tr><td>Civil Services 2025</td><td class="n">1,087</td></tr><tr><td>Civil Services 2024</td><td class="n">1,129</td></tr><tr><td>Civil Services 2023</td><td class="n">1,143</td></tr></tbody></table>
+<p>In 2025, 180 posts were for IAS, 150 for IPS and 55 for the Foreign Service (IFS). The others were in central services such as income tax, customs, audit and railways.</p>` },
+      { id: 'cut-off', nav: 'Cut-off', h: 'What was the last cut-off?', html: `
+<p>These are the marks of the last selected candidate in each stage of the 2025 exam.</p>
+<div class="scr"><table><thead><tr><th>Stage</th><th class="n">General</th><th class="n">EWS</th><th class="n">OBC</th><th class="n">SC</th><th class="n">ST</th></tr></thead><tbody><tr><td>Prelims (out of 200)</td><td class="n">92.66</td><td class="n">89.34</td><td class="n">92.00</td><td class="n">84.00</td><td class="n">82.66</td></tr><tr><td>Mains (out of 1,750)</td><td class="n">739</td><td class="n">706</td><td class="n">717</td><td class="n">700</td><td class="n">694</td></tr><tr><td>Final (out of 2,025)</td><td class="n">963</td><td class="n">926</td><td class="n">931</td><td class="n">905</td><td class="n">902</td></tr></tbody></table></div>
+<p><a href="https://www.upsc.gov.in/sites/default/files/CSE_2025_Cut-OffMks_Eng_09032026.pdf" target="_blank" rel="noopener">Official cut-off paper of the 2025 exam (PDF)</a></p>` },
+      { id: 'eligibility', nav: 'Eligibility', h: 'Who can apply?', last: true, html: `
+<ul><li><strong>Education:</strong> any degree. Final year students could also apply.</li><li><strong>Age:</strong> at least 21 years and below 32 years on 1 August of the exam year.</li></ul>
+<div class="scr"><table><thead><tr><th>Group</th><th>Extra years allowed</th><th>How many times you can write</th></tr></thead><tbody><tr><td>General and EWS</td><td>None</td><td>6</td></tr><tr><td>OBC</td><td>3 years</td><td>9</td></tr><tr><td>SC and ST</td><td>5 years</td><td>No limit</td></tr><tr><td>Persons with disability</td><td>10 years</td><td>9 (SC and ST: no limit)</td></tr></tbody></table></div>
+<h3>Fee</h3><p>₹100 for the prelims and ₹200 for the mains. Women, SC, ST and persons with disability do not pay.</p>` },
+      { id: 'pattern', nav: 'Exam pattern', h: 'What is the exam pattern?', last: true, html: `
+<h3>Prelims</h3>
+<table><thead><tr><th>Paper</th><th class="n">Marks</th><th>Time</th></tr></thead><tbody><tr><td>General Studies Paper I</td><td class="n">200</td><td>2 hours</td></tr><tr><td>General Studies Paper II (CSAT)</td><td class="n">200</td><td>2 hours</td></tr></tbody></table>
+<ul><li>Paper II is only a pass paper. You need 33%.</li><li>One third of the marks is cut for each wrong answer.</li><li>Prelims marks are not added to the final marks.</li></ul>
+<h3>Mains and interview</h3>
+<table><thead><tr><th>Paper</th><th class="n">Marks</th></tr></thead><tbody><tr><td>Indian language (pass paper)</td><td class="n">300</td></tr><tr><td>English (pass paper)</td><td class="n">300</td></tr><tr><td>Essay</td><td class="n">250</td></tr><tr><td>General Studies I to IV (250 each)</td><td class="n">1,000</td></tr><tr><td>Optional subject, 2 papers (250 each)</td><td class="n">500</td></tr><tr><td>Interview</td><td class="n">275</td></tr><tr class="t"><td>Total for the rank, without the pass papers</td><td class="n">2,025</td></tr></tbody></table>` },
+      { id: 'hall-ticket', nav: 'Hall ticket', h: 'What should I carry to the prelims?', last: true, html: `
+<ul><li>Printed e-admit card from the UPSC website.</li><li>The same original photo identity card that you used in the form.</li><li>Reach the centre at least 30 minutes early. Your face is checked at the gate.</li><li>Do not bring a mobile phone or any electronic item, even switched off.</li></ul>` },
+      { id: 'questions', nav: 'Questions', h: 'Common questions', html: `
+<h3>Can I apply for UPSC Civil Services 2027 now?</h3><p>No. UPSC plans to open the form on 13 January 2027.</p>
+<h3>Is one form enough for IAS and IPS?</h3><p>Yes. The same exam selects officers for IAS, IPS, IFS and the other central services.</p>
+<h3>Can a final year student apply?</h3><p>In the last notification, yes. You had to show that you passed before the interview.</p>
+<p class="tool"><a href="/age-calculator">Check your age on the cut-off date</a></p><p class="tool"><a href="/photo-resizer">Make your photo and signature the right size with our free Photo Resizer</a></p>` },
+    ],
+    links: [['Official UPSC website', 'https://www.upsc.gov.in/'], ['UPSC exam calendar 2027 (PDF)', 'https://www.upsc.gov.in/sites/default/files/Calendar-Year-2027-Engl-200526_0.pdf'], ['Civil Services 2026 notification (PDF)', 'https://www.upsc.gov.in/uploads/2026/05/Civil-Services-Preliminary-Examination-2026-Notice-E.pdf']],
+  },
   'ibps-po': {
     name: 'IBPS PO', topic: 'bank-jobs', updated: '25 December 2026', photo: true,
     lastNote: 'From the IBPS PO 2026 notification (CRP PO/MT-XVI). The next notification may change this.',
@@ -189,7 +239,10 @@ export const EXAMS = {
     parts: [
       { id: 'posts', nav: 'Posts', h: 'How many posts are in each bank?', html: `
 <p>IBPS updated this list on 24 December 2026. Union Bank of India has not given its number, so the total can still change.</p>
-<div class="scr"><table><thead><tr><th>Bank</th><th class="n">SC</th><th class="n">ST</th><th class="n">OBC</th><th class="n">EWS</th><th class="n">UR</th><th class="n">Total</th></tr></thead><tbody>${PO().map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(n => `<td class="n">${n.toLocaleString('en-IN')}</td>`).join('')}</tr>`).join('')}<tr class="t"><td>Total</td>${[1, 2, 3, 4, 5, 6].map(i => `<td class="n">${PO().reduce((a, r) => a + r[i], 0).toLocaleString('en-IN')}</td>`).join('')}</tr></tbody></table></div>` },
+<div class="scr"><table><thead><tr><th>Bank</th><th class="n">SC</th><th class="n">ST</th><th class="n">OBC</th><th class="n">EWS</th><th class="n">UR</th><th class="n">Total</th></tr></thead><tbody>${PO().map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(n => `<td class="n">${n.toLocaleString('en-IN')}</td>`).join('')}</tr>`).join('')}<tr class="t"><td>Total</td>${[1, 2, 3, 4, 5, 6].map(i => `<td class="n">${PO().reduce((a, r) => a + r[i], 0).toLocaleString('en-IN')}</td>`).join('')}</tr></tbody></table></div>
+<h3>Posts in past years</h3>
+<table><thead><tr><th>Recruitment</th><th class="n">Posts</th></tr></thead><tbody><tr><td>IBPS PO 2026 (updated 24 December 2026)</td><td class="n">8,302</td></tr><tr><td>IBPS PO 2025 (first notification)</td><td class="n">5,208</td></tr><tr><td>IBPS PO 2024 (first notification)</td><td class="n">4,455</td></tr></tbody></table>
+<p>IBPS often raises the number later in the year.</p>` },
       { id: 'interview', nav: 'Interview', h: 'How is the final list made?', html: `
 <ul><li>The interview has 100 marks.</li><li><strong>Minimum marks:</strong> 40%. For SC, ST, OBC and persons with disability it is 35%.</li><li>The final score is 80% from the mains exam and 20% from the interview.</li><li>Prelims marks are not added.</li></ul>
 <p>IBPS then allots a bank by merit and by the bank choices in your form. IBPS plans this for January 2027.</p>` },
@@ -238,7 +291,10 @@ export const EXAMS = {
 <p>IBPS updated this list on 23 December 2026. The numbers can still change.</p>
 <table><thead><tr><th>Category</th><th class="n">Posts</th></tr></thead><tbody>${[['UR', '6,119'], ['OBC', '3,432'], ['SC', '2,343'], ['EWS', '1,254'], ['ST', '1,205']].map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('')}<tr class="t"><td>Total</td><td class="n">14,353</td></tr></tbody></table>
 <h3>Posts by state</h3>
-<table><thead><tr><th>State</th><th class="n">Posts</th></tr></thead><tbody>${CLK().map(r => `<tr><td>${r[0]}</td><td class="n">${r[1].toLocaleString('en-IN')}</td></tr>`).join('')}</tbody></table>` },
+<table><thead><tr><th>State</th><th class="n">Posts</th></tr></thead><tbody>${CLK().map(r => `<tr><td>${r[0]}</td><td class="n">${r[1].toLocaleString('en-IN')}</td></tr>`).join('')}</tbody></table>
+<h3>Posts in past years</h3>
+<table><thead><tr><th>Recruitment</th><th class="n">Posts</th></tr></thead><tbody><tr><td>IBPS Clerk 2026</td><td class="n">14,353</td></tr><tr><td>IBPS Clerk 2025 (updated 14 November 2025)</td><td class="n">15,701</td></tr></tbody></table>
+<p>The 2025 number is our total of the state lists in the IBPS paper.</p>` },
       { id: 'eligibility', nav: 'Eligibility', h: 'Who can apply?', last: true, html: `
 <ul><li><strong>Education:</strong> any degree, completed by 21 August 2026.</li><li>You should know how to use a computer.</li><li>You should read, write and speak the local language of the state you choose.</li><li><strong>Age on 1 August 2026:</strong> 20 to 28 years. Born from 2 August 1998 to 1 August 2006.</li></ul>
 <table><thead><tr><th>Group</th><th>Extra years allowed</th></tr></thead><tbody><tr><td>OBC (non-creamy layer)</td><td>3 years</td></tr><tr><td>SC and ST</td><td>5 years</td></tr><tr><td>Persons with disability</td><td>10 years</td></tr></tbody></table>
@@ -264,7 +320,9 @@ export const EXAMS = {
     stages: [['next', 'Form', '11 December 2026 to 10 January 2027'], ['', 'Fee payment problems and form correction', 'Up to 13 January 2027'], ['', 'Written exam', 'Not announced yet'], ['', 'Documents and body measurement', 'After the written exam'], ['', 'Running test', 'After the document check'], ['', 'Final result', 'Not announced yet']],
     parts: [
       { id: 'posts', nav: 'Posts', h: 'How many posts are there?', html: `
-<div class="scr"><table><thead><tr><th>Post</th><th class="n">UR</th><th class="n">EWS</th><th class="n">OBC</th><th class="n">SC</th><th class="n">ST</th><th class="n">Total</th></tr></thead><tbody><tr><td>Constable, Civil Police</td><td class="n">825</td><td class="n">206</td><td class="n">556</td><td class="n">432</td><td class="n">41</td><td class="n">2,060</td></tr><tr><td>Constable, Special Security Force (men)</td><td class="n">360</td><td class="n">89</td><td class="n">241</td><td class="n">187</td><td class="n">17</td><td class="n">894</td></tr><tr class="t"><td>Total</td><td class="n">1,185</td><td class="n">295</td><td class="n">797</td><td class="n">619</td><td class="n">58</td><td class="n">2,954</td></tr></tbody></table></div>` },
+<div class="scr"><table><thead><tr><th>Post</th><th class="n">UR</th><th class="n">EWS</th><th class="n">OBC</th><th class="n">SC</th><th class="n">ST</th><th class="n">Total</th></tr></thead><tbody><tr><td>Constable, Civil Police</td><td class="n">825</td><td class="n">206</td><td class="n">556</td><td class="n">432</td><td class="n">41</td><td class="n">2,060</td></tr><tr><td>Constable, Special Security Force (men)</td><td class="n">360</td><td class="n">89</td><td class="n">241</td><td class="n">187</td><td class="n">17</td><td class="n">894</td></tr><tr class="t"><td>Total</td><td class="n">1,185</td><td class="n">295</td><td class="n">797</td><td class="n">619</td><td class="n">58</td><td class="n">2,954</td></tr></tbody></table></div>
+<h3>Posts in past years</h3>
+<table><thead><tr><th>Recruitment</th><th class="n">Posts</th></tr></thead><tbody><tr><td>Constable, this form</td><td class="n">2,954</td></tr><tr><td>Constable and equal posts, 2025</td><td class="n">32,679</td></tr><tr><td>Constable, Civil Police, 2023</td><td class="n">60,244</td></tr></tbody></table>` },
       { id: 'eligibility', nav: 'Eligibility', h: 'Who can apply?', html: `
 <ul><li><strong>Education:</strong> 12th pass.</li><li><strong>Age on 1 July 2026:</strong> men 18 to 22 years, women 18 to 25 years.</li></ul>
 <table><thead><tr><th>Group</th><th>Extra years allowed</th></tr></thead><tbody><tr><td>SC, ST and OBC of Uttar Pradesh</td><td>5 years</td></tr><tr><td>UP government staff</td><td>5 years</td></tr><tr><td>Ex-servicemen</td><td>3 years, after taking away the years of military service</td></tr></tbody></table>
