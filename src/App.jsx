@@ -1768,8 +1768,8 @@ const shortJobTitle=(t)=>String(t||"").replace(/\s*(ఉద్యోగాలు|
   .replace(/\s*[:\-–,]\s*[\d,]+\s*(పోస్టులు|పోస్టు|posts?|vacancies|पदों|पद)([\s,].*)?$/i,"").replace(/\s+/g," ").trim()||String(t||"").trim();
 const topicShareText=(topic,title,items,lang,mode="text")=>{
   const P={en:"posts",hi:"पद",te:"పోస్టులు"}, P1={en:"post",hi:"पद",te:"పోస్టు"}, MORE={en:"All these jobs in one place",hi:"ये सभी नौकरियाँ एक जगह",te:"ఈ ఉద్యోగాలన్నీ ఒకే చోట"};
-  // ?v=2 makes WhatsApp read the new small-logo preview instead of the old one it remembers (25 Dec 2026)
-  const link=`🌐 ${L3(MORE,lang)}:\nhttps://www.jobguruworld.com/${topic[0]}?v=2`;
+  // ?v=3 makes WhatsApp read the new small-logo preview instead of the old one it remembers (25 Dec 2026)
+  const link=`🌐 ${L3(MORE,lang)}:\nhttps://www.jobguruworld.com/${topic[0]}?v=3`;
   const clean=x=>x.split("\n").map(l=>l.replace(/\s+/g," ").trim()).join("\n").replace(/\n{3,}/g,"\n\n").trim();
   if(mode==="link") return link;
   const postsOf=j=>{const n=Number(String(j.posts||"").replace(/,/g,""));return j.posts?(n?`${n.toLocaleString("en-IN")} ${L3(n===1?P1:P,lang)}`:`${j.posts} ${L3(P,lang)}`):null;};
