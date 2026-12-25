@@ -418,17 +418,17 @@ const pillText=(j,lang)=>{const p=dateParts(j.lastDate,lang);
 function DateBlock({date,label,daysLeft,lang,t,job}){const p=dateParts(date,lang);
   const col=daysLeft==null?"#334155":urgColor(daysLeft), bg=daysLeft==null?"#e2e8f0":urgBg(daysLeft), line="1px solid #d5dce6";
   return <div style={{flexShrink:0,width:88,textAlign:"center",background:"#eaeef4",alignSelf:"stretch",display:"flex",flexDirection:"column",justifyContent:"center",borderLeft:"1px solid #dde3ec"}}>
-    {label&&<div style={{fontSize:12.5,fontWeight:800,color:"#475569",padding:"5px 2px 3px",lineHeight:1.2}}>{label}</div>}
-    {p?<><div style={{fontSize:24,fontWeight:900,color:"#0f2a5c",lineHeight:1.15,padding:"2px 0 3px"}}>{p.day}</div><div style={{fontSize:14.5,fontWeight:800,color:"#1e40af",borderTop:line,padding:"4px 2px",lineHeight:1.15}}>{p.mon}</div><div style={{fontSize:14.5,fontWeight:800,color:"#334155",borderTop:line,padding:"4px 2px",lineHeight:1.15}}>{p.year}</div></>
-      :<div style={{padding:"8px 4px",fontSize:13.5,fontWeight:700,color:"#475569",lineHeight:1.3}}>{date||L3({en:"Date not out yet",hi:"तारीख अभी नहीं आई",te:"తేదీ ఇంకా రాలేదు"},lang)}</div>}
-    {job&&<div style={{margin:"4px 6px 6px",background:bg,color:col,fontSize:13,fontWeight:800,padding:"2px 2px",borderRadius:5,lineHeight:1.25}}>{daysText(job,t,lang)}</div>}
+    {label&&<div style={{fontSize:11.5,fontWeight:800,color:"#475569",padding:"5px 2px 3px",lineHeight:1.2}}>{label}</div>}
+    {p?<><div style={{fontSize:23,fontWeight:900,color:"#0f2a5c",lineHeight:1.15,padding:"2px 0 3px"}}>{p.day}</div><div style={{fontSize:13.5,fontWeight:800,color:"#1e40af",borderTop:line,padding:"4px 2px",lineHeight:1.15}}>{p.mon}</div><div style={{fontSize:13.5,fontWeight:800,color:"#334155",borderTop:line,padding:"4px 2px",lineHeight:1.15}}>{p.year}</div></>
+      :<div style={{padding:"8px 4px",fontSize:12.5,fontWeight:700,color:"#475569",lineHeight:1.3}}>{date||L3({en:"Date not out yet",hi:"तारीख अभी नहीं आई",te:"తేదీ ఇంకా రాలేదు"},lang)}</div>}
+    {job&&<div style={{margin:"4px 6px 6px",background:bg,color:col,fontSize:12,fontWeight:800,padding:"2px 2px",borderRadius:5,lineHeight:1.25}}>{daysText(job,t,lang)}</div>}
   </div>;}
 // short qualification words for a chip, from the post's own qualification text
 const QUAL_WORDS=[["10th","10th"],["matric|sslc","10th"],["12th|intermediate|\\binter\\b|10\\s*\\+\\s*2|hsc|puc","12th"],["\\biti\\b|national trade certificate|\\bntc\\b","ITI"],["diploma","Diploma"],["b\\.?\\s?tech|\\bb\\.\\s?e\\b|engineering degree","B.Tech"],["m\\.?\\s?tech|\\bm\\.\\s?e\\b","M.Tech"],["mbbs","MBBS"],["\\bm\\.?d\\b\\.?|\\bm\\.?s\\b(?![-\\s]*(?:cit|office|excel|word))|\\bdnb\\b","MD/MS"],["\\bdm\\b|mch","DM/MCh"],["b\\.?\\s?ed","B.Ed"],["b\\.?\\s?sc","B.Sc"],["m\\.?\\s?sc","M.Sc"],["\\bmba\\b|pgdm","MBA"],["\\bca\\b|chartered accountant","CA"],["ph\\.?\\s?d","PhD"],["nursing|gnm|anm","Nursing"],["any degree|recogni[sz]ed degree|^\\s*degree\\b|graduat|bachelor","Degree"],["post\\s?graduat|master|\\bpg\\b","PG"]];
 const qualChip=q=>{const s=String(q||"").replace(/\b(?:pg|post\s?graduate)\s+diploma/gi,"PG");if(!s||/^as per/i.test(s))return null;const out=[];
   for(const [re,label] of QUAL_WORDS){if(new RegExp(re,"i").test(s)&&!out.includes(label))out.push(label);if(out.length>=3)break;}
   return out.length?out.join(", "):shortText(s,28);};
-const Chip=({children,strong})=><span style={{display:"inline-block",background:"#e6ebf2",border:"1px solid #c9d2df",color:"#1e293b",fontSize:14.5,fontWeight:strong?800:700,padding:"3px 8px",borderRadius:3,lineHeight:1.35,maxWidth:"100%",whiteSpace:"normal",overflowWrap:"anywhere"}}>{children}</span>;
+const Chip=({children,strong})=><span style={{display:"inline-block",background:"#e6ebf2",border:"1px solid #c9d2df",color:"#1e293b",fontSize:13.5,fontWeight:strong?800:700,padding:"3px 8px",borderRadius:3,lineHeight:1.35,maxWidth:"100%",whiteSpace:"normal",overflowWrap:"anywhere"}}>{children}</span>;
 const QUAL_L={en:"Qualification",hi:"योग्यता",te:"అర్హత"};
 function JobRowNew({job,open,lang,t}){
   const pay=job.cardPay||payShort(job.salary,lang), q=job.cardQual||qualChip(job.qual), walk=isWalkin(job);
@@ -437,7 +437,7 @@ function JobRowNew({job,open,lang,t}){
     <li className="jgrow jgrow2" onClick={rowTap(()=>open(job))} style={{listStyle:"none",background:C.card,borderBottom:"1px solid #dde3ec",padding:"0 0 0 12px",display:"flex",gap:11,alignItems:"stretch",cursor:"pointer"}}>
       {!NOBADGE&&<div style={{padding:"14px 0"}}><OrgBadge item={job}/></div>}
       <div style={{flex:1,minWidth:0,padding:"13px 0"}}>
-        <a href={jobPath(job,lang==="en"||!(lang==="te"?job.teluguTitle:job.hindiTitle)?"en":lang)} onClick={inApp(()=>open(job))} style={{fontSize:17.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>
+        <a href={jobPath(job,lang==="en"||!(lang==="te"?job.teluguTitle:job.hindiTitle)?"en":lang)} onClick={inApp(()=>open(job))} style={{fontSize:16.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>
           {job.hot&&<span style={{background:"#c2410c",color:"#fff",fontSize:11.5,fontWeight:800,padding:"1px 6px",borderRadius:4,marginRight:6,verticalAlign:"2px"}}>HOT</span>}{titleIn(job,lang)}
         </a>
         <div style={{display:"flex",flexWrap:"wrap",gap:5,marginTop:7}}>
@@ -445,7 +445,7 @@ function JobRowNew({job,open,lang,t}){
           {q&&<Chip>{L3(QUAL_L,lang)}: {q}</Chip>}
           {posts&&<Chip>{posts}</Chip>}
         </div>
-        <div style={{fontSize:15,color:"#334155",fontWeight:600,marginTop:6,lineHeight:1.45}}>{[job.org,pay].filter(Boolean).join(" · ")}</div>
+        <div style={{fontSize:14,color:"#334155",fontWeight:600,marginTop:6,lineHeight:1.45}}>{[job.org,pay].filter(Boolean).join(" · ")}</div>
       </div>
       <DateBlock date={job.lastDate} label={walk?L3({en:"Walk-in",hi:"वॉक-इन",te:"వాక్-ఇన్"},lang):L3({en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"},lang)} daysLeft={job.daysLeft} lang={lang} t={t} job={job.lastDate?job:null}/>
     </li>);
@@ -458,14 +458,14 @@ function NewsRowNew({item,open,note,lang}){
   const out=linkOf(item);
   if(out) return(
     <li onClick={rowTap(()=>goOut(out))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"12px 12px",cursor:"pointer"}}>
-      <a href={out} target="_blank" rel="noopener nofollow" onClick={e=>e.stopPropagation()} style={{fontSize:17.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>{ARROW}{titleIn(item,lang)}</a>
-      {note&&<div style={{marginTop:5,fontSize:14.5,color:C.muted,fontWeight:700}}>{note}</div>}
+      <a href={out} target="_blank" rel="noopener nofollow" onClick={e=>e.stopPropagation()} style={{fontSize:16.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>{ARROW}{titleIn(item,lang)}</a>
+      {note&&<div style={{marginTop:5,fontSize:13.5,color:C.muted,fontWeight:700}}>{note}</div>}
     </li>);
   return(
     <li onClick={rowTap(()=>open(item))} style={{listStyle:"none",background:C.card,borderBottom:`1px solid ${C.border}`,padding:"13px 12px",display:"flex",gap:11,alignItems:"flex-start",cursor:"pointer"}}>
       {!NOBADGE&&<OrgBadge item={item}/>}
       <div style={{flex:1,minWidth:0}}>
-        <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:17.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>{titleIn(item,lang)}</a>
+        <a href={jobPath(item,item.articleUrl?"te":lang==="en"||!(lang==="te"?item.teluguTitle:item.hindiTitle)?"en":lang)} onClick={inApp(()=>open(item))} style={{fontSize:16.5,fontWeight:800,color:"#1e40af",lineHeight:1.38,display:"block"}}>{titleIn(item,lang)}</a>
         {note&&<div style={{marginTop:6}}><Chip>{note}</Chip></div>}
       </div>
     </li>);
@@ -1814,14 +1814,14 @@ const useNarrow=()=>{const get=()=>{try{return window.matchMedia("(max-width:760
   useEffect(()=>{let m;try{m=window.matchMedia("(max-width:760px)");}catch(e){return;}const f=()=>setN(m.matches);if(m.addEventListener)m.addEventListener("change",f);else m.addListener(f);return()=>{if(m.removeEventListener)m.removeEventListener("change",f);else m.removeListener(f);};},[]);return n;};
 const hrefIn=(j,lang)=>jobPath(j,j.articleUrl?"te":lang==="en"||!(lang==="te"?j.teluguTitle:j.hindiTitle)?"en":lang);
 const FCARD={background:"#fff",border:"1px solid #d5deeb",borderRadius:12,padding:"14px 16px"};
-const FH={margin:"0 0 4px",fontSize:20,fontWeight:800,color:C.navy,lineHeight:1.3};
-const FMORE={display:"block",paddingTop:10,fontSize:16,fontWeight:800,color:"#9a3412"};
+const FH={margin:"0 0 4px",fontSize:19,fontWeight:800,color:C.navy,lineHeight:1.3};
+const FMORE={display:"block",paddingTop:10,fontSize:15,fontWeight:800,color:"#9a3412"};
 // one line in a small box: name on the left, a number or date on the right. Results and hall tickets open the official link, as in the lists.
 function LineRow({item,open,lang,name,right,sub,left}){
   const out=linkOf(item);
   const p=out?{href:out,target:"_blank",rel:"noopener nofollow"}:{href:hrefIn(item,lang),onClick:inApp(()=>open(item))};
-  return <a {...p} className="jgline" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,minHeight:46,padding:"8px 0",borderTop:"1px solid #e5ebf4",color:"#1e40af",fontWeight:700,fontSize:16.5,lineHeight:1.35}}>
-    {left}<span style={{flex:1,minWidth:0,overflowWrap:"anywhere"}}>{name}{sub&&<span style={{display:"block",fontSize:14.5,fontWeight:600,color:"#475569"}}>{sub}</span>}</span>
+  return <a {...p} className="jgline" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,minHeight:46,padding:"8px 0",borderTop:"1px solid #e5ebf4",color:"#1e40af",fontWeight:700,fontSize:15.5,lineHeight:1.35}}>
+    {left}<span style={{flex:1,minWidth:0,overflowWrap:"anywhere"}}>{name}{sub&&<span style={{display:"block",fontSize:13.5,fontWeight:600,color:"#475569"}}>{sub}</span>}</span>
     {right&&<span style={{whiteSpace:"nowrap",color:"#9a3412",fontWeight:800,textAlign:"right"}}>{right}</span>}</a>;}
 const dayMon=(d,lang)=>{const p=dateParts(d,lang);return p?`${p.day} ${p.mon}`:"";};
 // the short name for a small box: no "walk-in" tail, no repeated count
@@ -1830,13 +1830,13 @@ const boxName=(j,lang)=>pillName(j,lang).replace(/\s*,\s*walk[- ]?in\b.*$/i,"").
 const pickDated=(a,n)=>{const g=j=>isBig(j)||(j.posts||0)>=100;return [...a.filter(g),...a.filter(j=>!g(j))].slice(0,n).sort((x,y)=>x.examDate.localeCompare(y.examDate));};
 function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
   const T=o=>L3(o,lang), go=x=>inApp(()=>pickState(x));
-  const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:16,minHeight:42,padding:"0 15px",display:"inline-flex",alignItems:"center",background:"none",cursor:"pointer",whiteSpace:"nowrap"};
+  const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:42,padding:"0 15px",display:"inline-flex",alignItems:"center",background:"none",cursor:"pointer",whiteSpace:"nowrap"};
   const sec=k=>TOPICS.sector.find(x=>x[0]===k);
   return(<section style={{background:"#123a7a",color:"#fff"}}><div style={{maxWidth:1200,margin:"0 auto",padding:"16px 14px 16px",display:"flex",flexDirection:"column",gap:12}}>
     <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"10px 28px"}}>
-      <h1 style={{flex:"1 1 330px",margin:0,fontSize:"clamp(22px,2.6vw,29px)",lineHeight:1.2,fontWeight:800,textWrap:"balance"}}>{h.h1}</h1>
+      <h1 style={{flex:"1 1 330px",margin:0,fontSize:"clamp(21px,2.5vw,28px)",lineHeight:1.2,fontWeight:800,textWrap:"balance"}}>{h.h1}</h1>
       <form onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{flex:"1 1 420px",minWidth:0,display:"flex",background:"#fff",borderRadius:10,padding:4}}>
-        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T(HN.search)} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:7,padding:"10px 12px",fontSize:16.5,color:C.navy,background:"#fff"}}/>
+        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T(HN.search)} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:7,padding:"10px 12px",fontSize:16,color:C.navy,background:"#fff"}}/>
         <select aria-label={T(HN.allStates)} value="" onChange={e=>{const x=TOPICS.state.find(s=>s[0]===e.target.value);if(x)pickState(x);}} className="jgstsel" style={{border:0,borderLeft:"1px solid #d5deeb",background:"#fff",fontSize:16,color:C.navy,padding:"0 6px",width:126}}>
           <option value="">{T(HN.allStates)}</option>{TOPICS.state.map(x=><option key={x[0]} value={x[0]}>{topicName(x,lang)}</option>)}</select>
       </form>
@@ -1848,9 +1848,9 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
       <a href="/jobs-by-state" style={pill}>{T(HN.states)}</a>
     </div>
     {trending.length>0&&<div className="jgquick" style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}>
-      <strong style={{color:C.gold,fontSize:16}}>{T(HN.trend)}</strong>
+      <strong style={{color:C.gold,fontSize:15}}>{T(HN.trend)}</strong>
       {trending.map(j=>{const out=linkOf(j),p=out?{href:out,target:"_blank",rel:"noopener nofollow"}:{href:hrefIn(j,lang),onClick:inApp(()=>open(j))};
-        return <a key={j.id} {...p} style={{background:"#fff",color:"#123a7a",borderRadius:7,fontWeight:700,fontSize:15.5,padding:"7px 11px",lineHeight:1.3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:300,flexShrink:0}}>{j.category==="result"?resName(j,lang):boxName(j,lang)}</a>;})}
+        return <a key={j.id} {...p} style={{background:"#fff",color:"#123a7a",borderRadius:7,fontWeight:700,fontSize:14.5,padding:"7px 11px",lineHeight:1.3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:300,flexShrink:0}}>{j.category==="result"?resName(j,lang):boxName(j,lang)}</a>;})}
     </div>}
   </div></section>);
 }
@@ -1872,19 +1872,19 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
   const list=(eduTopic?rank.filter(j=>inTopic(eduTopic,j)):rank).slice(0,10);
   const posts=j=>`${j.posts.toLocaleString("en-IN")} ${T(POSTS)}`;
   const bigRows=big.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={boxName(j,lang)} sub={j.lastDate?`${T(LASTDATE)}: ${dayMon(j.lastDate,lang)||j.lastDate}`:null} right={posts(j)}/>);
-  const examRows=exams.map(j=>{const p=dateParts(j.examDate,lang);return <LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} left={<span style={{width:lang==="en"?54:72,flexShrink:0,textAlign:"center",background:"#e4ecf8",color:"#123a7a",borderRadius:8,padding:"4px 2px",lineHeight:1.15}}><strong style={{fontSize:20,display:"block"}}>{p.day}</strong><span style={{fontSize:lang==="en"?14:13,fontWeight:700}}>{p.mon}</span></span>}/>;});
+  const examRows=exams.map(j=>{const p=dateParts(j.examDate,lang);return <LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} left={<span style={{width:lang==="en"?54:72,flexShrink:0,textAlign:"center",background:"#e4ecf8",color:"#123a7a",borderRadius:8,padding:"4px 2px",lineHeight:1.15}}><strong style={{fontSize:19,display:"block"}}>{p.day}</strong><span style={{fontSize:lang==="en"?13:12,fontWeight:700}}>{p.mon}</span></span>}/>;});
   const resRows=res.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={resName(j,lang)}/>);
   const ticketRows=tickets.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} right={dayMon(j.examDate,lang)}/>);
   const more=(id,href,label)=><a href={href} onClick={inApp(()=>setPage(id))} style={FMORE}>{label} →</a>;
   const b=big[0];
   const boxes=[["big",T(HN.bigShort),bigRows,more("jobs","/jobs",T(HN.allJobs))],["res",h.results,resRows,more("results","/results",T(HN.allResults))],["adm",h.admit,ticketRows,more("admit","/admit-cards",T(HN.allTickets))],["cal",T(HN.calShort),examRows,null]].filter(x=>x[2].length);
   const cur=boxes.find(x=>x[0]===box)||boxes[0];
-  const tab=on=>({border:`1px solid ${on?"#123a7a":"#9fb2d0"}`,background:on?"#123a7a":"#fff",color:on?"#fff":"#123a7a",borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:700,cursor:"pointer"});
+  const tab=on=>({border:`1px solid ${on?"#123a7a":"#9fb2d0"}`,background:on?"#123a7a":"#fff",color:on?"#fff":"#123a7a",borderRadius:999,minHeight:42,padding:"0 15px",fontSize:14.5,fontWeight:700,cursor:"pointer"});
   return(<div style={{display:"flex",flexDirection:"column",gap:14}}>
     <style>{`.jgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.jgmain{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}.jglow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}.jgline:hover{text-decoration:underline}
       @media(max-width:980px){.jgmain{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){.jgedu{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%}}`}</style>
     {loading?<div style={{...FCARD,minHeight:narrow?300:370}}/>:narrow?(cur&&<section style={{...FCARD,padding:"10px 12px 12px"}}>
-      <div style={{display:"flex",gap:2,background:"#eef2f8",borderRadius:9,padding:3,marginBottom:4}}>{boxes.map(x=>{const on=x[0]===cur[0];return <button key={x[0]} type="button" aria-pressed={on} onClick={()=>setBox(x[0])} style={{flex:"1 1 auto",border:0,borderRadius:7,minHeight:44,padding:"2px 4px",fontSize:14.5,lineHeight:1.2,fontWeight:800,cursor:"pointer",background:on?"#123a7a":"transparent",color:on?"#fff":"#123a7a"}}>{x[1]}</button>;})}</div>
+      <div style={{display:"flex",gap:2,background:"#eef2f8",borderRadius:9,padding:3,marginBottom:4}}>{boxes.map(x=>{const on=x[0]===cur[0];return <button key={x[0]} type="button" aria-pressed={on} onClick={()=>setBox(x[0])} style={{flex:"1 1 auto",border:0,borderRadius:7,minHeight:44,padding:"2px 4px",fontSize:13.5,lineHeight:1.2,fontWeight:800,cursor:"pointer",background:on?"#123a7a":"transparent",color:on?"#fff":"#123a7a"}}>{x[1]}</button>;})}</div>
       {cur[2]}{cur[3]}
     </section>):(<div className="jgcards">
       {bigRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.big)}</h2>{bigRows}</section>}
@@ -1894,18 +1894,18 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
     {!loading&&b&&<a href={hrefIn(b,lang)} onClick={inApp(()=>open(b))} style={{position:"relative",display:"block",height:104,borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff"}}>
       <img src={`/slides/${slideLook(b).img}.svg`} alt="" width="800" height="300" loading="lazy" style={{position:"absolute",right:0,top:0,width:"58%",height:"100%",objectFit:"cover",objectPosition:"70% 50%"}}/>
       <span style={{position:"absolute",left:0,top:0,bottom:0,width:"66%",background:C.navy,borderRadius:"0 52px 52px 0",padding:"0 18px",display:"flex",flexDirection:"column",justifyContent:"center",gap:3}}>
-        <strong style={{fontSize:"clamp(18px,2.4vw,24px)",lineHeight:1.2,color:C.gold}}>{boxName(b,lang)}: {posts(b)}</strong><span style={{fontSize:16}}>{T(HN.read)}</span></span></a>}
+        <strong style={{fontSize:"clamp(17px,2.3vw,23px)",lineHeight:1.2,color:C.gold}}>{boxName(b,lang)}: {posts(b)}</strong><span style={{fontSize:15}}>{T(HN.read)}</span></span></a>}
     <div className="jgmain">
       <section style={{...FCARD,padding:0,overflow:"hidden"}}>
         <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 14px",padding:"14px 14px 12px"}}>
-          <h2 style={{...FH,margin:0,fontSize:22}}>{h.jobs}</h2>
+          <h2 style={{...FH,margin:0,fontSize:21}}>{h.jobs}</h2>
           <div className="jgedu" style={{display:"flex",flexWrap:"wrap",gap:7}}>
             <button type="button" aria-pressed={!edu} onClick={()=>setEdu(null)} style={tab(!edu)}>{T(HN.allE)}</button>
             {TOPICS.edu.slice(0,5).map(x=><button key={x[0]} type="button" aria-pressed={edu===x[0]} onClick={()=>startTransition(()=>setEdu(x[0]))} style={tab(edu===x[0])}>{lang==="en"?{"10th-pass-jobs":"10th","12th-pass-jobs":"12th","degree-jobs":"Degree"}[x[0]]||x[1]:topicName(x,lang)}</button>)}
           </div>
         </div>
         <ul style={{margin:0,padding:0,borderTop:"1px solid #dde3ec",minHeight:loading?900:0}}>{list.map(j=><JobRow key={j.id} job={j} open={open}/>)}
-          {!loading&&!list.length&&<li style={{listStyle:"none",padding:16,fontSize:16,color:"#334155"}}>{T(HN.noEdu)}</li>}</ul>
+          {!loading&&!list.length&&<li style={{listStyle:"none",padding:16,fontSize:15,color:"#334155"}}>{T(HN.noEdu)}</li>}</ul>
         <a href={eduTopic?"/"+eduTopic[0]:"/jobs"} onClick={inApp(()=>eduTopic?pickState(eduTopic):setPage("jobs"))} style={{...FMORE,padding:14,textAlign:"center"}}>{T(HN.allJobs)} →</a>
       </section>
       <div style={{display:"flex",flexDirection:"column",gap:14}}>
@@ -1917,8 +1917,8 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
     </div>
     <div className="jglow">
       {walkins.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.walk)}</h2>{walkins.slice(0,4).map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={boxName(j,lang)} sub={j.place} right={dayMon(j.lastDate,lang)}/>)}<a href="/jobs" onClick={inApp(()=>pickState("walkin"))} style={FMORE}>{h.all} →</a></section>}
-      <a href={lang==="hi"?"/hi/guide/how-to-become-ias-officer":"/guide/how-to-become-ias-officer"} style={{...FCARD,background:C.navy,border:0,color:"#fff",fontSize:16.5,lineHeight:1.45}}><strong style={{display:"block",fontSize:20,lineHeight:1.25,color:C.gold,marginBottom:5}}>{T(HN.ias)}</strong>{T(HN.iasSub)}</a>
-      <section style={FCARD}><h2 style={FH}>{T(HN.tools)}</h2>{[["/photo-resizer",HN.photo],["/age-calculator",HN.age]].map(([u,n])=><a key={u} href={u} className="jgline" style={{display:"flex",alignItems:"center",minHeight:46,borderTop:"1px solid #e5ebf4",fontSize:16.5,fontWeight:700,color:"#1e40af"}}>{T(n)}</a>)}</section>
+      <a href={lang==="hi"?"/hi/guide/how-to-become-ias-officer":"/guide/how-to-become-ias-officer"} style={{...FCARD,background:C.navy,border:0,color:"#fff",fontSize:15.5,lineHeight:1.45}}><strong style={{display:"block",fontSize:19,lineHeight:1.25,color:C.gold,marginBottom:5}}>{T(HN.ias)}</strong>{T(HN.iasSub)}</a>
+      <section style={FCARD}><h2 style={FH}>{T(HN.tools)}</h2>{[["/photo-resizer",HN.photo],["/age-calculator",HN.age]].map(([u,n])=><a key={u} href={u} className="jgline" style={{display:"flex",alignItems:"center",minHeight:46,borderTop:"1px solid #e5ebf4",fontSize:15.5,fontWeight:700,color:"#1e40af"}}>{T(n)}</a>)}</section>
     </div>
   </div>);
 }
@@ -1975,63 +1975,63 @@ function HomePage({setPage,setSelectedJob}){
     <div style={{maxWidth:1200,margin:"0 auto",padding:"14px 12px 24px"}}>
       {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>startTransition(()=>setSt(null))}/>;})()}
       {!plain&&<div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
-        {!isTopic(st)&&<h1 style={{fontSize:21,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TGPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TGPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:16,outline:"none",background:"#fff"}}/>
+        {!isTopic(st)&&<h1 style={{fontSize:20,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TGPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TGPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:15,outline:"none",background:"#fff"}}/>
       </div>}
       {!q&&st==="walkin"?(
         <Box title={`${L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)} (${walkins.length})`} color="#be185d">
-          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:15,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
+          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
           {walkins.map(j=><JobRow key={j.id} job={j} open={open}/>)}
-          {!walkins.length&&<li style={{listStyle:"none",padding:12,fontSize:16,color:C.muted}}>{L3({en:"No open walk-in interviews right now. New ones show here as soon as they are posted.",hi:"अभी कोई खुला वॉक-इन इंटरव्यू नहीं है। नए आते ही यहाँ दिखेंगे।",te:"ప్రస్తుతం తెరిచి ఉన్న వాక్-ఇన్ ఇంటర్వ్యూలు లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
+          {!walkins.length&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"No open walk-in interviews right now. New ones show here as soon as they are posted.",hi:"अभी कोई खुला वॉक-इन इंटरव्यू नहीं है। नए आते ही यहाँ दिखेंगे।",te:"ప్రస్తుతం తెరిచి ఉన్న వాక్-ఇన్ ఇంటర్వ్యూలు లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
         </Box>):!q&&SPECIAL[st]?(()=>{const sp=SPECIAL[st],list=specialOf(st);return(
         <Box title={`${L3(sp.name,lang)} (${list.length})`} color={sp.color}>
-          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:15,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
+          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
           {list.map(j=>j.category==="job"?<JobRow key={j.id} job={j} open={open}/>:<NewsRow key={"n"+j.id} item={j} open={open}/>)}
-          {!list.length&&<li style={{listStyle:"none",padding:12,fontSize:16,color:C.muted}}>{L3({en:"Coming soon. New posts of this kind show here as soon as they are released.",hi:"जल्द आ रहा है। इस तरह की नई पोस्ट आते ही यहाँ दिखेंगी।",te:"త్వరలో. ఈ రకమైన కొత్త ప్రకటనలు రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
+          {!list.length&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Coming soon. New posts of this kind show here as soon as they are released.",hi:"जल्द आ रहा है। इस तरह की नई पोस्ट आते ही यहाँ दिखेंगी।",te:"త్వరలో. ఈ రకమైన కొత్త ప్రకటనలు రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
         </Box>);})():!q&&st==="private"?(()=>{const pj=jobs.filter(j=>j.type==="Private");return(
         <Box title={`${L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)} (${pj.length})`} color="#0f766e">
-          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:15,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
+          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
           {pj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
-          {!pj.length&&<li style={{listStyle:"none",padding:12,fontSize:16,color:C.muted}}>{L3({en:"Private company jobs and interviews will show here. We post only from a company's own official careers page, never ads that ask you for money.",hi:"प्राइवेट कंपनियों की नौकरियाँ और इंटरव्यू यहाँ दिखेंगे। हम केवल कंपनी की अपनी आधिकारिक करियर साइट से पोस्ट करते हैं, पैसे माँगने वाले विज्ञापन कभी नहीं।",te:"ప్రైవేట్ కంపెనీ ఉద్యోగాలు, ఇంటర్వ్యూలు ఇక్కడ కనిపిస్తాయి. కంపెనీ సొంత అధికారిక కెరీర్ పేజీ నుండి మాత్రమే పోస్ట్ చేస్తాం, డబ్బులు అడిగే ప్రకటనలు ఎప్పుడూ కాదు."},lang)}</li>}
+          {!pj.length&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Private company jobs and interviews will show here. We post only from a company's own official careers page, never ads that ask you for money.",hi:"प्राइवेट कंपनियों की नौकरियाँ और इंटरव्यू यहाँ दिखेंगे। हम केवल कंपनी की अपनी आधिकारिक करियर साइट से पोस्ट करते हैं, पैसे माँगने वाले विज्ञापन कभी नहीं।",te:"ప్రైవేట్ కంపెనీ ఉద్యోగాలు, ఇంటర్వ్యూలు ఇక్కడ కనిపిస్తాయి. కంపెనీ సొంత అధికారిక కెరీర్ పేజీ నుండి మాత్రమే పోస్ట్ చేస్తాం, డబ్బులు అడిగే ప్రకటనలు ఎప్పుడూ కాదు."},lang)}</li>}
         </Box>);})():!q&&st?(()=>{const g=topicGroup(st),sj=g==="keys"?[]:jobs.filter(j=>inTopic(st,j)),sr=g==="edu"?[]:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i);return(
         <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid}>
-          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:15,cursor:"pointer"}}>✕ {topicGroup(st)==="state"?L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang):L3({en:"Show all jobs",hi:"सभी नौकरियाँ दिखाएँ",te:"అన్ని ఉద్యోగాలు చూపించు"},lang)}</button></li>
+          <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {topicGroup(st)==="state"?L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang):L3({en:"Show all jobs",hi:"सभी नौकरियाँ दिखाएँ",te:"అన్ని ఉద్యోగాలు చూపించు"},lang)}</button></li>
           {(()=>{const rr=sr.filter(j=>j.category!=="admit"),aa=sr.filter(j=>j.category==="admit");
             const tabs=[["jobs",{en:"Jobs",hi:"नौकरियाँ",te:"ఉద్యోగాలు"},sj.length],["results",{en:"Results",hi:"रिजल्ट",te:"ఫలితాలు"},rr.length],["admit",{en:"Hall Tickets",hi:"हॉल टिकट",te:"హాల్ టికెట్లు"},aa.length]].filter(x=>x[2]>0);
             const cur=tabs.find(x=>x[0]===tTab)?tTab:(tabs[0]||["jobs"])[0];
             return(<>
-              {tabs.length>1&&<li style={{listStyle:"none",display:"flex",gap:6,padding:"8px 12px",borderBottom:`1px solid ${C.border}`,flexWrap:"wrap"}}>{tabs.map(([k,l,n])=><button key={k} onClick={()=>setTTab(k)} aria-pressed={cur===k} style={{border:`1px solid ${cur===k?C.navy:C.border}`,background:cur===k?C.navy:"#fff",color:cur===k?"#fff":C.navy,fontWeight:800,fontSize:15,padding:"6px 12px",borderRadius:999,cursor:"pointer"}}>{L3(l,lang)} ({n})</button>)}</li>}
+              {tabs.length>1&&<li style={{listStyle:"none",display:"flex",gap:6,padding:"8px 12px",borderBottom:`1px solid ${C.border}`,flexWrap:"wrap"}}>{tabs.map(([k,l,n])=><button key={k} onClick={()=>setTTab(k)} aria-pressed={cur===k} style={{border:`1px solid ${cur===k?C.navy:C.border}`,background:cur===k?C.navy:"#fff",color:cur===k?"#fff":C.navy,fontWeight:800,fontSize:14,padding:"6px 12px",borderRadius:999,cursor:"pointer"}}>{L3(l,lang)} ({n})</button>)}</li>}
               {cur==="jobs"&&sj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
               {cur==="results"&&rr.map(j=><NewsRow key={"n"+j.id} item={j} open={open}/>)}
               {cur==="admit"&&aa.map(j=><NewsRow key={"n"+j.id} item={j} open={open}/>)}
             </>);})()}
-          {!sj.length&&!sr.length&&topicGroup(st)!=="state"&&<li style={{listStyle:"none",padding:12,fontSize:16,color:C.muted}}>{L3({en:"Nothing is open on this topic right now. New posts show here as soon as they are released.",hi:"अभी इस विषय पर कुछ भी खुला नहीं है। नई पोस्ट आते ही यहाँ दिखेंगी।",te:"ప్రస్తుతం ఈ విభాగంలో తెరిచి ఉన్నవి లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
-          {!sj.length&&!sr.length&&topicGroup(st)==="state"&&<li style={{listStyle:"none",padding:12,fontSize:16,color:C.muted}}>{L3({en:`No open jobs in ${st[1]} right now. Central Government jobs are open to candidates from every state.`,hi:`अभी ${st[3]} में कोई खुली नौकरी नहीं है। केंद्र सरकार की नौकरियाँ हर राज्य के उम्मीदवारों के लिए खुली हैं।`,te:`ప్రస్తుతం ${st[2]}లో తెరిచి ఉన్న ఉద్యోగాలు లేవు. కేంద్ర ప్రభుత్వ ఉద్యోగాలు అన్ని రాష్ట్రాల వారికీ ఉంటాయి.`},lang)}{st[0]!=="central-govt-jobs"&&<> <a href="/central-govt-jobs" onClick={inApp(()=>pickState(TOPICS.state[0]))} style={{color:C.blue,fontWeight:700}}>{topicName(TOPICS.state[0],lang)}</a></>}</li>}
+          {!sj.length&&!sr.length&&topicGroup(st)!=="state"&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Nothing is open on this topic right now. New posts show here as soon as they are released.",hi:"अभी इस विषय पर कुछ भी खुला नहीं है। नई पोस्ट आते ही यहाँ दिखेंगी।",te:"ప్రస్తుతం ఈ విభాగంలో తెరిచి ఉన్నవి లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
+          {!sj.length&&!sr.length&&topicGroup(st)==="state"&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:`No open jobs in ${st[1]} right now. Central Government jobs are open to candidates from every state.`,hi:`अभी ${st[3]} में कोई खुली नौकरी नहीं है। केंद्र सरकार की नौकरियाँ हर राज्य के उम्मीदवारों के लिए खुली हैं।`,te:`ప్రస్తుతం ${st[2]}లో తెరిచి ఉన్న ఉద్యోగాలు లేవు. కేంద్ర ప్రభుత్వ ఉద్యోగాలు అన్ని రాష్ట్రాల వారికీ ఉంటాయి.`},lang)}{st[0]!=="central-govt-jobs"&&<> <a href="/central-govt-jobs" onClick={inApp(()=>pickState(TOPICS.state[0]))} style={{color:C.blue,fontWeight:700}}>{topicName(TOPICS.state[0],lang)}</a></>}</li>}
         </Box>);})():q?(
         <Box title={`${h.found} (${found.length})`} color={C.navyMid}>
-          {found.length?found.slice(0,60).map(j=>j.category==="job"?<JobRow key={j.id} job={j} open={open}/>:<NewsRow key={j.id} item={j} open={open}/>):<li style={{listStyle:"none",padding:12,fontSize:16,color:C.muted}}>{h.none}</li>}
+          {found.length?found.slice(0,60).map(j=>j.category==="job"?<JobRow key={j.id} job={j} open={open}/>:<NewsRow key={j.id} item={j} open={open}/>):<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{h.none}</li>}
         </Box>
       ):(<>
         <HomeFront lang={lang} h={h} jobs={jobs} results={results} admits={admits} admissions={admissions} keys={keys} latest={latest} soon={soon3} walkins={walkins} loading={loading} open={open} setPage={setPage} pickState={pickState}/>
         <section style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"12px 16px",margin:"14px 0 12px"}}>
-          <h2 style={{...FH,fontSize:22}}>{L3(HN.way,lang)}</h2>
+          <h2 style={{...FH,fontSize:21}}>{L3(HN.way,lang)}</h2>
           {/* 37 states and UTs folded into one line that opens to a neat grid (links stay on the page for Google) */}
           <details className="jgstatesbox" style={{margin:"4px 0 8px"}}>
-            <summary style={{cursor:"pointer",fontSize:16,padding:"6px 0",color:C.navy,fontWeight:800}}>{h.byState} ({TOPICS.state.length}) <span style={{color:C.blue,fontWeight:700,fontSize:15}}>{L3({en:"Show all",hi:"सभी देखें",te:"అన్నీ చూడండి"},lang)}</span></summary>
+            <summary style={{cursor:"pointer",fontSize:15,padding:"6px 0",color:C.navy,fontWeight:800}}>{h.byState} ({TOPICS.state.length}) <span style={{color:C.blue,fontWeight:700,fontSize:14}}>{L3({en:"Show all",hi:"सभी देखें",te:"అన్నీ చూడండి"},lang)}</span></summary>
             <div className="jgstates" style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(150px,1fr))",gap:5,margin:"6px 0"}}>
-              {TOPICS.state.map(x=><a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>pickState(x))} style={{border:`1px solid ${C.border}`,background:"#f8fafc",color:C.blue,fontWeight:700,fontSize:14.5,padding:"5px 8px",borderRadius:7,lineHeight:1.3,textAlign:"center"}}>{topicName(x,lang)}</a>)}
+              {TOPICS.state.map(x=><a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>pickState(x))} style={{border:`1px solid ${C.border}`,background:"#f8fafc",color:C.blue,fontWeight:700,fontSize:13.5,padding:"5px 8px",borderRadius:7,lineHeight:1.3,textAlign:"center"}}>{topicName(x,lang)}</a>)}
             </div>
           </details>
-          <p style={{margin:"6px 0",fontSize:16,lineHeight:1.9}}>{[["central",TOPICS.state[0]],...["apprentice","fresher","intern","scholar"].filter(k=>specialOf(k).length>0).map(k=>[k,k]),...(jobs.some(j=>j.type==="Private")?[["private","private"]]:[]),...(walkins.length?[["walkin","walkin"]]:[])].map(([k,v],n)=>{
+          <p style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}>{[["central",TOPICS.state[0]],...["apprentice","fresher","intern","scholar"].filter(k=>specialOf(k).length>0).map(k=>[k,k]),...(jobs.some(j=>j.type==="Private")?[["private","private"]]:[]),...(walkins.length?[["walkin","walkin"]]:[])].map(([k,v],n)=>{
             const name=k==="central"?topicName(v,lang):k==="private"?L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang):k==="walkin"?L3(HN.walk,lang):L3(SPECIAL[k].name,lang);
             return <span key={k}>{n>0&&" · "}<a href={k==="central"?"/"+v[0]:"/jobs"} onClick={inApp(()=>pickState(v))} style={{color:C.blue,fontWeight:700}}>{name}</a></span>;})}</p>
           {[[h.byEdu,TOPICS.edu],[h.bySector,TOPICS.sector]].map(([label,list])=>(
-            <p key={label} style={{margin:"6px 0",fontSize:16,lineHeight:1.9}}><strong style={{color:C.navy}}>{label}: </strong>
+            <p key={label} style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}><strong style={{color:C.navy}}>{label}: </strong>
               {list.map((x,i)=><span key={x[0]}>{i>0&&" · "}<a href={"/"+x[0]} onClick={inApp(()=>pickState(x))} style={{color:C.blue,fontWeight:700}}>{topicName(x,lang)}</a></span>)}</p>
           ))}
-          <p style={{margin:"6px 0",fontSize:16}}><strong style={{color:C.navy}}>{h.keys}: </strong><a href="/answer-keys" style={{color:C.blue,fontWeight:700}}>{h.keys}</a> · <a href="/how-to-prepare" onClick={inApp(()=>setPage("prepare"))} style={{color:C.blue,fontWeight:700}}>{h.prepare}</a> · <a href="/latest" style={{color:C.blue,fontWeight:700}}>{L3({en:"Everything open now",hi:"अभी खुली सभी पोस्ट",te:"ఇప్పుడు తెరిచి ఉన్నవన్నీ"},lang)}</a></p>
+          <p style={{margin:"6px 0",fontSize:15}}><strong style={{color:C.navy}}>{h.keys}: </strong><a href="/answer-keys" style={{color:C.blue,fontWeight:700}}>{h.keys}</a> · <a href="/how-to-prepare" onClick={inApp(()=>setPage("prepare"))} style={{color:C.blue,fontWeight:700}}>{h.prepare}</a> · <a href="/latest" style={{color:C.blue,fontWeight:700}}>{L3({en:"Everything open now",hi:"अभी खुली सभी पोस्ट",te:"ఇప్పుడు తెరిచి ఉన్నవన్నీ"},lang)}</a></p>
         </section>
-        <div style={{textAlign:"center",fontSize:16,color:C.muted,display:"flex",gap:10,justifyContent:"center",alignItems:"center",flexWrap:"wrap"}}>{h.tg} <TelegramLink small/></div>
+        <div style={{textAlign:"center",fontSize:15,color:C.muted,display:"flex",gap:10,justifyContent:"center",alignItems:"center",flexWrap:"wrap"}}>{h.tg} <TelegramLink small/></div>
       </>)}
     </div></>
   );
