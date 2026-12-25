@@ -133,9 +133,10 @@ export function jobPage(r, html, l) {
   if (job) data.push(job);
 
   const draft = !KIND[r.category];
+  // the site's name is added only to a short title: a long one was cut off in Google, which already shows the site's name above it (25 Dec 2026)
   const ogTitle = /jobguruworld/i.test(gTitle || title) ? (gTitle || title) : `${gTitle || title} - JobGuruWorld`;
   const ogD = (r.category === 'job' && ogDesc(r, html)) || gDesc;
-  const head = `${draft ? '<meta name="robots" content="noindex,nofollow">' : ''}<title>${esc(gTitle || title + ' | JobGuruWorld')}</title>
+  const head = `${draft ? '<meta name="robots" content="noindex,nofollow">' : ''}<title>${esc(gTitle || (title.length <= 45 ? title + ' | JobGuruWorld' : title))}</title>
 <meta name="description" content="${esc(gDesc)}"><link rel="canonical" href="${langs.includes(l) ? url : SITE + pathOf(r, langs[0] || 'en')}">${alt}
 <meta property="og:type" content="article"><meta property="og:site_name" content="JobGuruWorld"><meta property="og:title" content="${esc(ogTitle)}"><meta property="og:description" content="${esc(ogD)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 ${data.map(ld).join('\n')}
