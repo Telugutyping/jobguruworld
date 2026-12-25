@@ -4,7 +4,7 @@
 // When something new is published: change "updated", "now", the stage list and the part it belongs to.
 export const EXAMS = {
   'rrb-group-d': {
-    name: 'RRB Group D', updated: '25 December 2026', photo: true,
+    name: 'RRB Group D', topic: 'railway-jobs', updated: '25 December 2026', photo: true,
     match: /\bgroup[\s-]*d\b|\b(RRB|railway)\b[^:]*\blevel[\s-]*(1|i)\b/i,
     title: 'RRB Group D 2027: 35,600 Posts, Form Date, Syllabus, Cut Off',
     h1: 'RRB Group D 2027: notification, syllabus, result and cut-off',

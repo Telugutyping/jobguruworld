@@ -4,6 +4,7 @@
 //   /sitemap.xml                      address list for search engines
 // The same article is shown to people and to search engines. Nothing is written to the database here.
 import { PAGES, FOOT } from './pages.js';
+import { EXAMS, examBody } from './exams.js';
 const SITE = 'https://www.jobguruworld.com';
 const LANGS = ['en', 'te', 'hi'];
 const KIND = {
@@ -423,7 +424,7 @@ for (const [key, name, te, hi, extra] of STATES) {
   for (const [k, x] of Object.entries(all)) if (!LANDING[k]) LANDING[k] = x;
 }
 const GROUPS = { State: 'Jobs by state', Education: 'Jobs by education', Sector: 'Jobs by sector', Exams: 'Exams' };
-export const BROWSE = `<h2>Browse</h2><p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Hall Tickets</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Become</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
+export const BROWSE = `<h2>Browse</h2><p><strong>Big exams:</strong> ${Object.entries(EXAMS).map(([k, x]) => `<a href="/${k}">${esc(x.name)}</a>`).join(' · ')}</p><p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Hall Tickets</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Become</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
 
 export function landingPage(key, list) { const x = landingParts(key, list); return shell(x.title, x.desc, x.url, x.crumbs + x.body, x.robots); }
@@ -431,7 +432,8 @@ export function landingParts(key, list) {
   const g = LANDING[key];
   const open = list.filter(r => shown(r) && g.kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && g.test(r));
   const parts = g.kinds.map(k => [k, open.filter(r => r.category === k).slice(0, k === 'result' ? 30 : 200)]).filter(([, a]) => a.length);
-  const body = `<h1>${esc(g.h1)}</h1><p>${esc(g.intro)}</p>${parts.length ? parts.map(([k, a]) => `<h2>${PART[k] || 'Posts'}</h2><ul>${a.map(li).join('')}</ul>`).join('')
+  const exams = Object.entries(EXAMS).filter(([, x]) => x.topic === key).map(([k, x]) => `<p><a href="/${k}"><strong>${esc(x.h1)}</strong></a></p>`).join('');
+  const body = `<h1>${esc(g.h1)}</h1><p>${esc(g.intro)}</p>${exams}${parts.length ? parts.map(([k, a]) => `<h2>${PART[k] || 'Posts'}</h2><ul>${a.map(li).join('')}</ul>`).join('')
     : g.group === 'State' && key !== 'central-govt-jobs'
       ? `<p><strong>No open jobs in ${esc(g.label)} right now.</strong> New posts appear here as soon as they are released. <a href="/central-govt-jobs">Central Government jobs</a> are open to candidates from every state, and <a href="/latest">everything open now</a> is on one page.</p>`
       : '<p><strong>Nothing is open on this topic right now.</strong> New posts appear here as soon as they are released. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}`;
@@ -565,11 +567,18 @@ export function homePage(list, base) {
   return injectShell(base, 'JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'JobGuru World (jobguruworld.com): latest central and state government jobs 2026, results, hall tickets and admissions in Telugu, Hindi and English, with last dates.', SITE + '/', body);
 }
 
+// one lasting page for each big exam, e.g. /rrb-group-d (facts in api/exams.js; the site's own posts on it are added by themselves)
+export function examPage(key, list) {
+  const x = EXAMS[key], url = SITE + '/' + key;
+  const posts = list.filter(r => KIND[r.category] && shown(r) && x.match.test(r.title_en || '')).slice(0, 8).map(r => ({ href: pathOf(r, 'en'), title: r.title_en }));
+  const crumbs = ld({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: LANDING[x.topic].label, item: SITE + '/' + x.topic }, { '@type': 'ListItem', position: 3, name: x.name, item: url }] });
+  return shell(x.title, x.desc, url, crumbs + examBody(key, esc, posts), `<meta property="og:title" content="${esc(x.title)}"><meta property="og:description" content="${esc(x.desc)}"><meta property="og:url" content="${url}">`);
+}
 export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
   const open = list.filter(r => KIND[r.category] && shown(r) && !isClosed(r)); // drafts (category "preview") are never listed
   const topics = Object.keys(LANDING).filter(k => list.some(r => shown(r) && LANDING[k].kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && LANDING[k].test(r)));
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms', 'photo-resizer', 'age-calculator'].map(n => u(SITE + '/' + n)).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS.filter(l => l !== 'te' || r.title_te)).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms', 'photo-resizer', 'age-calculator'].map(n => u(SITE + '/' + n)).join('')}${Object.keys(EXAMS).map(k => u(SITE + '/' + k, new Date(EXAMS[k].updated + ' UTC').toISOString().slice(0, 10))).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS.filter(l => l !== 'te' || r.title_te)).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
 }
 
 export default async function handler(req, res) {
@@ -592,6 +601,7 @@ export default async function handler(req, res) {
     }
     if (p === 'latest') return html(200, latestPage(await allRows()));
     if (p === 'states') return html(200, statesPage());
+    if (p === 'exam' && EXAMS[req.query.key]) { let list = []; try { list = await allRows(); } catch (e) { console.error(e); } return html(200, examPage(req.query.key, list), list.length ? 300 : 30); }
     if (p === 'tab' && TABS[req.query.name]) {
       const list = await allRows();
       await appShell(req);

@@ -1803,6 +1803,10 @@ const HN={
   ias:{en:"How to become an IAS officer",hi:"IAS अधिकारी कैसे बनें",te:"IAS అధికారి ఎలా అవ్వాలి"}, iasSub:{en:"Eligibility, exam plan and study methods",hi:"पात्रता, परीक्षा योजना और पढ़ाई के तरीके",te:"అర్హత, పరీక్ష ప్రణాళిక, చదువు విధానం"},
   way:{en:"Find jobs your way",hi:"अपनी पसंद से नौकरी खोजें",te:"మీకు కావాల్సిన ఉద్యోగాలు వెతకండి"}, noEdu:{en:"No open job for this right now.",hi:"अभी इसके लिए कोई खुली नौकरी नहीं है।",te:"ప్రస్తుతం దీనికి ఖాళీలు లేవు."},
 };
+// the lasting exam pages (api/exams.js): address, name, the topic page that links to it, and how to know the exam from a title
+const EXAM_PAGES=[["rrb-group-d","RRB Group D","railway-jobs",/\bgroup[\s-]*d\b/i]];
+const examPageOf=j=>EXAM_PAGES.find(x=>x[3].test(j.title||""));
+const BIG_EX={en:"Big exams",hi:"बड़ी परीक्षाएँ",te:"పెద్ద పరీక్షలు"};
 const BIG_INDIA=/\b(UPSC|SSC|RRB|RRC|Railway|IBPS|SBI|State Bank|LIC|RBI|NABARD|Bank of|Agniveer|Indian Army|Indian Navy|Air Force|Coast Guard|BSF|CRPF|CISF|ITBP|SSB|Assam Rifles|NDA|India Post|GDS|ESIC|DRDO|ISRO)\b/i;
 const isBig=j=>BIG_INDIA.test(`${j.title||""} ${j.orgCode||""} ${j.org||""}`);
 // "SIDBI Grade A & B Admit Card 2026: Phase 1 & 2 Direct Link" -> "SIDBI Grade A & B" (English only; Hindi and Telugu keep their title)
@@ -1893,7 +1897,7 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
       {examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}</section>}
       {resRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.results}</h2>{resRows}{more("results","/results",T(HN.allResults))}</section>}
     </div>)}
-    {!loading&&b&&<a href={hrefIn(b,lang)} onClick={inApp(()=>open(b))} style={{position:"relative",display:"block",height:104,borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff"}}>
+    {!loading&&b&&<a {...(examPageOf(b)?{href:"/"+examPageOf(b)[0]}:{href:hrefIn(b,lang),onClick:inApp(()=>open(b))})} style={{position:"relative",display:"block",height:104,borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff"}}>
       <img src={`/slides/${slideLook(b).img}.svg`} alt="" width="800" height="300" loading="lazy" style={{position:"absolute",right:0,top:0,width:"58%",height:"100%",objectFit:"cover",objectPosition:"70% 50%"}}/>
       <span style={{position:"absolute",left:0,top:0,bottom:0,width:"66%",background:C.navy,borderRadius:"0 52px 52px 0",padding:"0 18px",display:"flex",flexDirection:"column",justifyContent:"center",gap:3}}>
         <strong style={{fontSize:"clamp(17px,2.3vw,23px)",lineHeight:1.2,color:C.gold}}>{boxName(b,lang)}: {posts(b)}</strong><span style={{fontSize:15}}>{T(HN.read)}</span></span></a>}
@@ -1995,7 +1999,8 @@ function HomePage({setPage,setSelectedJob}){
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
           {pj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
           {!pj.length&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Private company jobs and interviews will show here. We post only from a company's own official careers page, never ads that ask you for money.",hi:"प्राइवेट कंपनियों की नौकरियाँ और इंटरव्यू यहाँ दिखेंगे। हम केवल कंपनी की अपनी आधिकारिक करियर साइट से पोस्ट करते हैं, पैसे माँगने वाले विज्ञापन कभी नहीं।",te:"ప్రైవేట్ కంపెనీ ఉద్యోగాలు, ఇంటర్వ్యూలు ఇక్కడ కనిపిస్తాయి. కంపెనీ సొంత అధికారిక కెరీర్ పేజీ నుండి మాత్రమే పోస్ట్ చేస్తాం, డబ్బులు అడిగే ప్రకటనలు ఎప్పుడూ కాదు."},lang)}</li>}
-        </Box>);})():!q&&st?(()=>{const g=topicGroup(st),sj=g==="keys"?[]:jobs.filter(j=>inTopic(st,j)),sr=g==="edu"?[]:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i);return(
+        </Box>);})():!q&&st?(()=>{const g=topicGroup(st),sj=g==="keys"?[]:jobs.filter(j=>inTopic(st,j)),sr=g==="edu"?[]:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i);return(<>
+          {EXAM_PAGES.filter(x=>x[2]===st[0]).map(x=><a key={x[0]} href={"/"+x[0]} style={{display:"block",background:"#fff4e0",border:"1px solid #f0cf94",borderRadius:12,padding:"13px 16px",marginBottom:12,color:"#7c2d12",fontSize:16.5,fontWeight:800}}>{x[1]}: {L3({en:"form dates, syllabus, result and cut-off on one page",hi:"फॉर्म की तारीख, सिलेबस, रिजल्ट और कट-ऑफ एक ही पेज पर",te:"ఫారమ్ తేదీలు, సిలబస్, ఫలితం, కటాఫ్ ఒకే పేజీలో"},lang)} →</a>)}
         <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid} ulClass={sj.length>1?"jgtwo":undefined}>
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {topicGroup(st)==="state"?L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang):L3({en:"Show all jobs",hi:"सभी नौकरियाँ दिखाएँ",te:"అన్ని ఉద్యోగాలు చూపించు"},lang)}</button></li>
           {(()=>{const rr=sr.filter(j=>j.category!=="admit"),aa=sr.filter(j=>j.category==="admit");
@@ -2009,7 +2014,7 @@ function HomePage({setPage,setSelectedJob}){
             </>);})()}
           {!sj.length&&!sr.length&&topicGroup(st)!=="state"&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Nothing is open on this topic right now. New posts show here as soon as they are released.",hi:"अभी इस विषय पर कुछ भी खुला नहीं है। नई पोस्ट आते ही यहाँ दिखेंगी।",te:"ప్రస్తుతం ఈ విభాగంలో తెరిచి ఉన్నవి లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
           {!sj.length&&!sr.length&&topicGroup(st)==="state"&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:`No open jobs in ${st[1]} right now. Central Government jobs are open to candidates from every state.`,hi:`अभी ${st[3]} में कोई खुली नौकरी नहीं है। केंद्र सरकार की नौकरियाँ हर राज्य के उम्मीदवारों के लिए खुली हैं।`,te:`ప్రస్తుతం ${st[2]}లో తెరిచి ఉన్న ఉద్యోగాలు లేవు. కేంద్ర ప్రభుత్వ ఉద్యోగాలు అన్ని రాష్ట్రాల వారికీ ఉంటాయి.`},lang)}{st[0]!=="central-govt-jobs"&&<> <a href="/central-govt-jobs" onClick={inApp(()=>pickState(TOPICS.state[0]))} style={{color:C.blue,fontWeight:700}}>{topicName(TOPICS.state[0],lang)}</a></>}</li>}
-        </Box>);})():q?(
+        </Box></>);})():q?(
         <Box title={`${h.found} (${found.length})`} color={C.navyMid}>
           {found.length?found.slice(0,60).map(j=>j.category==="job"?<JobRow key={j.id} job={j} open={open}/>:<NewsRow key={j.id} item={j} open={open}/>):<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{h.none}</li>}
         </Box>
@@ -2027,6 +2032,7 @@ function HomePage({setPage,setSelectedJob}){
           <p style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}>{[["central",TOPICS.state[0]],...["apprentice","fresher","intern","scholar"].filter(k=>specialOf(k).length>0).map(k=>[k,k]),...(jobs.some(j=>j.type==="Private")?[["private","private"]]:[]),...(walkins.length?[["walkin","walkin"]]:[])].map(([k,v],n)=>{
             const name=k==="central"?topicName(v,lang):k==="private"?L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang):k==="walkin"?L3(HN.walk,lang):L3(SPECIAL[k].name,lang);
             return <span key={k}>{n>0&&" · "}<a href={k==="central"?"/"+v[0]:"/jobs"} onClick={inApp(()=>pickState(v))} style={{color:C.blue,fontWeight:700}}>{name}</a></span>;})}</p>
+          <p style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}><strong style={{color:C.navy}}>{L3(BIG_EX,lang)}: </strong>{EXAM_PAGES.map((x,i)=><span key={x[0]}>{i>0&&" · "}<a href={"/"+x[0]} style={{color:C.blue,fontWeight:700}}>{x[1]}</a></span>)}</p>
           {[[h.byEdu,TOPICS.edu],[h.bySector,TOPICS.sector]].map(([label,list])=>(
             <p key={label} style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}><strong style={{color:C.navy}}>{label}: </strong>
               {list.map((x,i)=><span key={x[0]}>{i>0&&" · "}<a href={"/"+x[0]} onClick={inApp(()=>pickState(x))} style={{color:C.blue,fontWeight:700}}>{topicName(x,lang)}</a></span>)}</p>
