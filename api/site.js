@@ -206,7 +206,7 @@ export function jobTitle(t, org) {
   const [a, ...b] = String(t || '').split(':');
   for (const c of [b.join(':'), a].filter(c => !/(\brs\b\.?|₹|per month|\bsalary\b|\bpay\b)/i.test(c))) {
     // "Technician ... : 28 Posts, 10th and ITI" or "...: 200 Posts, No Fee": what follows the colon is not a job, so the part before it is read
-    const x = clean(c).replace(/^\s*\+\s*/, '').replace(/[\s,]+(and|&)?\s*(others?|more)\s*$/i, '').replace(/\s+(and|&)\s*$/i, '').trim(); if (/^(no fee|10th|12th|iti|diploma|degree|any degree|graduates?|other|others|technical|vacancy update)\b(\s*(and|&|,|\/)\s*(iti|diploma|degree|10th|12th))*$/i.test(x) || /\b(sciences|university|institute|college|school|bank|department|camp|commission)$/i.test(x)) continue; // an organisation's name alone is not a job
+    const x = clean(c).replace(/^\s*\+\s*/, '').replace(/[\s,]+(and|&)?\s*(others?|more)\s*$/i, '').replace(/\s+(and|&)\s*$/i, '').trim(); if (/^(seats?|openings?|vacancies)\b/i.test(x)) continue; if (/^(no fee|10th|12th|iti|diploma|degree|any degree|graduates?|other|others|technical|vacancy update)\b(\s*(and|&|,|\/)\s*(iti|diploma|degree|10th|12th))*$/i.test(x) || /\b(sciences|university|institute|college|school|bank|department|camp|commission)$/i.test(x)) continue; // an organisation's name alone is not a job
     if ((x.match(/[A-Za-z]/g) || []).length >= 3 && !/^(other|others|various|different|and other)$/i.test(x)) return x; }
   return '';
 }
