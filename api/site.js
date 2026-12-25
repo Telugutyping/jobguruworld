@@ -63,8 +63,9 @@ const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').re
 // shorten at the last full sentence that fits; if none fits well, at a word, with …
 const cut = (s, n) => { if (s.length <= n) return s; const h = s.slice(0, n), e = Math.max(h.lastIndexOf('. '), h.lastIndexOf('। '), h.endsWith('.') ? n - 1 : -1); return e >= n * 0.4 ? h.slice(0, e + 1) : h.replace(/\s+\S*$/, '') + '…'; };
 
-const MENU = '<a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Hall Tickets</a><a href="/answer-keys">Answer Keys</a><a href="/admissions">Admissions</a><a href="/?states=1">Jobs by State</a><a href="/how-to-prepare">How to Become</a><a href="/latest">Latest</a><a href="/photo-resizer">Photo Resizer</a><a href="/age-calculator">Age Calculator</a>';
-const BAR_CSS = `<style>.jgbar{background:#0f172a;color:#fff;font:600 14px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:6px 2px}.jgbar a.home{font-weight:800;font-size:17px;margin-right:auto}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgupd{max-width:720px;margin:10px auto 0;padding:0 16px;font:700 13px/1.4 system-ui,sans-serif;color:#475569}.jgcl{display:inline-block;background:#c62828;color:#fff;font-weight:900;letter-spacing:.5px;padding:2px 10px;border-radius:5px;margin-right:6px}.jgclosed{max-width:720px;margin:12px auto 0;background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 14px;color:#8e1c1c;font:700 15px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif}.jgclosed a{color:#0b57d0}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
+const LOGO = '<a class="home" href="/" aria-label="JobGuru World home"><i>JG</i><span>Job<b>Guru</b><small>WORLD.COM</small></span></a>';
+const MENU = '<span class="jgl"><a href="/">Home</a><a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Hall Tickets</a><a href="/admissions">Admissions</a><a href="/how-to-prepare">How to Become</a><a href="/exam-calendar">Exam Calendar</a><a href="/jobs-by-state">Jobs by State</a><a class="tl" href="/photo-resizer">Photo Resizer</a><a class="tl" href="/age-calculator">Age Calculator</a></span>';
+const BAR_CSS = `<style>.jgbar{background:#0a1f3d;color:#fff;font:600 16px/1.4 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:8px 9px;border-radius:7px;white-space:nowrap}.jgbar a:hover{background:#1b3358}.jgbar .jgl{display:flex;gap:2px;align-items:center;overflow-x:auto;flex:1 1 0;min-width:0;scrollbar-width:none}.jgbar .jgl::-webkit-scrollbar{display:none}.jgbar a.tl{border:1px solid #f59e0b;border-radius:999px;color:#fde68a;padding:6px 12px;margin-left:5px}.jgbar a.home{display:flex;align-items:center;gap:9px;padding:0;margin-right:auto}.jgbar a.home:hover{background:none}.jgbar .home i{width:38px;height:38px;border-radius:9px;background:#f59e0b;color:#0a1f3d;font:900 16px/38px system-ui,sans-serif;text-align:center}.jgbar .home span{font-weight:900;font-size:19px;line-height:1.05}.jgbar .home b{color:#f59e0b}.jgbar .home small{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;color:#93c5fd;margin-top:2px}@media(max-width:1000px){.jgbar .jgl{order:9;flex:1 0 100%}}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgupd{max-width:720px;margin:10px auto 0;padding:0 16px;font:700 13px/1.4 system-ui,sans-serif;color:#475569}.jgcl{display:inline-block;background:#c62828;color:#fff;font-weight:900;letter-spacing:.5px;padding:2px 10px;border-radius:5px;margin-right:6px}.jgclosed{max-width:720px;margin:12px auto 0;background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 14px;color:#8e1c1c;font:700 15px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif}.jgclosed a{color:#0b57d0}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
 // Back button under the top bar: goes to the page before on this site, else to the front page
 const BACKL = { en: '← Back', hi: '← वापस', te: '← వెనక్కి' };
 const BACK_CSS = `<style>@media(min-width:900px){.jgback>a{display:none}}.jgback{max-width:760px;margin:0 auto;padding:12px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.jginst{min-height:40px;padding:6px 14px;background:#16a34a;color:#fff;border:0;border-radius:8px;font:800 15px/1.2 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;cursor:pointer}.jgback a{display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;background:#14336e;color:#fff;border-radius:8px;font:800 15px/1.2 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;text-decoration:none}.jgback a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}</style>`;
@@ -145,7 +146,7 @@ ${BAR_CSS}${BACK_CSS}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>
 ${CLARITY}</head>`;
   const msg = waText(r, l, url, html), share = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-  const bar = `<nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a>${MENU}<a href="/?job=${r.id}">Copy / PDF</a><a class="wa" href="${esc(share)}" data-text="${esc(msg)}" target="_blank" rel="noopener">WhatsApp</a></nav>` + backBar(LANGS.includes(l) ? l : 'en') + BACK_JS + INST_JS + WA_JS
+  const bar = `<nav class="jgbar" aria-label="Site">${LOGO}${MENU}<a href="/?job=${r.id}">Copy / PDF</a><a class="wa" href="${esc(share)}" data-text="${esc(msg)}" target="_blank" rel="noopener">WhatsApp</a></nav>` + backBar(LANGS.includes(l) ? l : 'en') + BACK_JS + INST_JS + WA_JS
     // owner, 25 Dec 2026: every post shows when it was checked against its official notice (the robot's last check runs before posting)
     + (r.category !== 'guide' && r.created_at ? (dt => `<p class="jgupd">${l === 'te' ? 'అధికారిక నోటిఫికేషన్‌తో సరిచూసిన తేదీ' : l === 'hi' ? 'आधिकारिक अधिसूचना से जाँचा गया' : 'Checked against the official notice on'}${l === 'en' ? '' : ':'} ${esc(dt)}</p>`)(new Date(r.created_at).toLocaleDateString(l === 'te' ? 'te-IN' : l === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })) : '')
     + (r.category === 'guide' && r.details_json?.last_updated ? `<p class="jgupd">${l === 'te' ? 'చివరిసారి నవీకరించబడింది' : l === 'hi' ? 'अंतिम अपडेट' : 'Last updated'}: ${esc(r.details_json.last_updated)}</p>` : '')
@@ -305,7 +306,7 @@ const CLARITY = `<script type="text/javascript">
         if(l.readyState==="complete")idle();else c.addEventListener("load",idle);
     })(window, document, "clarity", "script", "zwvqgbe804");
 </script><meta name="theme-color" content="#0f172a" /><meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-title" content="JobGuru" /><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" /><script>(function(w){w.addEventListener("beforeinstallprompt",function(e){e.preventDefault();w.__jgInstall=e;w.dispatchEvent(new Event("jg-install"));});w.addEventListener("appinstalled",function(){w.__jgInstall=null;w.__jgInstalled=1;w.dispatchEvent(new Event("jg-install"));});if("serviceWorker" in navigator){var reg=function(){navigator.serviceWorker.register("/sw.js").catch(function(){});};if(document.readyState==="complete")setTimeout(reg,1500);else w.addEventListener("load",function(){setTimeout(reg,1500);});}})(window);</script>`;
-const shell = (title, desc, url, body, robots = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="${esc(desc)}">${robots}${url ? `<link rel="canonical" href="${url}">` : ''}${BAR_CSS}${BACK_CSS}<style>body{margin:0;font:400 17px/1.6 system-ui,"Noto Sans Telugu",sans-serif;color:#1c1c1c;background:#fff}main{max-width:760px;margin:0 auto;padding:20px}h1{font-size:28px;line-height:1.25}h2{font-size:21px;margin:32px 0 8px;color:#b3122e}ul{list-style:none;margin:0;padding:0}li{padding:14px 0;border-bottom:1px solid #e3e1dc}li a{color:#14336e;font-weight:700;text-decoration:none}li a:hover{text-decoration:underline}li span{display:block;color:#5b5f66;font-size:15px}li .d{color:#b3122e;font-weight:600}ul.pl li{padding:8px 0}.jgfoot{max-width:760px;margin:24px auto 0;padding:16px 20px 32px;border-top:1px solid #e3e1dc;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}.jgfoot a{color:#14336e}</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>${CLARITY}</head><body><nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a>${MENU}</nav>${backBar('')}<main>${body}</main>${FOOT}${LANG_SWAP}${BACK_JS}</body></html>`;
+const shell = (title, desc, url, body, robots = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta property="og:image" content="${SITE}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="${esc(desc)}">${robots}${url ? `<link rel="canonical" href="${url}">` : ''}${BAR_CSS}${BACK_CSS}<style>body{margin:0;font:400 17px/1.6 system-ui,"Noto Sans Telugu",sans-serif;color:#1c1c1c;background:#fff}main{max-width:760px;margin:0 auto;padding:20px}h1{font-size:28px;line-height:1.25}h2{font-size:21px;margin:32px 0 8px;color:#0a1f3d}ul{list-style:none;margin:0;padding:0}li{padding:14px 0;border-bottom:1px solid #e3e1dc}li a{color:#14336e;font-weight:700;text-decoration:none}li a:hover{text-decoration:underline}li span{display:block;color:#5b5f66;font-size:15px}li .d{color:#b3122e;font-weight:600}ul.pl li{padding:8px 0}.jgfoot{max-width:760px;margin:24px auto 0;padding:16px 20px 32px;border-top:1px solid #e3e1dc;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}.jgfoot a{color:#14336e}</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>${CLARITY}</head><body><nav class="jgbar" aria-label="Site">${LOGO}${MENU}</nav>${backBar('')}<main>${body}</main>${FOOT}${LANG_SWAP}${BACK_JS}</body></html>`;
 
 // Where the selected person works: the place saved with the post, else the town from the notice's facts, else the state
 export const placeOf = r => { const d = r.details_json || {}, loc = d.job_schema?.locality || r.jloc, reg = d.job_schema?.region || r.jreg, st = d.state || r.state;
@@ -426,8 +427,92 @@ for (const [key, name, te, hi, extra] of STATES) {
   for (const [k, x] of Object.entries(all)) if (!LANDING[k]) LANDING[k] = x;
 }
 const GROUPS = { State: 'Jobs by state', Education: 'Jobs by education', Sector: 'Jobs by sector', Exams: 'Exams' };
-export const BROWSE = `<h2>Browse</h2><p><strong>Big exams:</strong> ${Object.entries(EXAMS).map(([k, x]) => `<a href="/${k}">${esc(x.name)}</a>`).join(' · ')}</p><p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Hall Tickets</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Become</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
+const WALK = /walk[\s-]*in/i;
+const role = (re, qual) => (r) => re.test(r.title_en || '') || (qual ? qual.test(r.qualification || '') : false);
+const ROLES = {
+  'nurse-jobs': ['Nurse Jobs', role(/\b(nurse|nursing|GNM|ANM)\b/i, /\b(GNM|ANM|B\.?Sc\.? Nursing)\b/i), 'Open government jobs for nurses.'],
+  'driver-jobs': ['Driver Jobs', role(/\bdrivers?\b/i), 'Open government jobs for drivers.'],
+  'clerk-jobs': ['Clerk, Assistant and Steno Jobs', role(/\b(clerk|LDC|UDC|steno(grapher)?|typist|DEO|data entry|junior assistant|(?<!medical |project |technical |research |assistant )assistant(?! (professor|engineer|manager|commandant|forest|legislative|director|officer|teacher)))\b/i), 'Open government office jobs: clerk, assistant, typist and stenographer.'],
+  'engineer-jobs': ['Engineer Jobs', role(/\b(engineers?|AE|JE)\b/i), 'Open government jobs for engineers.'],
+  'doctor-jobs': ['Doctor and Medical Officer Jobs', role(/\b(doctors?|medical officers?|senior residents?)\b/i, /\b(MBBS|MD|DNB)\b/), 'Open government jobs for doctors.'],
+  'apprentice-jobs': ['Apprentice Jobs', role(/\bapprentices?(hip)?s?\b/i), 'Open apprentice posts in railways, public sector companies and government offices. Apprentices are paid a stipend.'],
+  'technician-jobs': ['Technician and Lab Jobs', role(/\b(technicians?|lab(oratory)? (assistant|attendant)|radiographer)\b/i), 'Open government jobs for technicians and laboratory staff.'],
+};
+const LIST_NAMES = { 'last-date-jobs': 'Last date soon', 'no-exam-jobs': 'No written exam', 'exam-calendar': 'Exam calendar' };
+const BROWSE_LISTS = `<p><strong>Quick lists:</strong> ${Object.entries(LIST_NAMES).map(([k, n]) => `<a href="/${k}">${n}</a>`).join(' · ')}</p><p><strong>Job roles:</strong> ${Object.entries(ROLES).map(([k, x]) => `<a href="/${k}">${x[0].replace(/ Jobs$/, '')}</a>`).join(' · ')} · <a href="/teaching-jobs">Teacher</a></p>`;
+export const BROWSE = `<h2>Browse</h2><p><strong>Big exams:</strong> ${Object.entries(EXAMS).map(([k, x]) => `<a href="/${k}">${esc(x.name)}</a>`).join(' · ')}</p>${BROWSE_LISTS}<p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Hall Tickets</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Become</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
+
+// ---- Lists built from the site's own posts (her website study, 25 Dec 2026): last dates, no written exam, exam calendar, job roles.
+// Nothing is written by hand here: each list fills and empties by itself. A list with fewer than 3 posts is hidden from Google.
+const IST = 5.5 * 3600000, DAY = 86400000;
+const todayIso = () => new Date(Date.now() + IST).toISOString().slice(0, 10);
+const isoOf = d => { const t = String(d || ''); if (/^\d{4}-\d\d-\d\d/.test(t)) return t.slice(0, 10); const m = Date.parse(t + ' UTC'); return isNaN(m) ? '' : new Date(m).toISOString().slice(0, 10); };
+const daysTo = i => Math.round((Date.parse(i) - Date.parse(todayIso())) / DAY);
+const nice = i => new Date(i + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const openJobs = list => list.filter(r => shown(r) && r.category === 'job' && !isClosed(r));
+const byLast = (a, b) => (isoOf(a.last_date) || '9999').localeCompare(isoOf(b.last_date) || '9999');
+export const isListPage = k => !!(LIST_NAMES[k] || ROLES[k]);
+const days = n => n === 0 ? 'Closes today' : n === 1 ? 'Closes tomorrow' : `${n} days left`;
+const jobRows = a => `<ul>${a.map(r => { const i = isoOf(r.last_date), d = i ? daysTo(i) : null; return li(r).replace('</li>', `${d != null && d >= 0 && d <= 10 ? `<span class="d">${days(d)}</span>` : ''}</li>`); }).join('')}</ul>`;
+const NOTX = /interview|personality|document verification|\bDV\b|skill test|typing|walk[- ]?in|schedule/i;
+export function listParts(key, list, noExam = []) {
+  const Y = new Date().getFullYear(), jobs = openJobs(list).sort(byLast);
+  if (key === 'last-date-jobs') {
+    const a = jobs.filter(r => { const i = isoOf(r.last_date); return i && daysTo(i) >= 0 && daysTo(i) <= 10; }), g = {};
+    a.forEach(r => (g[isoOf(r.last_date)] ||= []).push(r));
+    return { n: a.length, h1: 'Government jobs closing soon', title: 'Government Jobs Closing Soon: Last Date in 10 Days', desc: `${a.length} government jobs close in the next 10 days. See each last date and apply before it ends.`,
+      intro: `<strong>${a.length} jobs</strong> close in the next 10 days. The nearest last date is first.`, body: Object.entries(g).map(([i, x]) => `<h2>${nice(i)} <small>(${days(daysTo(i)).toLowerCase()})</small></h2>${jobRowsPlain(x)}`).join('') };
+  }
+  if (key === 'no-exam-jobs') {
+    const w = jobs.filter(r => WALK.test(r.title_en)), m = jobs.filter(r => !WALK.test(r.title_en) && noExam.includes(r.id));
+    return { n: w.length + m.length, h1: 'Government jobs without a written exam', title: `Govt Jobs Without Written Exam ${Y}`, desc: `${w.length + m.length} open government jobs with no written exam: selection by marks, or by walk-in interview. See last dates and official links.`,
+      intro: 'The notices of these jobs have no written exam. Selection is by marks, papers or interview. Please check the official notification of each job.',
+      body: (m.length ? `<h2>Selection without a written exam</h2>${jobRows(m)}` : '') + (w.length ? `<h2>Walk-in interviews</h2>${jobRows(w)}` : '') };
+  }
+  if (key === 'exam-calendar') {
+    const seen = new Set(), t = todayIso();
+    const a = list.filter(r => shown(r) && ['job', 'admit', 'admission'].includes(r.category) && isoOf(r.exam_date) >= t && isoOf(r.exam_date) && !WALK.test(r.title_en)).sort((x, y) => isoOf(x.exam_date).localeCompare(isoOf(y.exam_date)))
+      .filter(r => { const k = isoOf(r.exam_date) + r.organization; if (seen.has(k)) return false; seen.add(k); return true; });
+    // a date within two weeks of a form's last date is an interview, counselling or paper check, not a written exam
+    const near = r => r.category !== 'admit' && isoOf(r.last_date) && Date.parse(isoOf(r.exam_date)) - Date.parse(isoOf(r.last_date)) <= 14 * DAY;
+    const other = r => NOTX.test(r.title_en) || near(r), ex = a.filter(r => !other(r)), iv = a.filter(other), g = {};
+    ex.forEach(r => { const i = isoOf(r.exam_date); (g[new Date(i + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })] ||= []).push(r); });
+    const tb = x => `<table class="cal"><thead><tr><th>Date</th><th>Exam</th></tr></thead><tbody>${x.map(r => `<tr><td>${nice(isoOf(r.exam_date)).replace(/ \d{4}$/, '')}</td><td><a href="${pathOf(r, 'en')}">${esc(r.title_en.replace(/( 2026)? Out(: (Direct )?Link)?$|: (Download Hall Ticket|Phase 1 & 2 Direct Link)$/, ''))}</a></td></tr>`).join('')}</tbody></table>`;
+    return { n: a.length, h1: `Government exam calendar ${Y === 2026 ? '2026-27' : Y}`, title: `Government Exam Calendar ${Y === 2026 ? '2026-27' : Y}: Exam Dates by Month`, desc: `Dates of ${ex.length} coming government exams and entrance tests, month by month, with links to the hall ticket or notification.`,
+      intro: 'When an exam runs for many days, the first day is shown. Please check the date on your hall ticket or the official notice before you travel.', body: Object.entries(g).map(([m, x]) => `<h2>${m}</h2>${tb(x)}`).join('') + (iv.length ? `<h2>Interviews, counselling and document checks</h2>${tb(iv)}` : '') };
+  }
+  const [h, test, intro] = ROLES[key], a = jobs.filter(test);
+  return { n: a.length, h1: `${h} in government`, title: `${h} ${Y}: Govt Notifications, Last Dates`, desc: `${a.length ? a.length + ' open now. ' : ''}${intro} See the last date, place of work and official link of each.`, intro: `${intro}${a.length ? ` <strong>${a.length} open now.</strong>` : ''}`,
+    body: a.length ? jobRows(a) : '<p><strong>Nothing is open right now.</strong> New posts appear here by themselves. <a href="/latest">See everything open now</a>.</p>' };
+}
+const jobRowsPlain = a => `<ul>${a.map(r => li(r).replace(/<span class="d" data-k="last">[^<]*<\/span>/, '')).join('')}</ul>`;
+export function listPage(key, list, noExam) {
+  const x = listParts(key, list, noExam), url = SITE + '/' + key;
+  const crumbs = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: x.h1, item: url }] }).replace(/</g, '\\u003c')}</script>`;
+  return shell(`${x.title} | JobGuruWorld`, x.desc, url, `${LIST_CSS}${crumbs}<h1>${esc(x.h1)}</h1><p>${x.intro}</p>${x.body}${BROWSE}`, x.n < 3 ? '<meta name="robots" content="noindex,follow">' : '');
+}
+const LIST_CSS = '<style>table.cal{border-collapse:collapse;width:100%;margin:8px 0;font-size:16.5px}.cal th,.cal td{border:1px solid #cfd8e6;padding:10px;text-align:left;vertical-align:top}.cal th{background:#123a7a;color:#fff}.cal td:first-child{white-space:nowrap;font-weight:700}.cal a{color:#14336e;font-weight:700;text-decoration:none}h2 small{font-size:16px;font-weight:600;color:#b3122e}</style>';
+// posts whose own article says there is no written exam
+const NOEX = '(is|are|be) no written (exam|test)|without any written (exam|test)|No written test is conducted';
+let noAt = 0, noRun = null;
+const noExamIds = () => { if (!noRun || Date.now() - noAt > 600000) { noAt = Date.now(); noRun = rows(`select=id&category=eq.job&details_json->>article_html=imatch.${encodeURIComponent(NOEX)}`).then(a => a.map(r => r.id)).catch(e => { noRun = null; console.error(e); return []; }); } return noRun; };
+// Extra facts under the list of a state, education or sector page: closing in 7 days, jobs by education, who is hiring
+export function topicFacts(key, open) {
+  const g = LANDING[key], jobs = open.filter(r => r.category === 'job').sort(byLast);
+  if (jobs.length < 3) return '';
+  const lk = r => `<a href="${pathOf(r, 'en')}">${esc(r.title_en)}</a>`;
+  const soon = jobs.filter(r => { const i = isoOf(r.last_date); return i && daysTo(i) >= 0 && daysTo(i) <= 7; });
+  const edu = g.group === 'Education' ? [] : Object.entries(LANDING).filter(([, x]) => x.group === 'Education').map(([k, x]) => [k, x.label, jobs.filter(x.test).length]).filter(x => x[2]);
+  const posts = jobs.reduce((t, r) => t + (/^\d+$/.test(String(r.vacancies || '')) ? +r.vacancies : 0), 0);
+  const orgs = [...new Set(jobs.map(r => String(r.organization || '').trim()).filter(Boolean))];
+  const name = g.h1.replace(/, Results and Hall Tickets$/, '');
+  return `<section class="jgfacts"><h2>${esc(name)}: key facts</h2><table><tbody><tr><td>Open notices</td><td><b>${jobs.length}</b></td></tr>${posts ? `<tr><td>Posts in these notices</td><td><b>${posts.toLocaleString('en-IN')}</b></td></tr>` : ''}<tr><td>Closing in the next 7 days</td><td><b>${soon.length}</b></td></tr></tbody></table>`
+    + (soon.length ? `<h3>Closing in the next 7 days</h3><table><thead><tr><th>Job</th><th>Last date</th></tr></thead><tbody>${soon.map(r => `<tr><td>${lk(r)}</td><td>${esc(r.last_date)}</td></tr>`).join('')}</tbody></table>` : '')
+    + (edu.length ? `<h3>Jobs by education</h3><table><thead><tr><th>Education</th><th>Open notices here</th></tr></thead><tbody>${edu.map(([k, n, c]) => `<tr><td><a href="/${k}">${esc(n)}</a></td><td>${c}</td></tr>`).join('')}</tbody></table>` : '')
+    + (orgs.length > 2 ? `<h3>Who is hiring now</h3><p>${orgs.map(esc).join(', ')}</p>` : '') + '</section>';
+}
+const FACT_CSS = '<style>.jgfacts{background:#fff;border:1px solid #d5deeb;border-radius:12px;padding:6px 16px 14px;margin:14px 0;color:#14213d;font-size:16px;line-height:1.5}.jgfacts h2{font-size:20px;color:#0a1f3d;margin:12px 0 8px}.jgfacts h3{font-size:17px;color:#0a1f3d;margin:18px 0 6px}.jgfacts table{border-collapse:collapse;width:100%}.jgfacts th,.jgfacts td{border:1px solid #cfd8e6;padding:8px 10px;text-align:left;vertical-align:top}.jgfacts th{background:#123a7a;color:#fff}.jgfacts td:last-child{white-space:nowrap}.jgfacts a{color:#1d4ed8;font-weight:600;text-decoration:none}</style>';
 
 export function landingPage(key, list) { const x = landingParts(key, list); return shell(x.title, x.desc, x.url, x.crumbs + x.body, x.robots); }
 export function landingParts(key, list) {
@@ -435,22 +520,23 @@ export function landingParts(key, list) {
   const open = list.filter(r => shown(r) && g.kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && g.test(r));
   const parts = g.kinds.map(k => [k, open.filter(r => r.category === k).slice(0, k === 'result' ? 30 : 200)]).filter(([, a]) => a.length);
   const exams = Object.entries(EXAMS).filter(([, x]) => x.topic === key).map(([k, x]) => `<p><a href="/${k}"><strong>${esc(x.h1)}</strong></a></p>`).join('');
+  const fx = topicFacts(key, open), facts = fx ? FACT_CSS + fx : '', nJobs = open.filter(r => r.category === 'job').length;
   const body = `<h1>${esc(g.h1)}</h1><p>${esc(g.intro)}</p>${exams}${parts.length ? parts.map(([k, a]) => `<h2>${PART[k] || 'Posts'}</h2><ul>${a.map(li).join('')}</ul>`).join('')
     : g.group === 'State' && key !== 'central-govt-jobs'
       ? `<p><strong>No open jobs in ${esc(g.label)} right now.</strong> New posts appear here as soon as they are released. <a href="/central-govt-jobs">Central Government jobs</a> are open to candidates from every state, and <a href="/latest">everything open now</a> is on one page.</p>`
-      : '<p><strong>Nothing is open on this topic right now.</strong> New posts appear here as soon as they are released. <a href="/latest">See everything open now</a>.</p>'}${BROWSE}`;
+      : '<p><strong>Nothing is open on this topic right now.</strong> New posts appear here as soon as they are released. <a href="/latest">See everything open now</a>.</p>'}${facts}${BROWSE}`;
   // the words students type: "Telangana govt jobs 2026", "10th pass jobs 2026"; the page heading stays as it is
   const Y = new Date().getFullYear(), n = parts.reduce((t, [, a]) => t + a.length, 0);
-  const title = g.group === 'State' && key !== 'central-govt-jobs' ? `${g.label} Govt Jobs ${Y}: Latest Jobs, Results, Hall Tickets` : `${g.h1} ${Y}: Latest Notifications`;
+  const title = g.group === 'State' && key !== 'central-govt-jobs' ? `${g.label} Govt Jobs ${Y}: ${nJobs >= 5 ? nJobs + ' Open' : 'Latest'} Jobs, Results, Hall Tickets` : nJobs >= 5 ? `${g.h1.replace(/, Results and Hall Tickets$/, '')} ${Y}: ${nJobs} Open Notifications, Last Dates` : `${g.h1} ${Y}: Latest Notifications`;
   const desc = `${n ? n + (n === 1 ? ' open post. ' : ' open posts. ') : ''}${g.intro}`;
   const crumbs = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: GROUPS[g.group] || 'Topics', item: SITE + (g.group === 'State' ? '/jobs-by-state' : '/latest') }, { '@type': 'ListItem', position: 3, name: g.h1, item: SITE + '/' + key }] }).replace(/</g, '\\u003c')}</script>`;
-  return { title: `${title} | JobGuruWorld`, desc, url: SITE + '/' + key, crumbs, body, robots: parts.length ? '' : '<meta name="robots" content="noindex">' };
+  return { title: `${title} | JobGuruWorld`, desc, url: SITE + '/' + key, crumbs, facts, body, robots: parts.length ? '' : '<meta name="robots" content="noindex">' };
 }
 // topic pages (/telangana-govt-jobs, /10th-pass-jobs ...) open the app in the front page's style; the first HTML
 // still has the page's own title, main address and post list for Google, and tells the app the page's title
 export function topicPage(key, list, base) {
   const x = landingParts(key, list);
-  const meta = `${x.robots}${x.crumbs}<script>window.__jgTopic=${JSON.stringify({ path: '/' + key, title: x.title }).replace(/</g, '\\u003c')}</script>`;
+  const meta = `${x.robots}${x.crumbs}<script>window.__jgTopic=${JSON.stringify({ path: '/' + key, title: x.title, facts: x.facts }).replace(/</g, '\\u003c')}</script>`;
   return injectShell(base, x.title, x.desc, x.url, `<main style="max-width:760px;margin:0 auto;padding:24px 20px;line-height:1.6">${x.body}</main>`, meta);
 }
 
@@ -580,7 +666,7 @@ export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
   const open = list.filter(r => KIND[r.category] && shown(r) && !isClosed(r)); // drafts (category "preview") are never listed
   const topics = Object.keys(LANDING).filter(k => list.some(r => shown(r) && LANDING[k].kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && LANDING[k].test(r)));
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms', 'photo-resizer', 'age-calculator'].map(n => u(SITE + '/' + n)).join('')}${Object.keys(EXAMS).map(k => u(SITE + '/' + k, new Date(EXAMS[k].updated + ' UTC').toISOString().slice(0, 10))).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS.filter(l => l !== 'te' || r.title_te)).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms', 'photo-resizer', 'age-calculator'].map(n => u(SITE + '/' + n)).join('')}${Object.keys(EXAMS).map(k => u(SITE + '/' + k, new Date(EXAMS[k].updated + ' UTC').toISOString().slice(0, 10))).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${[...Object.keys(LIST_NAMES), ...Object.keys(ROLES)].filter(k => k === 'no-exam-jobs' || listParts(k, list).n >= 3).map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS.filter(l => l !== 'te' || r.title_te)).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
 }
 
 export default async function handler(req, res) {
@@ -603,6 +689,7 @@ export default async function handler(req, res) {
     }
     if (p === 'latest') return html(200, latestPage(await allRows()));
     if (p === 'states') return html(200, statesPage());
+    if (p === 'list' && isListPage(req.query.key)) { const list = await allRows(); return html(200, listPage(req.query.key, list, req.query.key === 'no-exam-jobs' ? await noExamIds() : [])); }
     if (p === 'exam' && EXAMS[req.query.key]) { let list = []; try { list = await allRows(); } catch (e) { console.error(e); } return html(200, examPage(req.query.key, list), list.length ? 300 : 30); }
     if (p === 'tab' && TABS[req.query.name]) {
       const list = await allRows();

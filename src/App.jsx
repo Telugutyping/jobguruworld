@@ -1804,6 +1804,9 @@ const HN={
   way:{en:"Find jobs your way",hi:"अपनी पसंद से नौकरी खोजें",te:"మీకు కావాల్సిన ఉద్యోగాలు వెతకండి"}, noEdu:{en:"No open job for this right now.",hi:"अभी इसके लिए कोई खुली नौकरी नहीं है।",te:"ప్రస్తుతం దీనికి ఖాళీలు లేవు."},
 };
 // the lasting exam pages (api/exams.js): address, name, the topic page that links to it, and how to know the exam from a title
+// lists the server builds from our own posts (api/site.js: listParts)
+const QUICK=[[{en:"Quick lists",hi:"झटपट सूची",te:"త్వరిత జాబితాలు"},[["last-date-jobs",{en:"Last date soon",hi:"अंतिम तिथि नज़दीक",te:"చివరి తేదీ దగ్గర"}],["no-exam-jobs",{en:"No written exam",hi:"बिना लिखित परीक्षा",te:"రాత పరీక్ష లేనివి"}],["exam-calendar",{en:"Exam calendar",hi:"परीक्षा कैलेंडर",te:"పరీక్షల క్యాలెండర్"}]]],
+  [{en:"Job roles",hi:"पद के अनुसार",te:"ఉద్యోగ రకాలు"},[["nurse-jobs",{en:"Nurse",hi:"नर्स",te:"నర్స్"}],["driver-jobs",{en:"Driver",hi:"ड्राइवर",te:"డ్రైవర్"}],["clerk-jobs",{en:"Clerk, Assistant",hi:"क्लर्क, असिस्टेंट",te:"క్లర్క్, అసిస్టెంట్"}],["engineer-jobs",{en:"Engineer",hi:"इंजीनियर",te:"ఇంజినీర్"}],["doctor-jobs",{en:"Doctor",hi:"डॉक्टर",te:"డాక్టర్"}],["apprentice-jobs",{en:"Apprentice",hi:"अप्रेंटिस",te:"అప్రెంటిస్"}],["technician-jobs",{en:"Technician",hi:"टेक्नीशियन",te:"టెక్నీషియన్"}]]]];
 const EXAM_PAGES=[["rrb-group-d","RRB Group D","railway-jobs",/\bgroup[\s-]*d\b/i],["ssc-gd","SSC GD Constable","police-jobs",/\bssc\b[^:]*\bgd\b/i]];
 const examPageOf=j=>EXAM_PAGES.find(x=>x[3].test(j.title||""));
 const BIG_EX={en:"Big exams",hi:"बड़ी परीक्षाएँ",te:"పెద్ద పరీక్షలు"};
@@ -1883,7 +1886,7 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
   const ticketRows=tickets.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} right={dayMon(j.examDate,lang)}/>);
   const more=(id,href,label)=><a href={href} onClick={inApp(()=>setPage(id))} style={FMORE}>{label} →</a>;
   const b=big[0];
-  const boxes=[["big",T(HN.bigShort),bigRows,more("jobs","/jobs",T(HN.allJobs))],["res",h.results,resRows,more("results","/results",T(HN.allResults))],["adm",h.admit,ticketRows,more("admit","/admit-cards",T(HN.allTickets))],["cal",T(HN.calShort),examRows,null]].filter(x=>x[2].length);
+  const boxes=[["big",T(HN.bigShort),bigRows,more("jobs","/jobs",T(HN.allJobs))],["res",h.results,resRows,more("results","/results",T(HN.allResults))],["adm",h.admit,ticketRows,more("admit","/admit-cards",T(HN.allTickets))],["cal",T(HN.calShort),examRows,<a href="/exam-calendar" style={FMORE}>{T(HN.cal)} →</a>]].filter(x=>x[2].length);
   const cur=boxes.find(x=>x[0]===box)||boxes[0];
   const tab=on=>({border:`1px solid ${on?"#123a7a":"#9fb2d0"}`,background:on?"#123a7a":"#fff",color:on?"#fff":"#123a7a",borderRadius:999,minHeight:42,padding:"0 15px",fontSize:14.5,fontWeight:700,cursor:"pointer"});
   return(<div style={{display:"flex",flexDirection:"column",gap:14}}>
@@ -1894,7 +1897,7 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
       {cur[2]}{cur[3]}
     </section>):(<div className="jgcards">
       {bigRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.big)}</h2>{bigRows}</section>}
-      {examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}</section>}
+      {examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}<a href="/exam-calendar" style={FMORE}>{L3({en:"Full calendar",hi:"पूरा कैलेंडर",te:"పూర్తి క్యాలెండర్"},lang)} →</a></section>}
       {resRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.results}</h2>{resRows}{more("results","/results",T(HN.allResults))}</section>}
     </div>)}
     {!loading&&b&&<a {...(examPageOf(b)?{href:"/"+examPageOf(b)[0]}:{href:hrefIn(b,lang),onClick:inApp(()=>open(b))})} style={{position:"relative",display:"block",height:104,borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff"}}>
@@ -2014,7 +2017,8 @@ function HomePage({setPage,setSelectedJob}){
             </>);})()}
           {!sj.length&&!sr.length&&topicGroup(st)!=="state"&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Nothing is open on this topic right now. New posts show here as soon as they are released.",hi:"अभी इस विषय पर कुछ भी खुला नहीं है। नई पोस्ट आते ही यहाँ दिखेंगी।",te:"ప్రస్తుతం ఈ విభాగంలో తెరిచి ఉన్నవి లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
           {!sj.length&&!sr.length&&topicGroup(st)==="state"&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:`No open jobs in ${st[1]} right now. Central Government jobs are open to candidates from every state.`,hi:`अभी ${st[3]} में कोई खुली नौकरी नहीं है। केंद्र सरकार की नौकरियाँ हर राज्य के उम्मीदवारों के लिए खुली हैं।`,te:`ప్రస్తుతం ${st[2]}లో తెరిచి ఉన్న ఉద్యోగాలు లేవు. కేంద్ర ప్రభుత్వ ఉద్యోగాలు అన్ని రాష్ట్రాల వారికీ ఉంటాయి.`},lang)}{st[0]!=="central-govt-jobs"&&<> <a href="/central-govt-jobs" onClick={inApp(()=>pickState(TOPICS.state[0]))} style={{color:C.blue,fontWeight:700}}>{topicName(TOPICS.state[0],lang)}</a></>}</li>}
-        </Box></>);})():q?(
+        </Box>
+        {lang==="en"&&window.__jgTopic&&window.__jgTopic.path==="/"+st[0]&&window.__jgTopic.facts&&<div dangerouslySetInnerHTML={{__html:window.__jgTopic.facts}}/>}</>);})():q?(
         <Box title={`${h.found} (${found.length})`} color={C.navyMid}>
           {found.length?found.slice(0,60).map(j=>j.category==="job"?<JobRow key={j.id} job={j} open={open}/>:<NewsRow key={j.id} item={j} open={open}/>):<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{h.none}</li>}
         </Box>
@@ -2032,6 +2036,7 @@ function HomePage({setPage,setSelectedJob}){
           <p style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}>{[["central",TOPICS.state[0]],...["apprentice","fresher","intern","scholar"].filter(k=>specialOf(k).length>0).map(k=>[k,k]),...(jobs.some(j=>j.type==="Private")?[["private","private"]]:[]),...(walkins.length?[["walkin","walkin"]]:[])].map(([k,v],n)=>{
             const name=k==="central"?topicName(v,lang):k==="private"?L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang):k==="walkin"?L3(HN.walk,lang):L3(SPECIAL[k].name,lang);
             return <span key={k}>{n>0&&" · "}<a href={k==="central"?"/"+v[0]:"/jobs"} onClick={inApp(()=>pickState(v))} style={{color:C.blue,fontWeight:700}}>{name}</a></span>;})}</p>
+          {QUICK.map(([label,list])=><p key={label.en} style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}><strong style={{color:C.navy}}>{L3(label,lang)}: </strong>{list.map(([u,n],i)=><span key={u}>{i>0&&" · "}<a href={"/"+u} style={{color:C.blue,fontWeight:700}}>{L3(n,lang)}</a></span>)}</p>)}
           <p style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}><strong style={{color:C.navy}}>{L3(BIG_EX,lang)}: </strong>{EXAM_PAGES.map((x,i)=><span key={x[0]}>{i>0&&" · "}<a href={"/"+x[0]} style={{color:C.blue,fontWeight:700}}>{x[1]}</a></span>)}</p>
           {[[h.byEdu,TOPICS.edu],[h.bySector,TOPICS.sector]].map(([label,list])=>(
             <p key={label} style={{margin:"6px 0",fontSize:15,lineHeight:1.9}}><strong style={{color:C.navy}}>{label}: </strong>
