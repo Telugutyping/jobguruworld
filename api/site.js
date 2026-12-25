@@ -211,16 +211,18 @@ const stateName = t => { const x = String(t || '').trim(); return STATE_NAMES.fi
 export function jobPlaces(r) {
   const d = r.details_json || {}, s = d.job_schema || {}, place = String(d.place || '').trim();
   const fallbackRegion = stateName(d.state) || stateName(s.region) || stateName(regionOf(r));
-  const loc = (city, region) => ({ '@type': 'Place', address: { '@type': 'PostalAddress', ...(city ? { addressLocality: city } : {}), ...(region ? { addressRegion: region } : {}), ...(s.postal_code ? { postalCode: s.postal_code } : {}), ...((s.street || r.organization) ? { streetAddress: s.street || [...new Set([String(r.organization || '').trim(), city, region].filter(Boolean))].join(', ') } : {}), addressCountry: 'IN' } });
+  const loc = (c, rg) => { const region = rg || (/^(new )?delhi$/i.test(c || '') ? 'Delhi' : ''), city = c || region; return locOf(city, region); };
+  const locOf = (city, region) => ({ '@type': 'Place', address: { '@type': 'PostalAddress', ...(city ? { addressLocality: city } : {}), ...(region ? { addressRegion: region } : {}), ...(s.postal_code ? { postalCode: s.postal_code } : {}), ...((s.street || r.organization) ? { streetAddress: s.street || (o => [o, ...[...new Set([city, region].filter(Boolean))].filter(x => !new RegExp('\\b' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(o))].filter(Boolean).join(', '))(String(r.organization || '').trim()) } : {}), addressCountry: 'IN' } });
   if (/\b(anywhere in india|all india|across india|all over india)\b/i.test(place) || (!place && /^all india$/i.test(s.region || ''))) return { allIndia: true, places: [loc(s.locality && !/all india/i.test(s.locality) ? s.locality : 'India', 'India')] }; // her Dec 25 rule: "Anywhere in India" -> India
   const across = place.match(/^across\s+(.+)$/i);
   if (across) return { places: [loc('', stateName(across[1]) || fallbackRegion)] };
   if (!place) return { places: [loc(s.locality || '', fallbackRegion)] };
   // "Gopanpally, Hyderabad (TG)", "Sambalpur, Odisha", "Delhi, Mumbai, Kolkata, Lucknow", "Krishna district, Andhra Pradesh"
+  const hq = (place.match(/headquarters\s+([A-Za-z .'-]{3,40}?)\s*[,)]/i) || [])[1];
   const parts = place.replace(/\(([A-Z]{2})\)/g, ', $1').replace(/\([^)]*\)/g, '').split(',').map(x => x.trim()).filter(Boolean);
   if (parts.length > 1 && parts.every(stateName)) return { places: parts.slice(0, 6).map(x => loc('', stateName(x))) }; // several states or union territories
   const last = stateName(parts[parts.length - 1]), region = last || fallbackRegion;
-  const cities = (last ? parts.slice(0, -1) : parts).filter(x => !/\b(units?|headquarters|sites?|across|railway|district|islands?)\b/i.test(x)).filter(x => /^[A-Za-z .'-]{3,40}$/.test(x));
+  const cities = (hq ? [hq] : (last ? parts.slice(0, -1) : parts).map(x => x.replace(/\s+district$/i, ''))).filter(x => !/\b(units?|headquarters|sites?|across|railway|district|islands?)\b/i.test(x)).filter(x => /^[A-Za-z .'-]{3,40}$/.test(x));
   if (!last && cities.length > 1) return { places: cities.slice(0, 6).map(c => loc(c, /^(new )?delhi$/i.test(c) ? 'Delhi' : '')) }; // several cities in one notice
   // "Town, City, State": the city (the last name before the state) is what Google knows best
   return { places: [loc(cities[cities.length - 1] || s.locality || '', region)] };
