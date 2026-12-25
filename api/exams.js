@@ -6,10 +6,10 @@ export const EXAMS = {
   'rrb-group-d': {
     name: 'RRB Group D', topic: 'railway-jobs', updated: '25 December 2026', photo: true,
     match: /\bgroup[\s-]*d\b|\b(RRB|railway)\b[^:]*\blevel[\s-]*(1|i)\b/i,
-    title: 'RRB Group D 2027: 35,600 Posts, Form Date, Syllabus, Cut Off',
+    title: 'RRB Group D 2027: Notification Coming Soon, Syllabus, Cut Off',
     h1: 'RRB Group D 2027: notification, syllabus, result and cut-off',
     desc: '35,600 RRB Group D posts approved. Form dates are not announced yet. See zone-wise posts, exam pattern, physical test, last result and cut-off marks.',
-    now: '<strong>The form has not started.</strong> The Railway Board approved 35,600 posts on 18 December 2026. The full notification, form dates and last date are not announced yet.',
+    now: '<strong>The notification is not released yet, and the form has not started.</strong> The Railway Board has only approved 35,600 posts, on 18 December 2026.',
     facts: [['Posts approved', '35,600'], ['Form dates', 'Not announced yet'], ['Level', 'Pay Level 1'], ['Work', 'Railways, all over India']],
     stages: [
       ['done', 'Posts approved', '18 December 2026'], ['next', 'Full notification and form', 'Not announced yet'], ['', 'Exam city slip and hall ticket', 'After the form closes'],

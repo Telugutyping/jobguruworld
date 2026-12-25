@@ -41,7 +41,9 @@ export function iso(d) {
 const over = d => { const i = iso(d); return !!i && Date.parse(i + 'T23:59:59+05:30') < Date.now(); };
 // same rule as the site: closed after the last date, hall tickets also after the exam day
 // A post marked hide_from_lists keeps its page but is left out of /latest and the sitemap
-const shown = r => r.hide !== 'true';
+// A job with no last date has no open form (only approved posts or an advance notice): never listed as an open job (owner, 25 Dec 2026).
+const notOpenYet = r => r.category === 'job' && !String(r.last_date || '').trim();
+const shown = r => r.hide !== 'true' && !notOpenYet(r);
 // a post whose notice gives a closing time (close_at, India time) closes at that time, not at midnight
 const shut = r => { const c = Date.parse(r.close_at ?? r.details_json?.close_at ?? ''); return isNaN(c) ? over(r.last_date) : c < Date.now(); };
 export const isClosed = r => shut(r) || (r.category === 'admit' && over(r.exam_date ?? r.details_json?.exam_date));
@@ -438,7 +440,7 @@ const ROLES = {
   'apprentice-jobs': ['Apprentice Jobs', role(/\bapprentices?(hip)?s?\b/i), 'Open apprentice posts in railways, public sector companies and government offices. Apprentices are paid a stipend.'],
   'technician-jobs': ['Technician and Lab Jobs', role(/\b(technicians?|lab(oratory)? (assistant|attendant)|radiographer)\b/i), 'Open government jobs for technicians and laboratory staff.'],
 };
-const LIST_NAMES = { 'last-date-jobs': 'Last date soon', 'no-exam-jobs': 'No written exam', 'exam-calendar': 'Exam calendar' };
+const LIST_NAMES = { 'last-date-jobs': 'Last date soon', 'no-exam-jobs': 'No written exam', 'exam-calendar': 'Exam calendar', 'upcoming-jobs': 'Coming soon' };
 const BROWSE_LISTS = `<p><strong>Quick lists:</strong> ${Object.entries(LIST_NAMES).map(([k, n]) => `<a href="/${k}">${n}</a>`).join(' · ')}</p><p><strong>Job roles:</strong> ${Object.entries(ROLES).map(([k, x]) => `<a href="/${k}">${x[0].replace(/ Jobs$/, '')}</a>`).join(' · ')} · <a href="/teaching-jobs">Teacher</a></p>`;
 export const BROWSE = `<h2>Browse</h2><p><strong>Big exams:</strong> ${Object.entries(EXAMS).map(([k, x]) => `<a href="/${k}">${esc(x.name)}</a>`).join(' · ')}</p>${BROWSE_LISTS}<p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Hall Tickets</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Become</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
@@ -469,6 +471,11 @@ export function listParts(key, list, noExam = []) {
     return { n: w.length + m.length, h1: 'Government jobs without a written exam', title: `Govt Jobs Without Written Exam ${Y}`, desc: `${w.length + m.length} open government jobs with no written exam: selection by marks, or by walk-in interview. See last dates and official links.`,
       intro: 'The notices of these jobs have no written exam. Selection is by marks, papers or interview. Please check the official notification of each job.',
       body: (m.length ? `<h2>Selection without a written exam</h2>${jobRows(m)}` : '') + (w.length ? `<h2>Walk-in interviews</h2>${jobRows(w)}` : '') };
+  }
+  if (key === 'upcoming-jobs') {
+    const a = list.filter(r => r.hide !== 'true' && notOpenYet(r));
+    return { n: a.length, h1: 'Government jobs coming soon', title: `Upcoming Govt Jobs ${Y}: Notifications Coming Soon`, desc: 'Government jobs whose application form has not opened yet. Check the status of each.',
+      intro: '<strong>You cannot apply for these jobs yet.</strong> The form is not open. Do not pay anyone who says it is.', body: a.length ? jobRows(a) : '<p>Nothing is listed here right now.</p>' };
   }
   if (key === 'exam-calendar') {
     const seen = new Set(), t = todayIso();

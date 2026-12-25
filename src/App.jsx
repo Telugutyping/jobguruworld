@@ -1616,7 +1616,7 @@ const closeTime=(job,lang,tom=false)=>{if(job.closeAt==null)return null;const d=
   const tm=`${(h%12)||12}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`;
   if(tom)return {en:`Closes tomorrow, ${tm}`,hi:`कल ${tm} तक`,te:`రేపు ${tm} వరకు`}[lang]||`Closes tomorrow, ${tm}`;
   return {en:`Closes today, ${tm}`,hi:`आज ${tm} तक`,te:`ఈరోజు ${tm} వరకు`}[lang]||`Closes today, ${tm}`;};
-function keepJobs(data){return [...data.map(listRow).map(mapJob).filter(j=>!j.hidden&&!jobClosed(j)),...JOBS];}
+function keepJobs(data){return [...data.map(listRow).map(mapJob).filter(j=>!j.hidden&&String(j.lastDate||"").trim()&&!jobClosed(j)),...JOBS];} // no last date = no open form yet: never shown as an open job
 function useLiveJobs(){
   const [liveJobs, setLiveJobs] = useState(()=>{const c=startData('job');return c&&c.length?mapped('job',c,keepJobs):JOBS;});
   useEffect(() => {
@@ -1805,7 +1805,7 @@ const HN={
 };
 // the lasting exam pages (api/exams.js): address, name, the topic page that links to it, and how to know the exam from a title
 // lists the server builds from our own posts (api/site.js: listParts)
-const QUICK=[[{en:"Quick lists",hi:"झटपट सूची",te:"త్వరిత జాబితాలు"},[["last-date-jobs",{en:"Last date soon",hi:"अंतिम तिथि नज़दीक",te:"చివరి తేదీ దగ్గర"}],["no-exam-jobs",{en:"No written exam",hi:"बिना लिखित परीक्षा",te:"రాత పరీక్ష లేనివి"}],["exam-calendar",{en:"Exam calendar",hi:"परीक्षा कैलेंडर",te:"పరీక్షల క్యాలెండర్"}]]],
+const QUICK=[[{en:"Quick lists",hi:"झटपट सूची",te:"త్వరిత జాబితాలు"},[["last-date-jobs",{en:"Last date soon",hi:"अंतिम तिथि नज़दीक",te:"చివరి తేదీ దగ్గర"}],["no-exam-jobs",{en:"No written exam",hi:"बिना लिखित परीक्षा",te:"రాత పరీక్ష లేనివి"}],["exam-calendar",{en:"Exam calendar",hi:"परीक्षा कैलेंडर",te:"పరీక్షల క్యాలెండర్"}],["upcoming-jobs",{en:"Coming soon",hi:"जल्द आने वाली",te:"త్వరలో"}]]],
   [{en:"Job roles",hi:"पद के अनुसार",te:"ఉద్యోగ రకాలు"},[["nurse-jobs",{en:"Nurse",hi:"नर्स",te:"నర్స్"}],["driver-jobs",{en:"Driver",hi:"ड्राइवर",te:"డ్రైవర్"}],["clerk-jobs",{en:"Clerk, Assistant",hi:"क्लर्क, असिस्टेंट",te:"క్లర్క్, అసిస్టెంట్"}],["engineer-jobs",{en:"Engineer",hi:"इंजीनियर",te:"ఇంజినీర్"}],["doctor-jobs",{en:"Doctor",hi:"डॉक्टर",te:"డాక్టర్"}],["apprentice-jobs",{en:"Apprentice",hi:"अप्रेंटिस",te:"అప్రెంటిస్"}],["technician-jobs",{en:"Technician",hi:"टेक्नीशियन",te:"టెక్నీషియన్"}]]]];
 const EXAM_PAGES=[["rrb-group-d","RRB Group D","railway-jobs",/\bgroup[\s-]*d\b/i],["ssc-gd","SSC GD Constable","police-jobs",/\bssc\b[^:]*\bgd\b/i]];
 const examPageOf=j=>EXAM_PAGES.find(x=>x[3].test(j.title||""));

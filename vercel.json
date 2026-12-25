@@ -34,7 +34,7 @@
       "destination": "/api/site?p=exam&key=:key"
     },
     {
-      "source": "/:key(last-date-jobs|no-exam-jobs|exam-calendar|nurse-jobs|driver-jobs|clerk-jobs|engineer-jobs|doctor-jobs|apprentice-jobs|technician-jobs)",
+      "source": "/:key(last-date-jobs|no-exam-jobs|upcoming-jobs|exam-calendar|nurse-jobs|driver-jobs|clerk-jobs|engineer-jobs|doctor-jobs|apprentice-jobs|technician-jobs)",
       "destination": "/api/site?p=list&key=:key"
     },
     {
