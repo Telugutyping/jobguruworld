@@ -1832,7 +1832,6 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
       {["railway-jobs","bank-jobs"].map(sec).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
       <button type="button" onClick={()=>setSearch("SSC")} style={pill}>SSC</button>
       {["police-jobs","defence-jobs","teaching-jobs"].map(sec).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
-      <a href="/jobs-by-state" onClick={inApp(openStates)} style={pill}>{T(HN.states)} ▾</a>
       <a href="/private-jobs" style={pill}>{T(PRIV_L)}</a>
       <a href="/post-a-job" style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}>{T(POST_L)}</a>
     </div>
