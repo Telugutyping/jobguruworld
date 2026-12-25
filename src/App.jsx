@@ -2624,7 +2624,7 @@ function Site(){
   };
 
   return(
-    <div style={{fontFamily:"'Segoe UI',system-ui,sans-serif",background:C.bg,minHeight:"100vh",color:C.text}}>
+    <div style={{fontFamily:"'Segoe UI','Noto Sans Telugu',system-ui,sans-serif",background:C.bg,minHeight:"100vh",color:C.text}}>
       <style>{`
         .jgrow{content-visibility:auto;contain-intrinsic-size:auto 130px}
         @media (min-width:900px){.jgbackbtn,.jgbackwrap{display:none!important}}
