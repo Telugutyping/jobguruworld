@@ -55,7 +55,7 @@ export const PAGES = {
     desc: 'How to reach JobGuruWorld: email us about a mistake in a post or any question about the site.',
     body: `<h1>Contact</h1>
 <p>Found a mistake in a post, or have a question about the site? Please email us:</p>
-<p><strong><a href="mailto:pdmlhw@gmail.com">pdmlhw@gmail.com</a></strong></p>
+<p><strong><a href="mailto:supportjobguruworld@gmail.com">supportjobguruworld@gmail.com</a></strong></p>
 <ul class="pl"><li>To report a mistake, please send the link of the post and what is wrong.</li><li>We read every email and correct mistakes as soon as we can.</li><li>We cannot help with your application, hall ticket or result. For those, please contact the organisation that runs the exam, through its official website.</li></ul>
 `,
   },

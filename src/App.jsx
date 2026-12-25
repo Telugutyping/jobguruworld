@@ -2438,7 +2438,7 @@ function ContactPage(){
     <div style={{maxWidth:900,margin:"0 auto",padding:"28px 16px"}}>
       <h1 style={{fontSize:22,fontWeight:900,color:C.navy,marginBottom:14}}>📞 Contact</h1>
       <p style={{fontSize:14,color:C.text,marginBottom:10}}>Found a mistake in a post, or have a question? Please email us:</p>
-      <p style={{fontSize:16,fontWeight:800}}><a href="mailto:pdmlhw@gmail.com" style={{color:C.blue}}>pdmlhw@gmail.com</a></p>
+      <p style={{fontSize:16,fontWeight:800}}><a href="mailto:supportjobguruworld@gmail.com" style={{color:C.blue}}>supportjobguruworld@gmail.com</a></p>
       <p style={{fontSize:13,color:C.muted,marginTop:10}}>We cannot help with your application, hall ticket or result. Please contact the organisation that runs the exam, through its official website.</p>
     </div>
   );
