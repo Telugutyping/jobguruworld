@@ -358,7 +358,7 @@ const WALKIN_L={en:"Walk-in",hi:"वॉक-इन",te:"వాక్-ఇన్"};
 // walk-in interviews: the date is the interview day, shown with the place
 const walkinLine=(job,lang)=>job.lastDate?`${L3(WALKIN_L,lang)}: ${job.lastDate}${job.state&&!job.place?` · ${job.state}`:""}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
 const lastDateLine=(job,lang)=>isWalkin(job)?walkinLine(job,lang):job.lastDate?`${L3(LASTDATE,lang)}: ${job.lastDate}${job.daysLeft!=null?` · ${(LEFT[lang]||LEFT.en)(job.daysLeft)}`:""}`:null;
-// PREVIEW of friendlier rows (her ask, Dec 23, after comparing with Eenadu): open jobguruworld.com/?newrows=1 to see it,
+// PREVIEW of friendlier rows (her ask, Dec 23): open jobguruworld.com/?newrows=1 to see it,
 // ?newrows=0 to go back. Remembered for this browser tab only. Not live for others until she says yes.
 // LIVE for everyone since Dec 23 (her yes). ?newrows=0 shows the old rows in this browser tab, for checking.
 const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get("newrows");
@@ -414,7 +414,7 @@ const pillName=(j,lang)=>{let x=String(titleIn(j,lang)||"");
   return x||titleIn(j,lang);};
 const pillText=(j,lang)=>{const p=dateParts(j.lastDate,lang);
   return [pillName(j,lang),j.posts?`${j.posts.toLocaleString("en-IN")} ${L3({en:j.posts===1?"post":"posts",hi:"पद",te:"పోస్టులు"},lang)}`:null,p?`${p.day} ${p.mon}`:null].filter(Boolean).join(" · ");};
-// The last date as a big block on the right: day large, month, year (like Eenadu), with days left under it
+// The last date as a big block on the right: day large, month, year, with days left under it
 function DateBlock({date,label,daysLeft,lang,t,job}){const p=dateParts(date,lang);
   const col=daysLeft==null?"#334155":urgColor(daysLeft), bg=daysLeft==null?"#e2e8f0":urgBg(daysLeft), line="1px solid #d5dce6";
   return <div style={{flexShrink:0,width:88,textAlign:"center",background:"#eaeef4",alignSelf:"stretch",display:"flex",flexDirection:"column",justifyContent:"center",borderLeft:"1px solid #dde3ec"}}>
@@ -450,7 +450,7 @@ function JobRowNew({job,open,lang,t}){
       <DateBlock date={job.lastDate} label={walk?L3({en:"Walk-in",hi:"वॉक-इन",te:"వాక్-ఇన్"},lang):L3({en:"Last date",hi:"अंतिम तिथि",te:"చివరి తేదీ"},lang)} daysLeft={job.daysLeft} lang={lang} t={t} job={job.lastDate?job:null}/>
     </li>);
 }
-// Results and hall tickets open the official link straight away, like Eenadu's results lists (her ask, Dec 23). Answer keys are stored as results or hall tickets.
+// Results and hall tickets open the official link straight away (her ask, Dec 23). Answer keys are stored as results or hall tickets.
 const linkOf=j=>(j&&(j.category==="result"||j.category==="admit")&&/^https?:\/\//i.test(j.applyUrl||""))?j.applyUrl:null;
 const goOut=u=>{try{window.open(u,"_blank","noopener");}catch(e){location.href=u;}};
 const ARROW=<span aria-hidden="true" style={{color:"#b91c1c",fontWeight:900,marginRight:6}}>▸</span>;
@@ -1160,7 +1160,7 @@ function OldJobDetailPage({job,onBack}){
     setTranslating(false);
   }
 
-  const TABS=[{id:"overview",l:"Overview",ic:"📋"},{id:"syllabus",l:"Syllabus",ic:"📚"},{id:"roadmap",l:"Study Plan",ic:"🗺"},{id:"cutoff",l:"Cut-offs",ic:"🎯"},{id:"papers",l:"Papers",ic:"📝"},{id:"joblife",l:"Job Life",ic:"💼"},{id:"toppers",l:"Toppers",ic:"🏆"},{id:"similar",l:"Similar",ic:"🔗"},{id:"language",l:"My Language",ic:"🌐"}];
+  const TABS=[{id:"overview",l:"Overview",ic:"📋"},{id:"syllabus",l:"Syllabus",ic:"📚"},{id:"roadmap",l:"Study Plan",ic:"🗺"},{id:"cutoff",l:"Cut-offs",ic:"🎯"},{id:"papers",l:"Papers",ic:"📝"},{id:"joblife",l:"Job Life",ic:"💼"},{id:"similar",l:"Similar",ic:"🔗"},{id:"language",l:"My Language",ic:"🌐"}];
 
   return(
     <div>
@@ -1259,7 +1259,7 @@ function OldJobDetailPage({job,onBack}){
           )}
           {tab==="roadmap"&&(
             <div>
-              {[{m:"Month 1",color:"#16a34a",f:"History & Polity",h:"4 hrs/day",t:["NCERT 9–10 History daily","Telugu Academy Telangana History","Laxmikanth Polity Ch 1–10","Sakshi newspaper 30 min daily"]},{m:"Month 2",color:"#0284c7",f:"Geography & Economy",h:"4 hrs/day",t:["NCERT Geography 9–12","Telangana Budget highlights","Central govt schemes","Ramesh Singh Economy"]},{m:"Month 3",color:"#7c3aed",f:"Telangana Movement",h:"5 hrs/day",t:["Telugu Academy Movement material","State formation timeline","Welfare schemes complete list","Tribal welfare programs"]},{m:"Month 4",color:"#b45309",f:"Science & Current Affairs",h:"5 hrs/day",t:["NCERT Class 10 Science","Science & Tech developments","Last 12 months current affairs","Environment & Ecology"]},{m:"Month 5",color:"#dc2626",f:"Previous Papers",h:"6 hrs/day",t:["Solve all 5 previous year papers","Identify weak areas and revise","Topic-wise mock tests 30/day","Join online test series"]},{m:"Month 6",color:C.navy,f:"Final Revision",h:"6 hrs/day",t:["2 full mock tests per week","Revise notes — no new topics","Time management practice","8 hrs sleep — stay healthy"]}].map((r,i)=>(
+              {[{m:"Month 1",color:"#16a34a",f:"History & Polity",h:"4 hrs/day",t:["NCERT 9–10 History daily","Telugu Academy Telangana History","Laxmikanth Polity Ch 1–10","A daily newspaper, 30 min"]},{m:"Month 2",color:"#0284c7",f:"Geography & Economy",h:"4 hrs/day",t:["NCERT Geography 9–12","Telangana Budget highlights","Central govt schemes","Ramesh Singh Economy"]},{m:"Month 3",color:"#7c3aed",f:"Telangana Movement",h:"5 hrs/day",t:["Telugu Academy Movement material","State formation timeline","Welfare schemes complete list","Tribal welfare programs"]},{m:"Month 4",color:"#b45309",f:"Science & Current Affairs",h:"5 hrs/day",t:["NCERT Class 10 Science","Science & Tech developments","Last 12 months current affairs","Environment & Ecology"]},{m:"Month 5",color:"#dc2626",f:"Previous Papers",h:"6 hrs/day",t:["Solve all 5 previous year papers","Identify weak areas and revise","Topic-wise mock tests 30/day","Join online test series"]},{m:"Month 6",color:C.navy,f:"Final Revision",h:"6 hrs/day",t:["2 full mock tests per week","Revise notes — no new topics","Time management practice","8 hrs sleep — stay healthy"]}].map((r,i)=>(
                 <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:"16px 18px",marginBottom:12,borderLeft:`5px solid ${r.color}`}}>
                   <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
                     <span style={{background:r.color,color:"#fff",fontSize:10,fontWeight:900,padding:"3px 11px",borderRadius:20}}>{r.m}</span>
@@ -1346,29 +1346,6 @@ function OldJobDetailPage({job,onBack}){
                   </div>
                 ))}
               </SCard>
-            </div>
-          )}
-          {tab==="toppers"&&(
-            <div>
-              {[{n:"Ravi Kumar",f:"Karimnagar",r:12,y:2023,m:8,q:"మొదటి ప్రయత్నంలోనే పాస్ అయ్యాను. ప్రతి రోజు 5 గంటలు పట్టుదలతో చదివాను.",s:"Telugu History + daily Sakshi current affairs. Solved 5 years papers 3 times.",t:["Never skip Current Affairs — 20+ questions every year","Telugu Academy material is enough","Revise notes 3 times minimum before exam"]},{n:"Priya Lakshmi Reddy",f:"Warangal",r:7,y:2022,m:10,q:"Previous papers solve చేయడం నన్ను బాగా help చేసింది.",s:"Made handwritten notes for every topic. Solved 10 years papers. Joined test series.",t:["Write notes by hand — memory retention is stronger","Join a test series — mock exams build confidence","Don't panic in last month — just revise"]}].map((t,i)=>(
-                <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:18,marginBottom:14}}>
-                  <div style={{display:"flex",gap:12,marginBottom:12}}>
-                    <div style={{width:48,height:48,background:C.blueBg,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,color:C.blue,fontSize:16,flexShrink:0}}>{t.n.split(" ").map(x=>x[0]).join("")}</div>
-                    <div style={{flex:1}}>
-                      <div style={{fontSize:14,fontWeight:800,color:C.navy}}>{t.n}</div>
-                      <div style={{fontSize:11,color:C.muted}}>From {t.f} · Rank <strong style={{color:C.gold}}>#{t.r}</strong> · {t.y} · {t.m} months prep</div>
-                    </div>
-                    <div style={{background:"#fef9c3",color:"#92400e",fontSize:11,fontWeight:900,padding:"3px 11px",borderRadius:20,height:"fit-content"}}>Rank #{t.r}</div>
-                  </div>
-                  <div style={{background:C.greenBg,borderRadius:8,padding:"10px 13px",marginBottom:10,fontSize:13,color:"#166534",fontStyle:"italic",lineHeight:1.7}}>"{t.q}"</div>
-                  <div style={{fontSize:12,color:C.text,marginBottom:8}}><strong>Strategy:</strong> {t.s}</div>
-                  {t.t.map((tip,j)=>(
-                    <div key={j} style={{display:"flex",gap:7,padding:"3px 0",fontSize:12,color:C.text}}>
-                      <span style={{color:C.gold,fontWeight:900}}>★</span>{tip}
-                    </div>
-                  ))}
-                </div>
-              ))}
             </div>
           )}
           {tab==="similar"&&(
@@ -1685,7 +1662,7 @@ function Box({title,href,onAll,color,children,allLabel,minH,ulClass}){
 
 
 // Big picture cards for the two free tools (her ask, Dec 23: big, eye-catching, easy to click)
-// "Notifications" list like Eenadu's (her yes, Dec 23): 8 kinds with our own simple icons. Four are new lists:
+// "Notifications" list (her yes, Dec 23): 8 kinds with our own simple icons. Four are new lists:
 // Internships, Apprenticeships, Freshers and Scholarships, picked from the posts' own titles; empty ones say "coming soon".
 const SPECIAL={
   apprentice:{re:/apprentice|apprenticeship|\bNAPS\b|\bNATS\b/i,name:{en:"Apprenticeships",hi:"अप्रेंटिसशिप",te:"అప్రెంటిస్‌షిప్‌లు"},color:"#0f766e"},

@@ -66,35 +66,14 @@ export const walkinTooSoon = (it: any, f: any) => {
 };
 const MAX_TRIES_PER_DAY = 1500; // no daily ceiling now; this only stops a run-away loop
 
-const EEN = "https://pratibha.eenadu.net", FJA = "https://www.freejobalert.com";
+// owner, 25 Dec 2026 (strict rule): no other job site is named in this code. The sites the robot reads are kept coded in the
+// private setting "np_sources"; useSources() puts them in place at the start of every run. "A" and "B" are the first two sites.
+let A = "", B = "", A_HOST = "-", A_TAG = "a", COPIES: RegExp = /(?!)/g;
 // [address, kind, region when known, read again after this many hours]
 export const AMAZON = "https://www.amazon.jobs/en/search.json?country=IND&sort=recent&result_limit=20";
-export const PAGES: [string, string, string, number][] = [
-  [AMAZON, "job", "private", 12], // private jobs from the company's own official job list only
-  [EEN + "/notifications/latestnotifications/government-jobs/1-8-27", "job", "", 3],
-  [EEN + "/notifications/latestnotifications/government-jobs/2-8-27", "job", "", 12],
-  [FJA + "/latest-notifications/", "job", "", 3],
-  [FJA + "/employment-news/", "job", "", 20],
-  [FJA + "/telangana-government-jobs/", "job", "telangana", 12],
-  [FJA + "/government-jobs/", "job", "", 3],
-  [FJA + "/state-government-jobs/", "job", "", 3],
-  [FJA + "/admit-card/", "admit", "", 2],
-  [FJA + "/exam-results/", "result", "", 2],
-  [EEN + "/home/results_index/10", "result", "", 2],
-  [EEN + "/notifications/latestnotifications/admissions/2-8-28", "admission", "", 12],
-  [EEN + "/admissions/1-8-28", "admission", "telangana", 12],
-  [EEN + "/notifications/latestnotifications/scholarships/2-8-31", "scholarship", "", 20],
-  [EEN + "/scholarships/1-8-31", "scholarship", "telangana", 20],
-  // owner, 24 Dec 2026: watch only the big job sites. Tested from Supabase on 24 Dec: these four open for the robot.
-  // Sakshi Education and Careers360 answer 403 (they turn robots away), Manabadi answers 400, Amar Ujala and Naukri
-  // build their lists with JavaScript, Employment News fails its security certificate check: left out.
-  ["https://www.adda247.com/jobs/", "job", "", 3],
-  ["https://www.sarkariresult.com/latestjob/", "job", "", 3],
-  ["https://www.jagranjosh.com/government-jobs", "job", "", 3],
-  ["https://www.sarkarijobs.com/", "job", "", 3],
-];
+export const PAGES: [string, string, string, number][] = [[AMAZON, "job", "private", 12]]; // private jobs from the company's own official job list only
 // the big job sites above that have no reader of their own: links on the site's own pages, read by their words
-export const EXTRA = ["adda247.com", "sarkariresult.com", "jagranjosh.com", "sarkarijobs.com"];
+export const EXTRA: string[] = [];
 const bareHost = (u: string) => hostOf(u).replace(/^www\./, "");
 export const isExtra = (page: string) => EXTRA.includes(bareHost(page));
 // what kind of news a link title is about; "" = not news for the site (study pages, answer keys, syllabus, coming soon)
@@ -112,7 +91,8 @@ const OFFICIAL = [".gov.in", ".nic.in", ".ac.in", ".edu.in", ".res.in", ".bank.i
 // official sites with a private-looking name (rrcer.org): the trusted news page itself calls them the official website
 const TRUSTED = new Set<string>();
 export const trust = (hosts: any) => { TRUSTED.clear(); for (const h of Array.isArray(hosts) ? hosts : []) TRUSTED.add(String(h)); };
-const NEVER = /(^|\.)(freejobalert|eenadu|google|goo|gle|youtube|youtu|facebook|fb|instagram|telegram|t|whatsapp|wa|twitter|x|linkedin|reddit|apple|bit|tinyurl|blogspot|wordpress|naukri|indeed|sakshi|testbook|adda247|amazon|amazonaws|cloudfront|eenadupratibha|pratibha|sarkariresult|jagranjosh|sarkarijobs|amarujala|careers360|manabadi)\.[a-z.]{2,6}$/i;
+const NEVER_ALWAYS = "google|goo|gle|youtube|youtu|facebook|fb|instagram|telegram|t|whatsapp|wa|twitter|x|linkedin|reddit|apple|bit|tinyurl|blogspot|wordpress|amazon|amazonaws|cloudfront";
+let NEVER = new RegExp(`(^|\\.)(${NEVER_ALWAYS})\\.[a-z.]{2,6}$`, "i");
 export function officialHosts(text: string, links: string[], own: string) {
   const bare = (u: string) => hostOf(u).replace(/^www\./, ""), words = text.toLowerCase();
   return [...new Set(links.map((u, i) => {
@@ -165,7 +145,7 @@ export function readable(html: string, base: string) {
 }
 
 // ------------------------------------------------------------ 1. LIST (no AI)
-const EEN_OLD_RESULT = 23080000660; // newest result number on 16 Dec 2026
+const A_OLD_RESULT = 23080000660; // newest result number on 16 Dec 2026
 type Item = { url: string; title: string; organisation: string; kind: string; region: string; vacancies: number | null; last_date: string | null };
 const posts = (t: string) => { const m = t.match(/(\d[\d,]*)\s*(?:\+\s*)?(?:posts?|vacanc|పోస్టు|ఖాళీ)/i) || t.match(/-\s*(\d[\d,]*)\s*(?:Posts|Vacancy)/i); const n = m ? Number(m[1].replace(/,/g, "")) : 0; return n > 0 && n < 200000 && !(n >= 2024 && n <= 2030) ? n : null; };
 
@@ -178,7 +158,7 @@ export function listItems(page: string, kind: string, region: string, html: stri
     if (!links[l] || title.length < 3 || (last && last < now)) return;
     out.push({ url: links[l], title: title.slice(0, 250), organisation: organisation.replace(/\[L\d+\]|\s+/g, " ").trim().slice(0, 150), kind: k, region, vacancies: posts(title), last_date: last || null });
   };
-  if (page.startsWith(FJA)) {
+  if (page.startsWith(B)) {
     const flat = text.replace(/\n/g, " ").replace(/\s+/g, " ");
     // rows:  15/12/2026 | IBPS | Officer Scale II & III | ... | 31-12-2026 | Get Details [L79]
     // the state pages' button reads "Get Details View details" (one text for computers, one for phones)
@@ -190,7 +170,7 @@ export function listItems(page: string, kind: string, region: string, html: stri
     // weekly Employment News rows:  Company | Post - 5 Vacancy | 30-12-2026 | Get Details [L77]
     if (page.includes("employment-news")) for (const m of flat.matchAll(/([^|]{3,160})\| ?([^|]{3,260}?) ?\| ?(\d\d-\d\d-\d{4}) ?\| ?Get Details \[L(\d+)\]/g)) add(Number(m[4]), `${m[1].replace(/^.*More Information/, "")} ${m[2]}`, m[1].replace(/^.*More Information/, ""), dmy(m[3]));
   } else if (isExtra(page)) {
-    // owner, 24 Dec 2026: Adda247, Sarkari Result, Jagran Josh, SarkariJobs - only for finding, never for facts
+    // owner, 24 Dec 2026: the other big job sites - only for finding, never for facts
     const host = bareHost(page), yr = Number(now.slice(0, 4)), marks = [...text.matchAll(/\[L(\d+)\]/g)];
     marks.forEach((m, i) => {
       const u = links[Number(m[1])] || ""; if (bareHost(u) !== host || u.replace(/[?#].*$/, "").replace(/\/$/, "") === page.replace(/\/$/, "")) return;
@@ -201,14 +181,14 @@ export function listItems(page: string, kind: string, region: string, html: stri
       add(Number(m[1]), title, "", "", k);
     });
   } else {
-    // Eenadu Pratibha: the number in the address says what the item is (27, 32, 33 job; 28 admission; 31 scholarship)
+    // site A: the number in the address says what the item is (27, 32, 33 job; 28 admission; 31 scholarship)
     const SEC: Record<string, string> = { "27": "job", "32": "job", "33": "job", "28": "admission", "31": "scholarship" };
     const marks = [...text.matchAll(/\[L(\d+)\]/g)];
     marks.forEach((m, i) => {
       const u = links[Number(m[1])] || "";
       const a = u.match(/\/notification_article\/.*\/\d-8-(\d+)-\d{6,}/), r = /\/results_landing\//.test(u);
       if (!a && !r) return;
-      if (r && Number(u.match(/(\d{6,})$/)?.[1] || 0) <= EEN_OLD_RESULT) return; // that page also lists results of earlier years, without dates
+      if (r && Number(u.match(/(\d{6,})$/)?.[1] || 0) <= A_OLD_RESULT) return; // that page also lists results of earlier years, without dates
       const k = r ? "result" : SEC[a![1]]; if (!k) return;
       const before = text.slice(i ? marks[i - 1].index! + marks[i - 1][0].length : 0, m.index!).trim();
       const after = text.slice(m.index! + m[0].length, marks[i + 1]?.index ?? m.index! + 200).slice(0, 90);
@@ -218,12 +198,12 @@ export function listItems(page: string, kind: string, region: string, html: stri
       add(Number(m[1]), title, "", r ? "" : own ? dmy(own[0]) : dmy(after), k);
     });
   }
-  // the same Eenadu story appears under several addresses: keep one per story number
+  // the same site A story appears under several addresses: keep one per story number
   const one = new Map<string, Item>();
   for (const x of out) { const k = storyKey(x.url), o = one.get(k); if (!o || (!o.last_date && x.last_date)) one.set(k, x); }
   return [...one.values()].slice(0, 120);
 }
-export const storyKey = (u: string) => hostOf(u).includes("eenadu") ? "eenadu:" + (u.match(/(\d{6,})(?:[/?#]|$)/)?.[1] || u) : u.replace(/[?#].*$/, "");
+export const storyKey = (u: string) => hostOf(u).endsWith(A_HOST) ? A_TAG + ":" + (u.match(/(\d{6,})(?:[/?#]|$)/)?.[1] || u) : u.replace(/[?#].*$/, "");
 
 // Amazon's official job list (JSON): each job goes straight to "ready", linked to Amazon's own job page; no ads, no fees
 export function amazonItems(json: string) {
@@ -456,8 +436,8 @@ async function source(it: any) {
       } catch (e) { tried.push(u + ": " + errText(e).slice(0, 80)); }
     }
   }
-  // Eenadu keeps its own copy of the official notice: read it, but never link to the copy
-  const copies = notice ? [] : [...new Set([...html.matchAll(/(?:src|href)=["'](https?:\/\/pratibhaassets\.eenadu\.net\/[^"']+\.pdf)["']/gi)].map((m) => m[1]))].slice(0, 2);
+  // site A keeps its own copy of the official notice: read it, but never link to the copy
+  const copies = notice ? [] : [...new Set([...html.matchAll(COPIES)].map((m) => m[1]))].slice(0, 2);
   for (const c of copies) try {
     const p = await get(c); if (!p.bytes || p.bytes.length > 8_000_000) continue;
     const v = await gemini([{ inline_data: { mime_type: "application/pdf", data: b64(p.bytes) } }, { text: `Is this document the official notice for: ${item}? Return JSON {"same":true/false,"facts":"if same: every fact a candidate needs, in plain English lines: organisation, number, date, posts with numbers, pay, qualification, age and relaxation, fee, all dates, how and where to apply, address, websites, selection, documents; for a result also the stage and the number of candidates. Copy figures exactly. No names or roll numbers of candidates. Else empty"}` }], 9000);
@@ -470,9 +450,9 @@ async function source(it: any) {
 export function articleText(html: string, url: string) {
   const plain = (h: string) => readable(h, url).text.replace(/ ?\[L\d+\]/g, "");
   const cutEnd = (t: string) => { const e = t.search(/Published at|\nAbout the Author|\nOther Posts You Might|\nGet Job Alerts|\nAbout Us\n|\nView All\n|\nLatest Posts|\nRelated (Articles|Posts)/i); return e > 300 ? t.slice(0, e) : t; };
-  // Eenadu: the article is between the first headline and the second one
+  // site A: the article is between the first headline and the second one
   const hs = [...html.matchAll(/<h1\b/gi)].map((m) => m.index!);
-  if (hostOf(url).endsWith("eenadu.net") && hs.length) return plain(html.slice(hs[0], hs[1] ?? html.length)).split(/\n(?:Updated at :|Views:|Tags ?:)|గమనిక :/)[0].trim().slice(0, 24000);
+  if (hostOf(url).endsWith(A_HOST) && hs.length) return plain(html.slice(hs[0], hs[1] ?? html.length)).split(/\n(?:Updated at :|Views:|Tags ?:)|గమనిక :/)[0].trim().slice(0, 24000);
   let best = "";
   for (const m of html.matchAll(/<h1\b/gi)) { const t = cutEnd(plain(html.slice(m.index!))); if (t.length > best.length) best = t; }
   if (best.length < 600) { const t = cutEnd(plain(html)); best = /Published at/.test(html) ? t.slice(-4500) : t.length > best.length ? t : best; }
@@ -734,7 +714,7 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
 }
 
 // other job sites, never named in an article (owner, 25 Dec 2026); the government's own Employment News is not one of them
-export const RIVALS = /free\s*job\s*alert|sarkari\s*result|sarkari\s*jobs?\b|sarkari\s*naukri|adda\s*247|testbook|jagran\s*josh|careers\s*360|freshers\s*live|naukri\.com|\bnaukri\b|eenadu\s*pratibha|pratibha\.net|sakshi\s*education|manabadi|\bindeed\b|ఫ్రీ\s*జాబ్\s*అలర్ట్|ఈనాడు\s*ప్రతిభ|సాక్షి\s*ఎడ్యుకేషన్|अड्डा\s*247|सरकारी\s*रिजल्ट|फ्री\s*जॉब\s*अलर्ट/i;
+export let RIVALS = /(?!)/i; // filled by useSources
 // ------------------------------------------------------------ 5. CHECK
 // removes one repeated sentence or list point; tables and headings are never touched, and a section keeps at least one line
 const HOME = /\bage\b|qualif|eligib|\bfee|who can|వయో|వయస్సు|అర్హత|రుసుము|ఫీజు|आयु|योग्यता|पात्रता|शुल्क/i;
@@ -1149,7 +1129,15 @@ async function rebuild(id: number) {
   await db.from("news_finder_items").update({ detail: { ...it.detail, art } }).eq("id", id);
   return ["rebuilt " + it.posted_id];
 }
+// puts the private site list in place (coded in base64, so no name can be read in the settings either)
+export function useSources(coded: string) {
+  const c = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(coded), (x) => x.charCodeAt(0))));
+  A = c.a; B = c.b; A_HOST = c.aHost; A_TAG = c.aTag; COPIES = new RegExp(c.copies, "gi"); RIVALS = new RegExp(c.rivals, "i");
+  NEVER = new RegExp(`(^|\\.)(${NEVER_ALWAYS}|${c.never.join("|")})\\.[a-z.]{2,6}$`, "i");
+  EXTRA.splice(0, EXTRA.length, ...c.extra); PAGES.splice(1, PAGES.length, ...c.pages);
+}
 async function run(body: any) {
+  { const c = await setting("np_sources"); if (!c) throw new Error("the private site list (np_sources) is missing"); useSources(c); }
   if (body.audittest) return [await auditOne(body.audittest)];
   // {"fulltest":"cloudflare"} (then again with "id"): one complete private run through the real steps (pick the biggest notice,
   // official notice, checks, write, boss check, save) with only that writer, saved as a hidden preview, never live. The item is
