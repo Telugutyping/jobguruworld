@@ -1757,17 +1757,19 @@ const TOPIC_PIC={"railway-jobs":"railway","bank-jobs":"bank","police-jobs":"poli
 const topicPic=x=>TOPIC_PIC[x[0]]||(topicGroup(x)==="edu"?"teaching":topicGroup(x)==="state"?"psc":"job");
 // One message with every open post of a state, for WhatsApp groups (owner, 25 Dec 2026): each post in two short lines,
 // a blank line between posts, and ONE link only, the state's page at the end (her rule: many links can get a WhatsApp number banned).
-const topicShareText=(topic,title,items,lang)=>{
+const dateWords=(d,lang)=>{const m=String(d||"").trim().match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*,?\s+(\d{4})$/);if(!m)return d;
+  const i=MONTHS.en.findIndex(x=>x.toLowerCase()===m[2].toLowerCase());return i<0?d:`${+m[1]} ${(MONTHS[lang]||MONTHS.en)[i]} ${m[3]}`;};
+const topicShareText=(topic,title,items,lang,withLinks=false)=>{
   const P={en:"posts",hi:"पद",te:"పోస్టులు"}, MORE={en:"All these jobs in one place",hi:"ये सभी नौकरियाँ एक जगह",te:"ఈ ఉద్యోగాలన్నీ ఒకే చోట"};
   const blocks=items.map((j,i)=>{const facts=[j.posts?`${Number(String(j.posts).replace(/,/g,""))?Number(String(j.posts).replace(/,/g,"")).toLocaleString("en-IN"):j.posts} ${L3(P,lang)}`:null,
-      j.lastDate?`${L3(isWalkin(j)?WALKIN_L:LASTDATE,lang)}: ${j.lastDate}`:null].filter(Boolean).join(" · ");
-    return [`${i+1}. ${titleIn(j,lang)}`,facts?`🔹 ${facts}`:null].filter(Boolean).join("\n");});
+      j.lastDate?`${L3(isWalkin(j)?WALKIN_L:LASTDATE,lang)}: ${dateWords(j.lastDate,lang)}`:null].filter(Boolean).join(" · ");
+    return [`${i+1}. ${titleIn(j,lang)}`,facts?`🔹 ${facts}`:null,withLinks?`👉 https://www.jobguruworld.com${hrefIn(j,lang)}`:null].filter(Boolean).join("\n");});
   return [`📢 ${title}`,"",blocks.join("\n\n\n"),"",`🌐 ${L3(MORE,lang)}:`,`https://www.jobguruworld.com/${topic[0]}`].join("\n");
 };
 // preview first (owner, 25 Dec 2026): the two buttons show only with ?sharetest=1 until she says yes; then set this to true
 const STATE_SHARE_ON=false, STATE_SHARE_TEST=(()=>{try{return /[?&]sharetest=1/.test(window.location.search);}catch(e){return false;}})();
 function TopicHero({topic,count,items=[],onClose}){
-  const [copied,setCopied]=useState(false);
+  const [copied,setCopied]=useState("");
   const {lang}=useLang(), g=topicGroup(topic), name=topicName(topic,lang), Y=new Date().getFullYear();
   const title=g==="keys"?name:topic[0]==="central-govt-jobs"?L3({en:`Central Government Jobs ${Y}`,hi:`केंद्र सरकार की नौकरियाँ ${Y}`,te:`కేంద్ర ప్రభుత్వ ఉద్యోగాలు ${Y}`},lang)
     :g==="state"?L3({en:`${name} Govt Jobs ${Y}`,hi:`${name} सरकारी नौकरियाँ ${Y}`,te:`${name} ప్రభుత్వ ఉద్యోగాలు ${Y}`},lang)
@@ -1780,7 +1782,7 @@ function TopicHero({topic,count,items=[],onClose}){
         <div style={{fontSize:15,lineHeight:1.4,marginTop:3,color:"#dbe6f7"}}>{sub}</div>
       </div>
       <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
-        {g==="state"&&(STATE_SHARE_ON||STATE_SHARE_TEST)&&items.length>0&&<button type="button" onClick={()=>{const text=topicShareText(topic,title,items,lang);copyText(text).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),3000);}else{const wa=`https://wa.me/?text=${encodeURIComponent(text)}`;const w=window.open(wa,"_blank");if(!w)window.location.href=wa;}});}} style={{background:copied?"#1f9e54":C.gold,color:copied?"#fff":"#1e1b4b",border:0,borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:800,cursor:"pointer"}}>{copied?L3({en:"✓ Copied, paste in WhatsApp",hi:"✓ कॉपी हुआ, WhatsApp में पेस्ट करें",te:"✓ కాపీ అయింది, WhatsAppలో పేస్ట్ చేయండి"},lang):L3({en:"📋 Copy all jobs for WhatsApp",hi:"📋 सभी नौकरियाँ WhatsApp के लिए कॉपी करें",te:"📋 అన్ని ఉద్యోగాలు WhatsApp కోసం కాపీ"},lang)}</button>}
+        {g==="state"&&(STATE_SHARE_ON||STATE_SHARE_TEST)&&items.length>0&&[["one",false,{en:"📋 Copy for WhatsApp (1 link)",hi:"📋 WhatsApp के लिए कॉपी (1 लिंक)",te:"📋 WhatsApp కోసం కాపీ (1 లింక్)"}],["all",true,{en:"🔗 Copy with all links (Telegram)",hi:"🔗 सभी लिंक के साथ कॉपी (Telegram)",te:"🔗 అన్ని లింకులతో కాపీ (Telegram)"}]].map(([k,links,label])=><button key={k} type="button" onClick={()=>{const text=topicShareText(topic,title,items,lang,links);copyText(text).then(ok=>{if(ok){setCopied(k);setTimeout(()=>setCopied(""),3000);}else{const wa=`https://wa.me/?text=${encodeURIComponent(text)}`;const w=window.open(wa,"_blank");if(!w)window.location.href=wa;}});}} style={{background:copied===k?"#1f9e54":k==="one"?C.gold:"#fff",color:copied===k?"#fff":"#1e1b4b",border:0,borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:800,cursor:"pointer"}}>{copied===k?L3({en:"✓ Copied, now paste it",hi:"✓ कॉपी हुआ, अब पेस्ट करें",te:"✓ కాపీ అయింది, ఇప్పుడు పేస్ట్ చేయండి"},lang):L3(label,lang)}</button>)}
         {g==="state"&&(STATE_SHARE_ON||STATE_SHARE_TEST)&&items.length>0&&<button type="button" onClick={()=>{const text=topicShareText(topic,title,items,lang);if(isMobileDevice()&&navigator.share){navigator.share({text}).catch(()=>{});return;}const wa=`https://wa.me/?text=${encodeURIComponent(text)}`;const w=window.open(wa,"_blank");if(w){try{w.opener=null;}catch(e){}}else window.location.href=wa;}} style={{background:"#1f9e54",color:"#fff",border:0,borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:800,cursor:"pointer"}}>WhatsApp</button>}
         {g==="state"&&<button type="button" onClick={openStates} style={{background:"#fff",color:"#123a7a",border:0,borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:800,cursor:"pointer"}}>{L3({en:"Change state",hi:"राज्य बदलें",te:"రాష్ట్రం మార్చండి"},lang)} ▾</button>}
         <button type="button" onClick={onClose} style={{background:"none",color:"#fff",border:"1px solid #7f9ccb",borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:700,cursor:"pointer"}}>← {L3({en:"All jobs",hi:"सभी नौकरियाँ",te:"అన్ని ఉద్యోగాలు"},lang)}</button>
