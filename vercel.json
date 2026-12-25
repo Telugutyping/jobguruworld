@@ -30,7 +30,7 @@
       "destination": "/api/site?p=job&slug=:slug&l=:l"
     },
     {
-      "source": "/:key(rrb-group-d)",
+      "source": "/:key(rrb-group-d|ssc-gd)",
       "destination": "/api/site?p=exam&key=:key"
     },
     {

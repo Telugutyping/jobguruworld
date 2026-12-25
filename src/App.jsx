@@ -1804,7 +1804,7 @@ const HN={
   way:{en:"Find jobs your way",hi:"अपनी पसंद से नौकरी खोजें",te:"మీకు కావాల్సిన ఉద్యోగాలు వెతకండి"}, noEdu:{en:"No open job for this right now.",hi:"अभी इसके लिए कोई खुली नौकरी नहीं है।",te:"ప్రస్తుతం దీనికి ఖాళీలు లేవు."},
 };
 // the lasting exam pages (api/exams.js): address, name, the topic page that links to it, and how to know the exam from a title
-const EXAM_PAGES=[["rrb-group-d","RRB Group D","railway-jobs",/\bgroup[\s-]*d\b/i]];
+const EXAM_PAGES=[["rrb-group-d","RRB Group D","railway-jobs",/\bgroup[\s-]*d\b/i],["ssc-gd","SSC GD Constable","police-jobs",/\bssc\b[^:]*\bgd\b/i]];
 const examPageOf=j=>EXAM_PAGES.find(x=>x[3].test(j.title||""));
 const BIG_EX={en:"Big exams",hi:"बड़ी परीक्षाएँ",te:"పెద్ద పరీక్షలు"};
 const BIG_INDIA=/\b(UPSC|SSC|RRB|RRC|Railway|IBPS|SBI|State Bank|LIC|RBI|NABARD|Bank of|Agniveer|Indian Army|Indian Navy|Air Force|Coast Guard|BSF|CRPF|CISF|ITBP|SSB|Assam Rifles|NDA|India Post|GDS|ESIC|DRDO|ISRO)\b/i;
