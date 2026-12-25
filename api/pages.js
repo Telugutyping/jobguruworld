@@ -3,18 +3,15 @@
 export const PAGES = {
   about: {
     title: 'About JobGuruWorld',
-    desc: 'JobGuruWorld explains government job notifications, hall tickets, results and admissions in English, Hindi and Telugu, with official links.',
+    desc: 'JobGuruWorld is an independent website that explains government jobs, private jobs, results and admissions in simple English, Hindi and Telugu.',
     body: `<h1>About JobGuruWorld</h1>
-<p>JobGuruWorld is an independent website that explains government job notifications in simple English, Hindi and Telugu. We cover all of India: central government jobs such as UPSC, SSC, Railways and banks, and government jobs from every state.</p>
-<h2>What you find here</h2>
-<ul class="pl"><li>Job notifications with posts, eligibility, pay, last date and how to apply</li><li>Hall tickets, results and admission notices</li><li>How to Become career guides with syllabus and exam pattern</li></ul>
-<h2>How we write each post</h2>
-<p>We prepare our posts from official notifications wherever we can open them. When an official notification cannot be opened, we use other published details. We link to the official website, and to the official notification PDF when it is available, so you can check the details yourself. We use AI tools to help write and check posts, and we correct mistakes as soon as we find them.</p>
-<h2>What we are not</h2>
-<p>JobGuruWorld is not a government website and is not linked to any government department or recruiting body. We do not take applications and we do not charge anything. The official notification is always the final word.</p>
-<p>Questions or a mistake to report? See <a href="/contact">Contact</a>.</p>
-<p lang="te">జాబ్‌గురువరల్డ్ ప్రభుత్వ ఉద్యోగ ప్రకటనలను తెలుగు, హిందీ, ఇంగ్లీష్‌లో సులభంగా వివరిస్తుంది. భారతదేశంలోని అన్ని రాష్ట్రాల, కేంద్ర ప్రభుత్వ ఉద్యోగాల వివరాలు ఇక్కడ ఉంటాయి. దరఖాస్తు చేసే ముందు అధికారిక నోటిఫికేషన్ చూడండి. ఇది ప్రభుత్వ వెబ్‌సైట్ కాదు.</p>
-<p lang="hi">जॉबगुरुवर्ल्ड सरकारी नौकरी की सूचनाओं को हिंदी, तेलुगु और अंग्रेज़ी में आसान भाषा में समझाता है। यहाँ पूरे भारत की केंद्र और सभी राज्यों की सरकारी नौकरियों की जानकारी मिलती है। आवेदन करने से पहले आधिकारिक अधिसूचना ज़रूर देखें। यह सरकारी वेबसाइट नहीं है।</p>`,
+<p>JobGuruWorld (jobguruworld.com) is an independent website that explains government jobs, private job openings and educational updates across India in simple English, Hindi and Telugu. Our goal is to help students and job seekers find the right opportunity quickly and without confusion.</p>
+<h2>What you will find here</h2>
+<ul class="pl"><li><strong>Government and private jobs:</strong> clear summaries of central government jobs (UPSC, SSC, Railways, Banking), state jobs and private job openings, with eligibility, pay, important dates and how to apply.</li><li><strong>Exam and admission updates:</strong> hall tickets, answer keys, exam results, and school and college admission notices.</li><li><strong>Career guides and student tools:</strong> "How to Become" guides with syllabus and exam pattern, a <a href="/photo-resizer">Photo Resizer</a> and an <a href="/age-calculator">Age Calculator</a>.</li></ul>
+<h2>Important disclaimer</h2>
+<p>JobGuruWorld is not affiliated with, endorsed by or connected to any government department, ministry or recruiting agency. We do not collect job applications, and we never charge fees to job seekers. Always check the details in the official notification before you apply.</p>
+<h2>Contact us</h2>
+<p>Have a question, feedback or a correction? Please visit our <a href="/contact">Contact</a> page.</p>`,
   },
   privacy: {
     title: 'Privacy Policy | JobGuruWorld',
@@ -39,7 +36,7 @@ export const PAGES = {
     title: 'Disclaimer | JobGuruWorld',
     desc: 'JobGuruWorld is not a government website. Always confirm details in the official notification.',
     body: `<h1>Disclaimer</h1>
-<ul class="pl"><li>JobGuruWorld is not a government website and is not connected to any government department, board or recruiting body.</li><li>We prepare our posts from official notifications wherever we can open them, but mistakes can happen and dates can change. Always read the official notification before you apply or pay any fee.</li><li>If our post and the official notification differ, the official notification is correct.</li><li>We do not take applications, conduct exams or give jobs, and we do not charge anything.</li><li>Links to official websites open sites that we do not control.</li></ul>
+<ul class="pl"><li>JobGuruWorld is not a government website and is not connected to any government department, board or recruiting body.</li><li>We prepare our posts from official notifications wherever we can open them, but mistakes can happen and dates can change. Always read the official notification before you apply or pay any fee.</li><li>If our post and the official notification differ, the official notification is correct.</li><li>We use AI tools to help write and check posts, and we correct mistakes as soon as we find them.</li><li>We do not take applications, conduct exams or give jobs, and we do not charge anything.</li><li>Links to official websites open sites that we do not control.</li></ul>
 <p>Found a mistake? Please tell us through <a href="/contact">Contact</a> and we will correct it.</p>
 <p lang="te">ఇది ప్రభుత్వ వెబ్‌సైట్ కాదు. దరఖాస్తు చేసే ముందు అధికారిక నోటిఫికేషన్ తప్పక చదవండి.</p>
 <p lang="hi">यह सरकारी वेबसाइट नहीं है। आवेदन करने से पहले आधिकारिक अधिसूचना ज़रूर पढ़ें।</p>`,
