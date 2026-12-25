@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, createContext, useContext, memo, startTransition, useDeferredValue, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, createContext, useContext, memo, startTransition, useDeferredValue, useCallback, useMemo, Fragment } from "react";
 import { istDaysUntil, toISTDateKey } from "./istDate";
 import { supabase } from './supabase';
 
@@ -1825,7 +1825,6 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
       <h1 style={{flex:"1 1 330px",margin:0,fontSize:"clamp(21px,2.5vw,28px)",lineHeight:1.2,fontWeight:800,textWrap:"balance"}}>{h.h1}</h1>
       <form onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{flex:"1 1 420px",minWidth:0,display:"flex",background:"#fff",borderRadius:10,padding:4}}>
         <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T(HN.search)} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:7,padding:"10px 12px",fontSize:16,color:C.navy,background:"#fff"}}/>
-        <button type="button" aria-label={T(HN.allStates)} onClick={openStates} style={{border:0,borderLeft:"1px solid #d5deeb",background:"#fff",borderRadius:"0 7px 7px 0",fontSize:16,fontWeight:700,color:C.navy,padding:"0 12px",whiteSpace:"nowrap",cursor:"pointer"}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} ▾</button>
       </form>
     </div>
     <div className="jgquick" style={{display:"flex",flexWrap:"wrap",gap:8}}>
@@ -2615,12 +2614,15 @@ function Site(){
 
           {/* DESKTOP NAV */}
           <div className="jgtabs" style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
-            {MAIN_NAV.filter(([id])=>id!=="answer-keys"||!menuCounts||menuCounts.keys==null||menuCounts.keys>0).map(([id,href])=>(
-              <a key={id} href={href} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:14,flexShrink:0}}>
+            {MAIN_NAV.filter(([id])=>id!=="answer-keys"||!menuCounts||menuCounts.keys==null||menuCounts.keys>0).map(([id,href])=>(<Fragment key={id}>
+              <a href={href} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:14,flexShrink:0}}>
                 {t(id)}
               </a>
+              {/* the one State option, in the first row beside Jobs (owner, 25 Dec 2026) */}
+              {id==="jobs"&&<button type="button" onClick={()=>{setStMenu(o=>!o);setLgMenu(false);setMoreMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"none",color:stMenu?"#1e1b4b":"#dbeafe",border:0,padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",fontWeight:600,fontSize:14,fontFamily:"inherit",flexShrink:0,cursor:"pointer"}}>{L3({en:"State Jobs",hi:"राज्य की नौकरियाँ",te:"రాష్ట్ర ఉద్యోగాలు"},lang)} {stMenu?"▴":"▾"}</button>}
+            </Fragment>
             ))}
-            {NEWROWS&&[["/post-a-job",{en:"Post a Job",hi:"नौकरी डालें",te:"ఉద్యోగం పోస్ట్ చేయండి"}],["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
+            {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
               <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
           </div>
 
@@ -2633,7 +2635,6 @@ function Site(){
         {/* SECOND MENU ROW (Dec 23 fix report): one row on computers, with the four new lists before Walk-in and Private Jobs; About and Contact live in the footer.
             On phones this row is folded into the ☰ More panel so the jobs start higher up. */}
         {!(page==="home"&&!curTopic)&&<div className="jgmenu2" style={{background:"rgba(0,0,0,0.2)",padding:"3px 12px",display:"flex",gap:3,flexWrap:"wrap",alignItems:"center"}}>
-          <button onClick={()=>{setStMenu(o=>!o);setLgMenu(false);setMoreMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"rgba(255,255,255,0.12)",color:"#fff",border:"none",fontWeight:800,fontSize:14,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} {stMenu?"▴":"▾"}</button>
           {menuLinks(false)}
           <span style={{marginLeft:"auto",display:"flex",gap:6,alignItems:"center"}}><SocialLinks/></span>
         </div>}
