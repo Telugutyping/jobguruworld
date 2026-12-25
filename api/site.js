@@ -698,7 +698,9 @@ export function sitemap(list) {
 
 export default async function handler(req, res) {
   const { p, l } = req.query;
-  const html = (code, body, age = 300) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=600` : 'no-store'); res.status(code).send(body); };
+  // test address (?sharetest=1) on any page: the small square JG logo in WhatsApp previews, before the owner's yes (25 Dec 2026)
+  const ogTest = h => req.query.sharetest !== '1' || typeof h !== 'string' ? h : h.replace(/og-image\.png/g, 'og-logo-300.jpg').replace(/(og:image:width" content=")1200/g, '$1300').replace(/(og:image:height" content=")630/g, '$1300').replace(/summary_large_image/g, 'summary');
+  const html = (code, body, age = 300) => { body = ogTest(body); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=600` : 'no-store'); res.status(code).send(body); };
   try {
     if (p === 'sitemap') {
       const x = sitemap(await allRows());
@@ -749,9 +751,7 @@ export default async function handler(req, res) {
     if (p === 'topic' && LANDING[req.query.key]) {
       const list = await allRows(), base = await appShell(req);
       // if the app's page could not be read, the plain topic page is served, so the address never fails
-      // test address (?sharetest=1): the small square JG logo in WhatsApp previews, before the owner's yes (25 Dec 2026)
-      const ogTest = h => req.query.sharetest !== '1' ? h : h.replace(/og-image\.png/g, 'og-logo-300.jpg').replace(/(og:image:width" content=")1200/g, '$1300').replace(/(og:image:height" content=")630/g, '$1300').replace(/summary_large_image/g, 'summary');
-      return base ? html(200, ogTest(topicPage(req.query.key, list, base))) : html(200, ogTest(landingPage(req.query.key, list)), 60);
+      return base ? html(200, topicPage(req.query.key, list, base)) : html(200, landingPage(req.query.key, list), 60);
     }
     if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';

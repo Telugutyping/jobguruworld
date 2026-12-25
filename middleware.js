@@ -6,5 +6,7 @@ export const config = { matcher: '/' };
 export default function middleware(request) {
   const url = new URL(request.url);
   if (url.pathname !== '/') return;
-  return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/api/site?p=home', url).toString() } });
+  const dest = new URL('/api/site?p=home', url);
+  if (url.searchParams.get('sharetest') === '1') dest.searchParams.set('sharetest', '1'); // test address keeps its flag (25 Dec 2026)
+  return new Response(null, { headers: { 'x-middleware-rewrite': dest.toString() } });
 }
