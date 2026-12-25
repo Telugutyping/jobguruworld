@@ -700,6 +700,11 @@ export default async function handler(req, res) {
       res.setHeader('Content-Type', 'application/xml; charset=utf-8'); res.setHeader('Cache-Control', 'public, s-maxage=600');
       return res.status(200).send(x);
     }
+    // owner, 25 Dec 2026: a first-time visitor sees their state's language. Only the visitor's region code from Vercel, nothing stored here.
+    if (p === 'region') {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(200).send(JSON.stringify({ c: String(req.headers['x-vercel-ip-country'] || ''), r: String(req.headers['x-vercel-ip-country-region'] || '') }));
+    }
     if (p === 'home') {
       // never fails: without the list or the app page, the front page still opens as before
       const base = await appShell(req);
