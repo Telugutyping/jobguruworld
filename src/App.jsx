@@ -1841,6 +1841,18 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
     </div>}
   </div></section>);
 }
+// Job news in one moving line, like the news line on TV (owner, 25 Dec 2026). It stops under the mouse or with the button,
+// and does not move for people who turned animations off on their device.
+function NewsLine({items,open,lang}){
+  const [stop,setStop]=useState(false);
+  const row=hid=><div className="jgtick-h" aria-hidden={hid||undefined}>{items.map(j=>{const out=linkOf(j),p=out?{href:out,target:"_blank",rel:"noopener nofollow"}:{href:hrefIn(j,lang),onClick:inApp(()=>open(j))};
+    return <a key={j.id} {...p} tabIndex={hid?-1:undefined}>{titleIn(j,lang)}</a>;})}</div>;
+  return(<section aria-label="Job news" className={"jgtick"+(stop?" jgstop":"")}>
+    <a className="jgtick-l" href="/job-news">{L3({en:"Job news",hi:"नौकरी समाचार",te:"ఉద్యోగ వార్తలు"},lang)}</a>
+    <div className="jgtick-w"><div className="jgtick-t" style={{animationDuration:Math.max(22,items.length*8)+"s"}}>{row(false)}{row(true)}</div></div>
+    <button type="button" onClick={()=>setStop(x=>!x)} aria-label={stop?"Start the moving news":"Stop the moving news"}>{stop?"▶":"❚❚"}</button>
+  </section>);
+}
 // "SSC GD Constable PET PST Result 2026 Out: Direct Link" -> "SSC GD Constable PET PST Result"
 const resName=(j,lang)=>{const own=lang==="te"?j.teluguTitle:lang==="hi"?j.hindiTitle:null;if(own)return shortText(own,64);
   return shortText(String(j.title||"").replace(/\s*[:–—].*$/,"").replace(/\s+(Out|Released)\b.*$/i,"").replace(/\b20\d\d\b/g,"").replace(/\s{2,}/g," ").trim(),64);};
@@ -1934,7 +1946,7 @@ function HomePage({setPage,setSelectedJob}){
   const admissions=useLiveAdmissions()||[];
   const keysRaw=useLiveCategory("key",false)||[];
   // posts increased, last date extended, exam date changed: the newest few, 45 days at most (page /job-news)
-  const jobNews=(useLiveCategory("news",false)||[]).filter(j=>!j.createdAt||Date.now()-Date.parse(j.createdAt)<45*864e5).slice(0,4);
+  const jobNews=(useLiveCategory("news",false)||[]).filter(j=>!j.createdAt||Date.now()-Date.parse(j.createdAt)<45*864e5).slice(0,10);
   // a topic page opens on its Jobs tab (her video report, Dec 23: never mix jobs and results in one list)
   const [tTab,setTTab]=useState("jobs");
   useEffect(()=>{setTTab("jobs");},[st]);
@@ -1962,11 +1974,7 @@ function HomePage({setPage,setSelectedJob}){
   return(
     <>{plain&&<HomeHero lang={lang} h={h} search={search} setSearch={setSearch} pickState={pickState} trending={trending} open={open}/>}
     <div style={{maxWidth:1200,margin:"0 auto",padding:"14px 12px 24px"}}>
-      {plain&&!q&&jobNews.length>0&&<section aria-label="Job news" style={{background:"#fff",border:`1px solid ${C.border}`,borderLeft:"4px solid #f59e0b",borderRadius:10,padding:"12px 16px",marginBottom:16}}>
-        <h2 style={{fontSize:18,fontWeight:900,color:C.navy,margin:"0 0 4px"}}>{L3({en:"Job news",hi:"नौकरी समाचार",te:"ఉద్యోగ వార్తలు"},lang)}</h2>
-        {jobNews.map(j=><NewsRow key={j.id} item={j} open={open} note={null}/>)}
-        <a href="/job-news" style={{display:"inline-block",padding:"8px 0 2px",color:C.blue,fontWeight:700,fontSize:15}}>{L3({en:"See all job news",hi:"सभी नौकरी समाचार देखें",te:"అన్ని ఉద్యోగ వార్తలు చూడండి"},lang)}</a>
-      </section>}
+      {plain&&!q&&jobNews.length>0&&<NewsLine items={jobNews} open={open} lang={lang}/>}
       {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>startTransition(()=>setSt(null))}/>;})()}
       {!plain&&<div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
         {!isTopic(st)&&<h1 style={{fontSize:20,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
@@ -2593,6 +2601,18 @@ function Site(){
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
         @media(min-width:900px){.jgtwo{display:grid;grid-template-columns:1fr 1fr;align-content:start}.jgtwo>li{grid-column:1/-1}.jgtwo>li.jgrow{grid-column:auto;border-right:1px solid #dde3ec}}.jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}
         *{box-sizing:border-box}
+        .jgtick{display:flex;align-items:stretch;background:#fff;border:1px solid #d5deeb;border-radius:10px;overflow:hidden;margin-bottom:16px;min-height:46px}
+        .jgtick-l{background:#b3122e;color:#fff;font-weight:900;font-size:16px;padding:0 16px;display:flex;align-items:center;white-space:nowrap;flex-shrink:0}
+        .jgtick-w{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
+        .jgtick-t{display:flex;width:max-content;min-width:200%;animation:jgtick 30s linear infinite}
+        .jgtick-h{display:flex;flex:1 0 50%;justify-content:space-around}
+        .jgtick-h a{color:#14336e;font-weight:800;font-size:16.5px;white-space:nowrap;padding:10px 26px;position:relative}
+        .jgtick-h a:before{content:"";position:absolute;left:4px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#f59e0b}
+        .jgtick-w:hover .jgtick-t,.jgtick-w:focus-within .jgtick-t,.jgstop .jgtick-t{animation-play-state:paused}
+        .jgtick button{border:0;border-left:1px solid #d5deeb;background:#f1f5fb;color:#14336e;width:46px;font-size:14px;cursor:pointer;flex-shrink:0}
+        @keyframes jgtick{to{transform:translateX(-50%)}}
+        @media(prefers-reduced-motion:reduce){.jgtick-t{animation:none;min-width:0}.jgtick-h[aria-hidden]{display:none}.jgtick-w{overflow-x:auto}}
+        @media(max-width:600px){.jgtick-l{padding:0 10px;font-size:14.5px}.jgtick-h a{font-size:15.5px}}
         ::-webkit-scrollbar{width:5px;height:5px}
         ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
         /* the page's own drag bar: thick, with big up and down arrows (owner, 25 Dec 2026) */
