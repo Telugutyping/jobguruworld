@@ -369,7 +369,10 @@ const NEWROWS=(()=>{try{const q=new URLSearchParams(window.location.search).get(
 const INSTALL_L={en:"Install app",hi:"ऐप इंस्टॉल करें",te:"యాప్ ఇన్‌స్టాల్ చేయండి"};
 const IOS_TIP={en:"On iPhone: tap Share, then \"Add to Home Screen\".",hi:"iPhone पर: Share दबाएँ, फिर \"Add to Home Screen\" चुनें।",te:"iPhoneలో: Share నొక్కి, \"Add to Home Screen\" ఎంచుకోండి."};
 const ANDROID_TIP={en:"Tap the ⋮ menu at the top right of your browser, then \"Install app\" or \"Add to Home screen\".",hi:"ब्राउज़र में ऊपर दाईं ओर ⋮ मेनू दबाएँ, फिर \"Install app\" या \"Add to Home screen\" चुनें।",te:"బ్రౌజర్‌లో పైన కుడివైపు ⋮ మెనూ నొక్కి, \"Install app\" లేదా \"Add to Home screen\" ఎంచుకోండి."};
-function InstallApp({lang,big}){
+// Install app buttons are hidden until the app is ready on the Play Store (owner, 25 Dec 2026). Set to true to show them again.
+const SHOW_INSTALL=false;
+function InstallApp(p){ return SHOW_INSTALL?<InstallAppButton {...p}/>:null; }
+function InstallAppButton({lang,big}){
   const standalone=typeof window!=="undefined"&&((window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone);
   const ios=typeof navigator!=="undefined"&&/iphone|ipad|ipod/i.test(navigator.userAgent);
   const [ev,setEv]=useState(()=>typeof window!=="undefined"?window.__jgInstall||null:null);
@@ -2647,6 +2650,9 @@ function Site(){
         /* the page's own drag bar: thick, with big up and down arrows (owner, 25 Dec 2026) */
         @media(hover:hover) and (pointer:fine){html::-webkit-scrollbar,body::-webkit-scrollbar{width:22px}html::-webkit-scrollbar-track,body::-webkit-scrollbar-track{background:#dbe4f0}html::-webkit-scrollbar-thumb,body::-webkit-scrollbar-thumb{background:#123a7a;border:3px solid #dbe4f0;border-radius:11px;min-height:70px}html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover{background:#f59e0b}html::-webkit-scrollbar-button:single-button,body::-webkit-scrollbar-button:single-button{display:block;height:28px;background-color:#123a7a;background-repeat:no-repeat;background-position:center;background-size:16px}html::-webkit-scrollbar-button:single-button:hover,body::-webkit-scrollbar-button:single-button:hover{background-color:#f59e0b}html::-webkit-scrollbar-button:single-button:vertical:decrement,body::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 5l7 9H3z' fill='%23fff'/%3E%3C/svg%3E")}html::-webkit-scrollbar-button:single-button:vertical:increment,body::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 15L3 6h14z' fill='%23fff'/%3E%3C/svg%3E")}}
         a{text-decoration:none}
+        /* computers: the top menu goes onto a second line when it does not fit, so Photo Resizer and Age Calculator
+           are never hidden behind the language buttons (owner, 25 Dec 2026); phones keep the sliding row */
+        @media(min-width:900px){.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
       `}</style>
 
       {/* NAVIGATION */}
