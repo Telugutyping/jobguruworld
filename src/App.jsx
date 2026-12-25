@@ -329,7 +329,7 @@ const payShort=(s,lang="en",n=42)=>{
   const y=x.replace(/\b(Rs|INR)\.?\s*/gi,"₹").replace(/\/-/g,"").replace(/₹\s+/g,"₹").replace(/\s*\((total|consolidated)[^)]*\)/gi,"").replace(/\b(lacs|lac|lakhs)\b/gi,"lakh");
   if(y.length<=n) return y;
   // too long for a card: the first amount (or range) with its unit, else the first short clause; never a cut sentence with …
-  const m=y.match(/(?:up to\s*)?₹\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s*(?:-|–|to)\s*₹?\d(?:[\d,]*\d)?(?:\.\d+)?)?(?:\s*(?:lakh|crore|LPA))?(?:\s*(?:per month|per lecture|per day|per annum|a year|\/month|\/day|a month|monthly|\+\s*HRA))?/i);
+  const m=y.match(/(?:up to\s*)?₹\d(?:[\d,]*\d)?(?:\.\d+)?(?:\s*(?:-|–|to)\s*₹?\d(?:[\d,]*\d)?(?:\.\d+)?)?(?:\s*(?:lakh|crore|LPA))?(?:\s*(?:per month|per lecture|per day|per annum|per [a-z]+|a year|\/month|\/day|a month|monthly|\+\s*HRA))?/i);
   if(m&&m[0].length<=n) return m[0].trim();
   const c=y.split(/\s*[;(]\s*|,\s+|\.\s+/)[0].trim();
   return c.length<=n&&/\d/.test(c)?c:"";
@@ -406,9 +406,11 @@ const dateParts=(d,lang)=>{const m=String(d||"").match(/^(\d{1,2})\s+([A-Za-z]{3
   if(mi<0)return null;return {day,mon:(MONTHS[lang]||MONTHS.en)[mi],year:y};};
 // Highlight pill text: "Mazagon Dock Apprentice · 200 posts · 6 Jan", the title without "Recruitment 2026" or repeated counts
 const pillName=(j,lang)=>{let x=String(titleIn(j,lang)||"");
+  // "..., 4087 Posts, Apply by 8 Jan": the date and the count have their own place in the box
+  x=x.replace(/[\s,:–—-]*\b(?:Last date|Apply(?: online)? by)\b.*$/i,"").replace(/\b(posts?|vacancies)\s+[\d,]+(?![\d,]*\w)/gi,"");
   const tail=(x.match(/[:–—]\s(.*)$/)||[])[1]||"";
   x=x.replace(/\s*[:\-–—]\s.*$/,"").replace(/\b(Recruitment|Notification|Bharti|भर्ती|నియామకాలు|రిక్రూట్‌మెంట్)\b/gi,"").replace(/\b(19|20)\d\d(-\d\d)?\b/g,"")
-   .replace(/\b[\d,]+\s*(posts?|vacancies|पद|పోస్టులు)\b/gi,"").replace(/\s{2,}/g," ").replace(/[\s,:–—-]+$/,"").replace(/\s+(?:(?:vacancies|vacancy|apply(?: online)?)(?: for| by)?|for)$/i,"").trim();
+   .replace(/\b[\d,]+\s*(posts?|vacancies|पद|పోస్టులు)\b/gi,"").replace(/\s*,(?:\s*,)+/g,",").replace(/\s+,/g,",").replace(/\s{2,}/g," ").replace(/[\s,:–—-]+$/,"").replace(/\s+(?:(?:vacancies|vacancy|apply(?: online)?)(?: for| by)?|for)$/i,"").trim();
   // a bare recruiter name ("GSSC", "RRC ER") gets the role from after the colon, without counts
   if(x.split(" ").length<=2&&tail){const r=tail.replace(/\b[\d,]+\b/g,"").replace(/\b(posts?|vacancies|apply.*|no fee|and other|& other)\b/gi,"").replace(/\s{2,}/g," ").replace(/[\s,:&-]+$/,"").trim();if(r)x=`${x} ${r.split(" ").slice(0,4).join(" ").replace(/[\s,]+$/,"")}`;}
   return x||titleIn(j,lang);};
@@ -2674,7 +2676,7 @@ function Site(){
         </div>}
         {lgMenu&&<div aria-label="Languages" className="notranslate" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(130px,1fr))",gap:6}}>
-            {[["en","English","English"],["hi","हिन्दी","Hindi"],["te","తెలుగు","Telugu"],...MORE_LANGS].map(x=>{const on=(gtLang()||lang)===x[0];return(<button key={x[0]} onClick={()=>chooseLang(x[0])} style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:44,padding:"5px 6px",background:on?C.navy:"#eef2f8",color:on?"#fff":C.navy,border:"none",borderRadius:7,cursor:"pointer",lineHeight:1.2}}><span style={{fontSize:14,fontWeight:800}}>{x[1]}</span><span style={{fontSize:11,opacity:0.8}}>{x[2]}</span></button>);})}
+            {MORE_LANGS.map(x=>{const on=(gtLang()||lang)===x[0];return(<button key={x[0]} onClick={()=>chooseLang(x[0])} style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:44,padding:"5px 6px",background:on?C.navy:"#eef2f8",color:on?"#fff":C.navy,border:"none",borderRadius:7,cursor:"pointer",lineHeight:1.2}}><span style={{fontSize:14,fontWeight:800}}>{x[1]}</span><span style={{fontSize:11,opacity:0.8}}>{x[2]}</span></button>);})}
           </div>
           <p style={{margin:"8px 2px 0",fontSize:13.5,color:C.muted,lineHeight:1.45}}>{L3({en:"English, Hindi and Telugu are written by us. Other languages are a free Google translation and may have mistakes.",hi:"अंग्रेज़ी, हिंदी और तेलुगु हमारी लिखी हैं। बाकी भाषाएँ Google का मुफ़्त अनुवाद हैं, इनमें गलतियाँ हो सकती हैं।",te:"ఇంగ్లీష్, హిందీ, తెలుగు మేమే రాస్తాము. మిగతా భాషలు Google ఉచిత అనువాదం, తప్పులు ఉండవచ్చు."},lang)}</p>
         </div>}
