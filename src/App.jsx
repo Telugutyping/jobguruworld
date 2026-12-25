@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, createContext, useContext, memo, startTransition, useDeferredValue, useCallback, useMemo } from "react";
-import { istDaysUntil } from "./istDate";
+import { istDaysUntil, toISTDateKey } from "./istDate";
 import { supabase } from './supabase';
 
 /* ═══════════════════════════════════════════════════════
@@ -1890,7 +1890,7 @@ function HomePage({setPage,setSelectedJob}){
   const open=useCallback(j=>{startTransition(()=>{setSelectedJob(j);setPage("job-detail");});},[setSelectedJob,setPage]);
   const isKey=j=>/answer\s*key/i.test(j.title||"");
   const keys=[...keysRaw,...results.filter(isKey),...admits.filter(isKey)];
-  const day=Date.now()-86400000, isNew=j=>j.createdAt&&Date.parse(j.createdAt)>day;
+  const todayKey=toISTDateKey(Date.now()), isNew=j=>!!j.createdAt&&toISTDateKey(j.createdAt)===todayKey, newToday=jobs.filter(isNew).length; // "Today" is the calendar day in India
   const soon=jobs.filter(j=>j.daysLeft!=null&&j.daysLeft<=7).sort((a,b)=>a.daysLeft-b.daysLeft);
   const walkins=jobs.filter(j=>isWalkin(j)&&(j.daysLeft==null||j.daysLeft>=0)).sort((a,b)=>(a.daysLeft??99)-(b.daysLeft??99));
   // each job shows in one front-page box only: Walk-in Interviews, else Closing Soon (3 days or less), else Latest Jobs
@@ -1917,7 +1917,7 @@ function HomePage({setPage,setSelectedJob}){
       </div>
       {!isTopic(st)&&<div style={{background:C.navy,borderRadius:8,padding:"8px 12px",display:"flex",flexWrap:"wrap",gap:"4px 16px",fontSize:13,color:"#cbd5e1",marginBottom:10}}>
         <span style={{fontWeight:800,color:"#fff"}}>{h.today}:</span>
-        {count(jobs.filter(isNew).length,h.newJobs,"/jobs","jobs")}
+        {newToday>0&&count(newToday,h.newJobs,"/jobs","jobs")}
         {count(soon.length,h.closing,"/jobs","jobs")}
       </div>}
       {(loading||hot.length>0)&&!q&&!isTopic(st)&&<div className={loading?"jghot jghotload":"jghot"} style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>

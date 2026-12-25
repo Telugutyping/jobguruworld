@@ -266,7 +266,11 @@ let deadline = Infinity;
 export const timeLeft = () => deadline - Date.now();
 const callTime = () => Math.max(5_000, Math.min(80_000, timeLeft() - 10_000));
 export const DAILY_LIMIT = /per.?day|perday|daily|\bRPD\b|\bTPD\b|requests per day|tokens per day|HTTP 402|subscription|billing|credits/i;
-export function resetAt(name: string, now = Date.now()) { // Gemini's free limit resets at midnight Pacific time (08:00 UTC), the others at midnight UTC
+const MINUTE_LIMIT = /per.?minute|\bTPM\b|\bRPM\b/i, DAY_WORDS = /per.?day|\bTPD\b|\bRPD\b|daily/i;
+// 25 Dec 2026: Groq's per-minute message also says "billing", so a per-minute limit is never taken for a used-up day
+export const isDaily = (t: string) => DAILY_LIMIT.test(t) && !(MINUTE_LIMIT.test(t) && !DAY_WORDS.test(t));
+export function resetAt(name: string, now = Date.now()) {
+  if (name === "Groq") return now + 3600_000; // Groq counts the last 24 hours, so its free words come back little by little: asked again after an hour // Gemini's free limit resets at midnight Pacific time (08:00 UTC), the others at midnight UTC
   const d = new Date(now), h = name === "Gemini" ? 8 : 0, t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h);
   return t > now ? t : t + 86400_000;
 }
@@ -309,7 +313,7 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
       for (const model of b.models) {
         if (timeLeft() < 20_000) { last += " | " + OUT_OF_TIME; break; }
         try { const answer = await chat(b, model, texts.join("\n\n"), max); wroteBy?.(b.name); return answer; }
-        catch (e) { const t = errText(e).replace(/organization `[^`]*`/g, ""); last += ` | ${b.name} ${model} ` + t.slice(0, 220); if (DAILY_LIMIT.test(t)) used++; }
+        catch (e) { const t = errText(e).replace(/organization `[^`]*`/g, ""); last += ` | ${b.name} ${model} ` + t.slice(0, 220); if (isDaily(t)) used++; }
       }
       if (!onlyWriter && used === b.models.length) await markSpent(b.name);
       if (timeLeft() < 20_000) break;
@@ -343,7 +347,7 @@ export const BACKUPS: { name: string; key: string; need?: string; url: string; m
   // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too
   // owner, 24 Dec 2026: after Gemini, the writer that did best in the test goes first, each until its free limit is used up
   { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"], cap: 8000, json: false },
-  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b", "qwen/qwen3-32b"], cap: 3500, json: false, fit: 14000 },
+  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b"], cap: 3500, json: false, fit: 14000 },
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["openrouter/free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"], cap: 16000, json: true },
   { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
   { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true, headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } },
@@ -370,7 +374,7 @@ async function chat(b: (typeof BACKUPS)[number], model: string, text: string, ma
     body: JSON.stringify({ model, temperature: 0.2, max_tokens: Math.min(max, b.cap), ...(b.json ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "system", content: SYSTEM + " Answer with one JSON object only." }, { role: "user", content: text }] }),
   });
   const t = await r.text();
-  if (r.status !== 200) throw new Error(`HTTP ${r.status} ${t.slice(0, 160)}`);
+  if (r.status !== 200) throw new Error(`HTTP ${r.status} ${t.slice(0, 600)}`); // long enough to show "tokens per day" or "per minute"
   const out = String(JSON.parse(t).choices?.[0]?.message?.content || "").replace(/^```(json)?\s*|\s*```$/g, "").trim();
   const a = out.indexOf("{"), z = out.lastIndexOf("}");
   return JSON.parse(a >= 0 && z > a ? out.slice(a, z + 1) : out);
@@ -1081,8 +1085,14 @@ async function queuePriority() {
   }
   return rows?.length ? `priority: ${rows.length} queued` : "";
 }
+// 25 Dec 2026: while Gemini's free day is over, a notice the backup writers cannot manage (too long for them, broken answer) waits
+// until Gemini is back instead of being marked failed, and the next notice gets its turn. Setting np_wait: item id -> time.
+export const quotaOver = (t: string) => /Gemini used up for today/.test(t);
+export const mustWait = (t: string) => quotaOver(t) && /HTTP 413|JSON|no readable text|PDF too big|pdf to text/.test(t);
+async function waiting(): Promise<Record<string, number>> { try { return Object.fromEntries(Object.entries(JSON.parse((await setting("np_wait")) || "{}")).filter((x: any) => x[1] > Date.now())) as Record<string, number>; } catch { return {}; } }
 export async function nextItem(kinds: string[]) {
-  const { data: busy } = await db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).is("detail->>test", null).order("id").limit(1); // a private test item is left alone
+  const wait = Object.keys(await waiting()).map(Number).filter(Boolean), notWaiting = (q: any) => wait.length ? q.not("id", "in", `(${wait.join(",")})`) : q;
+  const { data: busy } = await notWaiting(db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).is("detail->>test", null)).order("id").limit(1); // a private test item is left alone
   if (busy?.length) return busy[0];
   const { data: done } = await db.from("news_finder_items").select("kind,status,region,title,title_en").eq("posted_on", today()).in("status", ["posted", "preview"]);
   // state jobs posted this week, so that every state gets its turn
@@ -1094,7 +1104,7 @@ export async function nextItem(kinds: string[]) {
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, full = (done || []).length >= pace(h);
   const down = Object.entries(JSON.parse((await setting("np_down")) || "{}")).filter((x: any) => x[1] > Date.now()).map((x) => x[0]);
   // owner, 24 Dec 2026: a site that is not answering is skipped for 30 minutes, priority items too, so one slow site never blocks the rest
-  if (!full) { let pq = db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority"); for (const d of down) pq = pq.neq("site", d); const { data: pr } = await pq.order("id").limit(50);
+  if (!full) { let pq = notWaiting(db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority")); for (const d of down) pq = pq.neq("site", d); const { data: pr } = await pq.order("id").limit(50);
     const top = [...(pr || [])].sort((a: any, b: any) => demand(b) - demand(a)); if (top.length) return top[0]; } // the daily top topics: most aspirants first too
   const cands: any[] = []; // the best of every kind and group; the one most aspirants want goes first
   const base = Math.floor((done || []).length / 60) + 1; // the mix starts again after every 60 posts; if every kind is at its share, the next round opens
@@ -1104,7 +1114,7 @@ export async function nextItem(kinds: string[]) {
     const urgentOnly = full || (k !== "job" && mine.length >= share(k, h, m));
     if (urgentOnly && !["result", "admit"].includes(k)) continue;
     for (const g of groups) {
-    let q = db.from("news_finder_items").select("*").eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`);
+    let q = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`);
     for (const d of down) q = q.neq("site", d);
     if (g === "state") q = q.in("region", ["telangana", "andhra", "other-state"]); if (g === "central") q = q.eq("region", "central");
     const { data: list } = await q.order("score", { ascending: false }).limit(200);
@@ -1204,7 +1214,8 @@ async function run(body: any) {
         log.push(`${it.site} is not answering, trying again in 30 minutes`); continue;
       }
       const fails = (it.fails || 0) + 1; // Gemini too busy is nobody's fault: the same item is tried again on the next run
-      const busy = /Gemini:.*(HTTP (429|5\d\d)|timed out|out of time this run)/s.test(errText(e));
+      const busy = quotaOver(errText(e)) || /Gemini:.*(HTTP (429|5\d\d)|timed out|out of time this run)/s.test(errText(e));
+      if (!body.id && mustWait(errText(e))) await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: spent.Gemini || resetAt("Gemini") }));
       up = busy ? { fails: it.fails || 0, notes: errText(e) } : { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) }; }
     const { error } = await db.from("news_finder_items").update({ tried_on: today(), ...up }).eq("id", it.id); if (error) throw new Error(error.message);
     log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
