@@ -667,7 +667,7 @@ async function writeOne(it: any, l: string, extra = "") {
     for (let n = 0; n < 2; n++) {
       const a = await gemini([{ text: writePrompt(it, l, part, parts) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 20000, (ai) => { it.detail.ai = [...new Set([...(it.detail.ai || []), ai])]; }); // which AI wrote it, kept with the item
       const t = oneScript({ intro: "", ...a, sections: ownSections(a.sections, numbers(part)) }, l);
-      why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part || SHORT_KINDS.includes(it.kind) ? "" : lostRows(t, it.detail.facts) || lostAge(t, it.detail.facts));
+      why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part || SHORT_KINDS.includes(it.kind) ? "" : lostRows(t, it.detail.facts) || lostAge(t, it.detail.facts)) || (n ? "" : emptyTable(t));
       if (!why && !t.sections.length) why = "no sections"; if (!why) return t;
     }
     throw new Error(`${l} article: ${why}`);
@@ -711,6 +711,49 @@ export function localText(t: any, l: string) {
   const w = l === "te" ? ["ఉదయం", "మధ్యాహ్నం", "సెషన్", "నుండి"] : ["सुबह", "दोपहर", "सत्र", "से"];
   return s.replace(/\bForenoon\b/g, w[0]).replace(/\bAfternoon\b/g, w[1]).replace(/\bSession\b/g, w[2]).replace(/\bOnly\b/g, l === "te" ? "మాత్రమే" : "केवल").replace(/\b(AM|PM) (?:to|-) (?=\d)/g, `$1 ${w[3]} `).replace(/(\d) to (?=\d)/g, `$1 ${w[3]} `);
 }
+// owner, 25 Dec 2026: "never posts an article with empty tables or blank sections". Before this, a posts table lost its whole row,
+// with the number of posts in it, when only the pay cell said "not mentioned"; now only that cell is emptied.
+export function goodCells(row: string, vague: RegExp) {
+  const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => strip(m[1]));
+  if (RIVALS.test(strip(row)) || cells.length < 3 || !cells[0] || vague.test(cells[0]) || !cells.slice(1).some((c) => /[^\s\-–—]/.test(c) && !vague.test(c))) return "";
+  return row.replace(/(<td\b[^>]*>)([\s\S]*?)(<\/td>)/gi, (t, a, inner, z) => vague.test(strip(inner)) ? `${a}-${z}` : t);
+}
+// a column with nothing in any row (pay, when the notice gives none) is taken out, with its heading
+export function dropEmptyColumns(table: string) {
+  if (/\b(col|row)span\b/i.test(table)) return table;
+  const rows = [...table.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)].map((m) => ({ raw: m[0], cells: [...m[0].matchAll(/<(t[hd])\b[^>]*>([\s\S]*?)<\/\1>/gi)] }));
+  const data = rows.filter((x) => x.cells.some((c) => c[1].toLowerCase() === "td")), n = rows[0]?.cells.length || 0;
+  if (!data.length || data.length === rows.length || rows.some((x) => x.cells.length !== n)) return table;
+  const empty = Array.from({ length: n }, (_x, i) => i > 0 && data.every((x) => /^[\s\-–—]*$/.test(strip(x.cells[i][2]))));
+  if (!empty.some(Boolean) || empty.filter((x) => !x).length < 2) return table;
+  let out = table;
+  for (const x of rows) { let i = -1; out = out.replace(x.raw, () => x.raw.replace(/<(t[hd])\b[^>]*>[\s\S]*?<\/\1>/gi, (c) => empty[++i] ? "" : c)); }
+  return out;
+}
+const HEAD_ONLY = /<table\b[^>]*>(?:(?!<\/table>|<td\b)[\s\S])*<\/table>/gi, NO_WORD = /<span class="(?:b|hl|k|n)">\s*<\/span>/i;
+export const emptyTable = (a: any) => (a.sections || []).some((x: any) => String(x[1]).search(HEAD_ONLY) >= 0) ? "a table has only its heading row; write one row for every post, or leave the table out" : "";
+// takes out what is blank: a table without rows, a sentence with a missing word, an empty line or list
+export function noBlanks(h: string) {
+  const line = /<(li|p)\b([^>]*)>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi;
+  let s = String(h || "").replace(HEAD_ONLY, "").replace(line, (t, g, at, inner) => {
+    if (!NO_WORD.test(inner)) return t;
+    const keep = inner.split(/(?<=[.।!?])\s+/).filter((x: string) => !NO_WORD.test(x)).join(" "), n = (x: string, r: RegExp) => (x.match(r) || []).length;
+    return strip(keep).length > 12 && n(keep, /<span\b/g) === n(keep, /<\/span>/g) ? `<${g}${at}>${keep}</${g}>` : "";
+  });
+  for (let was = ""; was !== s;) { was = s; s = s.replace(/<(p|li)\b[^>]*>(?:\s|<br>|&nbsp;)*<\/\1>/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "").replace(/<p\b[^>]*>\s*<span class="lbl">[^<]*:\s*<\/span>\s*<\/p>(?=\s*(?:<h2|<\/section|<p\b|$))/gi, ""); }
+  return s;
+}
+// the finished page: the same, and a heading with nothing under it goes too
+export const pageBlanks = (html: string) => String(html || "").replace(/<article\b[\s\S]*?<\/article>/gi, (a) => noBlanks(a).replace(/[ \t]*<section class="prose">\s*<h2>[^<]*<\/h2>\s*<\/section>\n?/gi, ""));
+// the last look before posting: says what is still blank, or ""
+export function stillBlank(html: string) {
+  for (const [, l, a] of String(html || "").matchAll(/<article\b[^>]*\bid="(\w+)"[^>]*>([\s\S]*?)<\/article>/gi)) {
+    if (a.search(HEAD_ONLY) >= 0) return `${l}: a table without rows`;
+    if (NO_WORD.test(a)) return `${l}: a word is missing in a sentence`;
+    if (/<section class="prose">\s*<h2>[^<]*<\/h2>\s*<\/section>/i.test(a)) return `${l}: a heading with nothing under it`;
+  }
+  return "";
+}
 const UNKNOWN = /\bas per (the )?[^.<>]{0,60}?\b(rules|norms|schedule)\b|\bto be (announced|notified)( later)?\b|नियमानुसार|नियमों के अनुसार|నిబంధనల ప్రకారం|\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|\b(check|refer( to)?|see) (the )?((official|detailed) )*(web )?(notification|notice|advertisement)\b|నోటిఫికేషన్ చూడండి|अधिसूचना देखें|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
 export function tidy(a: any, f: any, kind = "job", l = "en") {
   a = oneScript(a, l);
@@ -735,7 +778,7 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   // owner, 25 Dec 2026: no "Direct Link" in a title or headline, whichever writer wrote it
   for (const k of ["title", "h1"]) a[k] = String(a[k] || "").replace(/\s*[:\-–|,]?\s*(direct\s+link|डायरेक्ट\s*लिंक|डायरेक्ट\s*लिंक|డైరెక్ట్\s*లింక్)\s*$/i, "").trim();
   const vague = new RegExp(UNKNOWN.source + "|" + RIVALS.source, "i");
-  const cut = (h: string) => ("<>" + String(h)).replace(/<tr\b[^>]*>((?:(?!<\/tr>)[\s\S])*)<\/tr>/gi, (t, inner) => vague.test(strip(inner)) ? "" : t)
+  const cut = (h: string) => ("<>" + String(h)).replace(/<tr\b[^>]*>((?:(?!<\/tr>)[\s\S])*)<\/tr>/gi, (t, inner) => vague.test(strip(inner)) ? goodCells(t, vague) : t)
     .replace(/>([^<]+)(?=<|$)/g, (_t, txt) => ">" + txt.split(/(?<=[.!?।])\s+/).filter((x: string) => !vague.test(x)).join(" ")).slice(2).replace(/<(li|p)\b[^>]*>\s*<\/\1>/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "").replace(/(?:<(p|li|strong|b)\b[^>]*>\s*)?[A-Z][\w ]{0,30}:\s*(?:<\/(p|li|strong|b)>\s*)*$/, "").replace(/(^|\.\s)[A-Z][\w ]{0,25}:\s*(?=[A-Z][\w ]{0,25}:)/g, "$1").replace(/(?:<(p|li)\b[^>]*>\s*)+$/, "");
   a.intro = cut(a.intro || ""); a.sections = a.sections.map((s: any) => [s[0], cut(s[1])]).filter((s: any) => strip(s[1]).length > 3);
   const unknown = UNKNOWN;
@@ -743,6 +786,7 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   // the same sentence or point written twice: keep the first one
   const said = new Set<string>();
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => { const k = strip(inner).toLowerCase().replace(/[\s.,:;।]+/g, " ").trim(); if (k.length < 25) return t; if (said.has(k)) return ""; said.add(k); return t; })]).filter((s: any) => strip(s[1]).length > 3);
+  a.intro = noBlanks(a.intro); a.sections = a.sections.map((s: any) => [s[0], noBlanks(String(s[1]).replace(/<table[\s\S]*?<\/table>/gi, dropEmptyColumns))]).filter((s: any) => strip(s[1]).length > 3);
   // a table whose numbers are all empty becomes a plain list
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<table[\s\S]*?<\/table>/gi, (t) => {
     const rows = [...t.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((m) => [...m[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => strip(c[1]))).filter((c) => c.length);
@@ -1014,6 +1058,8 @@ async function post(it: any, live: boolean) {
     }
     row.details_json.article_html = c.out; it.detail.before = { at: new Date().toISOString(), fixed: c.done, missing: c.missing };
   }
+  row.details_json.article_html = pageBlanks(row.details_json.article_html);
+  { const b = stillBlank(row.details_json.article_html); if (b) return { status: "held", notes: "not posted, something is blank: " + b }; }
   const { data, error } = await db.from("updates").insert(row).select("id").single(); if (error) throw new Error("post: " + error.message);
   if (live) await indexNow(data.id, row.title_en);
   if (it.notes === "priority" || it.site === "priority") await db.from("priority_topics").update({ status: live ? "posted" : "preview", posted_id: data.id }).eq("item_id", it.id);
@@ -1186,7 +1232,7 @@ async function rebuild(id: number) {
   const { data: it } = await db.from("news_finder_items").select("*").eq("id", id).single(); if (!it?.posted_id || !it.detail?.art) return ["nothing to rebuild"];
   trust(it.detail.hosts); const art = it.detail.art; await Promise.all(langsOf(art).map(async (l) => { art[l] = await dropRepeats(art[l], l); }));
   const { data: u } = await db.from("updates").select("details_json").eq("id", it.posted_id).single(), old = u.details_json.article_html;
-  const details_json = { ...u.details_json, article_html: buildArticle(old.slice(0, old.indexOf("</head>")), it) };
+  const details_json = { ...u.details_json, article_html: pageBlanks(buildArticle(old.slice(0, old.indexOf("</head>")), it)) };
   const { error } = await db.from("updates").update({ details_json }).eq("id", it.posted_id); if (error) throw new Error(error.message);
   await db.from("news_finder_items").update({ detail: { ...it.detail, art } }).eq("id", id);
   return ["rebuilt " + it.posted_id];
@@ -1377,7 +1423,7 @@ export async function auditOne(test?: { id: number; swap: [string, string][] }) 
   const { data: u } = await db.from("updates").select("details_json,category").eq("id", it.posted_id).single();
   let html = cleanWords(u!.details_json.article_html || "");
   for (const [a, b] of test?.swap || []) html = html.split(a).join(b); // a test with a planted mistake: nothing is saved
-  const { out, done, left, missing, v, parts } = await compare(html, it);
+  const { out: checked, done, left, missing, v, parts } = await compare(html, it), out = pageBlanks(checked);
   if (test) return JSON.stringify({ sizes: Object.fromEntries(Object.entries(parts).map(([k, x]) => [k, (x as string).length])), v, done: done.length });
   const changed = out !== u!.details_json.article_html;
   if (changed) { const { error } = await db.from("updates").update({ details_json: { ...u!.details_json, article_html: out } }).eq("id", it.posted_id); if (error) throw new Error(error.message); }
