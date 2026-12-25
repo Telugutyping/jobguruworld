@@ -350,8 +350,9 @@ export const BACKUPS: { name: string; key: string; need?: string; url: string; m
   { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b"], cap: 3500, json: false, fit: 14000 },
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["openrouter/free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"], cap: 16000, json: true },
   { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
-  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true, headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } },
-  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.inference.ai.azure.com/chat/completions", models: ["gpt-4o-mini"], cap: 4000, json: true }, // the older GitHub Models address, in case the new one answers only "OK"
+  // 25 Dec 2026: GitHub Models answers only the word "OK", never an article, so it is a private-test writer until it works
+  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true, trial: true, headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } },
+  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.inference.ai.azure.com/chat/completions", models: ["gpt-4o-mini"], cap: 4000, json: true, trial: true }, // the older GitHub Models address, in case the new one answers only "OK"
 ];
 // a writer with a small per-minute limit (Groq) gets the same prompt with the long news-site part shortened, never the instructions
 export function fitText(text: string, limit: number) {
