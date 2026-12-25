@@ -699,7 +699,8 @@ export function sitemap(list) {
 export default async function handler(req, res) {
   const { p, l } = req.query;
   // test address (?sharetest=1) on any page: the small square JG logo in WhatsApp previews, before the owner's yes (25 Dec 2026)
-  const ogTest = h => req.query.sharetest !== '1' || typeof h !== 'string' ? h : h.replace(/og-image\.png/g, 'og-logo-200.jpg').replace(/(og:image:width" content=")1200/g, '$1300').replace(/(og:image:height" content=")630/g, '$1300').replace(/summary_large_image/g, 'summary');
+  // test link (?og=wide): the wide 1200x630 picture with a small logo, to compare in WhatsApp with the small square one (25 Dec 2026)
+  const ogTest = h => req.query.og !== 'wide' || typeof h !== 'string' ? h : h.replace(/og-logo-200\.jpg/g, 'og-image-1200x630.jpg').replace(/(og:image:width" content=")200/g, '$11200').replace(/(og:image:height" content=")200/g, '$1630');
   const html = (code, body, age = 300) => { body = ogTest(body); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=600` : 'no-store'); res.status(code).send(body); };
   try {
     if (p === 'sitemap') {
