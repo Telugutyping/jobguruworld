@@ -552,7 +552,9 @@ export function landingParts(key, list) {
   // the words students type: "Telangana govt jobs 2026", "10th pass jobs 2026"; the page heading stays as it is
   const Y = new Date().getFullYear(), n = parts.reduce((t, [, a]) => t + a.length, 0);
   const title = g.group === 'State' && key !== 'central-govt-jobs' ? `${g.label} Govt Jobs ${Y}: ${nJobs >= 5 ? nJobs + ' Open' : 'Latest'} Jobs, Results, Hall Tickets` : nJobs >= 5 ? `${g.h1.replace(/, Results and Hall Tickets$/, '')} ${Y}: ${nJobs} Open Notifications, Last Dates` : `${g.h1} ${Y}: Latest Notifications`;
-  const desc = `${n ? n + (n === 1 ? ' open post. ' : ' open posts. ') : ''}${g.intro}`;
+  // the same count as the title: open jobs first, then results and hall tickets (owner saw 16 vs 19 in WhatsApp, 25 Dec 2026)
+  const nOther = n - nJobs;
+  const desc = `${nJobs ? nJobs + (nJobs === 1 ? ' open job' : ' open jobs') + (nOther ? `, ${nOther} ${nOther === 1 ? 'result or hall ticket' : 'results and hall tickets'}. ` : '. ') : n ? n + (n === 1 ? ' open post. ' : ' open posts. ') : ''}${g.intro}`;
   const crumbs = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: GROUPS[g.group] || 'Topics', item: SITE + (g.group === 'State' ? '/jobs-by-state' : '/latest') }, { '@type': 'ListItem', position: 3, name: g.h1, item: SITE + '/' + key }] }).replace(/</g, '\\u003c')}</script>`;
   return { title: `${title} | JobGuruWorld`, desc, url: SITE + '/' + key, crumbs, facts, body, robots: parts.length ? '' : '<meta name="robots" content="noindex">' };
 }
@@ -747,7 +749,9 @@ export default async function handler(req, res) {
     if (p === 'topic' && LANDING[req.query.key]) {
       const list = await allRows(), base = await appShell(req);
       // if the app's page could not be read, the plain topic page is served, so the address never fails
-      return base ? html(200, topicPage(req.query.key, list, base)) : html(200, landingPage(req.query.key, list), 60);
+      // test address (?sharetest=1): the small square JG logo in WhatsApp previews, before the owner's yes (25 Dec 2026)
+      const ogTest = h => req.query.sharetest !== '1' ? h : h.replace(/og-image\.png/g, 'og-logo-300.jpg').replace(/(og:image:width" content=")1200/g, '$1300').replace(/(og:image:height" content=")630/g, '$1300').replace(/summary_large_image/g, 'summary');
+      return base ? html(200, ogTest(topicPage(req.query.key, list, base))) : html(200, ogTest(landingPage(req.query.key, list)), 60);
     }
     if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';
