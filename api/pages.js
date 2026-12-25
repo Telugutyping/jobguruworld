@@ -57,8 +57,7 @@ export const PAGES = {
 <p>Found a mistake in a post, or have a question about the site? Please email us:</p>
 <p><strong><a href="mailto:pdmlhw@gmail.com">pdmlhw@gmail.com</a></strong></p>
 <ul class="pl"><li>To report a mistake, please send the link of the post and what is wrong.</li><li>We read every email and correct mistakes as soon as we can.</li><li>We cannot help with your application, hall ticket or result. For those, please contact the organisation that runs the exam, through its official website.</li></ul>
-<p lang="te">పోస్ట్‌లో తప్పు ఉంటే లేదా ఏదైనా ప్రశ్న ఉంటే ఈ ఈమెయిల్‌కు రాయండి: <a href="mailto:pdmlhw@gmail.com">pdmlhw@gmail.com</a></p>
-<p lang="hi">किसी पोस्ट में गलती हो या कोई सवाल हो, तो इस ईमेल पर लिखें: <a href="mailto:pdmlhw@gmail.com">pdmlhw@gmail.com</a></p>`,
+`,
   },
 };
 export const FOOT = '<footer class="jgfoot"><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/disclaimer">Disclaimer</a><a href="/terms">Terms</a></footer>';
