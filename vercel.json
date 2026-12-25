@@ -1,5 +1,13 @@
 {
   "regions": ["sin1"],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "jobguruworld.vercel.app" }],
+      "destination": "https://www.jobguruworld.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/:name(jobs|results|admit-cards|admissions|how-to-prepare)",
