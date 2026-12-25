@@ -2473,6 +2473,9 @@ const ALL_LBL={Category:{en:"All Sectors",hi:"सभी क्षेत्र",t
 const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["prepare","/how-to-prepare"]];
 const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};
 
+// a tap on a menu (State, Language, More) redraws only the menu, not the whole page behind it: quicker taps on phones
+const HomeStill=memo(HomePage), JobsStill=memo(AllJobsPage), AdmitStill=memo(AdmitCardsPage), AdmissionsStill=memo(AdmissionsPage), ResultsStill=memo(ResultsPage), PrepareStill=memo(PreparePage);
+
 function Site(){
   const t=useT();
   const {lang,setLang}=useLang();
@@ -2540,12 +2543,12 @@ function Site(){
   },[page,selectedJob]);
 
   const PAGES={
-    "home":<HomePage setPage={setPage} setSelectedJob={setSelectedJob}/>,
-    "jobs":<AllJobsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
-    "admit":<AdmitCardsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
-    "admissions":<AdmissionsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
-    "results":<ResultsPage setPage={setPage} setSelectedJob={setSelectedJob}/>,
-    "prepare":<PreparePage setPage={setPage} setSelectedJob={setSelectedJob}/>,
+    "home":<HomeStill setPage={setPage} setSelectedJob={setSelectedJob}/>,
+    "jobs":<JobsStill setPage={setPage} setSelectedJob={setSelectedJob}/>,
+    "admit":<AdmitStill setPage={setPage} setSelectedJob={setSelectedJob}/>,
+    "admissions":<AdmissionsStill setPage={setPage} setSelectedJob={setSelectedJob}/>,
+    "results":<ResultsStill setPage={setPage} setSelectedJob={setSelectedJob}/>,
+    "prepare":<PrepareStill setPage={setPage} setSelectedJob={setSelectedJob}/>,
     "answer-keys":<AnswerKeysPage/>,
     "current-affairs":<CurrentAffairsPage/>,
     "editorial":<EditorialPage/>,
@@ -2563,6 +2566,7 @@ function Site(){
   return(
     <div style={{fontFamily:"'Segoe UI',system-ui,sans-serif",background:C.bg,minHeight:"100vh",color:C.text}}>
       <style>{`
+        .jgrow{content-visibility:auto;contain-intrinsic-size:auto 110px}
         @media (min-width:900px){.jgbackbtn,.jgbackwrap{display:none!important}}
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
         @media (max-width:720px){.jgmenu2{display:none!important}.jgmobrow{display:flex!important}.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:nowrap!important;overflow-x:auto;gap:2px!important}.jgtabs a{font-size:13px!important;padding:6px 8px!important}.jglogo{flex:1}.jghot{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.jghotload{min-height:38px!important}}
