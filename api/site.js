@@ -53,6 +53,9 @@ async function rows(query) {
   if (!r.ok) throw new Error('database ' + r.status);
   return r.json();
 }
+// the list of posts is the same for every page: kept for a minute, so a page does not wait for it again (Google visits more pages when they answer fast)
+let listAt = 0, listRun = null;
+const allRows = () => { if (!listRun || Date.now() - listAt > 60000) { listAt = Date.now(); listRun = rows(LIST).catch(e => { listRun = null; throw e; }); } return listRun; };
 const LIST = 'select=id,category,sub_category,title_en,title_te,organization,qualification,salary,last_date,vacancies,is_hot,created_at,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url,hide:details_json->>hide_from_lists,close_at:details_json->>close_at&order=created_at.desc&limit=1000';
 
 const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -201,8 +204,20 @@ export function jobTitle(t, org) {
     .replace(/\([^)]*\)/g, ' ').replace(/\b(apply\s+)?(by|till|until|before)\s+\d{1,2}(st|nd|rd|th)?\s+[A-Za-z]{3,9}\b/gi, ' ').replace(/\b(19|20)\d\d(-\d\d)?\b/g, ' ').replace(/\b(recruitment|notification|apply online|apply|online|vacanc(y|ies)|posts?|jobs?|out|released|for|walk[- ]?in[- ]?interview|walk[- ]?in)\b/gi, ' ')
     .replace(/\b\d[\d,]*\b/g, ' ').replace(/^[\s,:;\-–—&]+|[\s,:;\-–—&]+$/g, '').replace(/\s*,\s*,/g, ',').replace(/\s{2,}/g, ' ').trim();
   const [a, ...b] = String(t || '').split(':');
-  for (const c of [b.join(':'), a].filter(c => !/(rs\.?|₹|per month|salary|pay)/i.test(c))) { const x = clean(c).replace(/\s+(and|&)\s*$/i, '').trim(); if ((x.match(/[A-Za-z]/g) || []).length >= 3 && !/^(other|others|various|different|and other)$/i.test(x)) return x; }
-  return String(t || '');
+  for (const c of [b.join(':'), a].filter(c => !/(\brs\b\.?|₹|per month|\bsalary\b|\bpay\b)/i.test(c))) {
+    // "Technician ... : 28 Posts, 10th and ITI" or "...: 200 Posts, No Fee": what follows the colon is not a job, so the part before it is read
+    const x = clean(c).replace(/^\s*\+\s*/, '').replace(/[\s,]+(and|&)?\s*(others?|more)\s*$/i, '').replace(/\s+(and|&)\s*$/i, '').trim(); if (/^(no fee|10th|12th|iti|diploma|degree|any degree|graduates?|other|others|technical|vacancy update)\b(\s*(and|&|,|\/)\s*(iti|diploma|degree|10th|12th))*$/i.test(x) || /\b(sciences|university|institute|college|school|bank|department|camp|commission)$/i.test(x)) continue; // an organisation's name alone is not a job
+    if ((x.match(/[A-Za-z]/g) || []).length >= 3 && !/^(other|others|various|different|and other)$/i.test(x)) return x; }
+  return '';
+}
+// a title without any post name ("Alagappa University Recruitment 2026 – 4 Posts"): the names come from the article's own table of posts
+export function rolesOf(part) {
+  const sec = (String(part || '').match(/<h2[^>]*>[^<]*\b(?:posts?|vacanc(?:y|ies))\b[^<]*<\/h2>[\s\S]*?<table[\s\S]*?<\/table>/i) || [])[0]; if (!sec) return '';
+  const tb = sec.slice(sec.lastIndexOf('<table')), seen = [];
+  for (const row of tb.match(/<tr[\s\S]*?<\/tr>/gi) || []) { if (/<th/i.test(row) && !/<td/i.test(row)) continue;
+    const c = textOf((row.match(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/i) || [])[1] || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+[-–—]\s+.*$/, '').trim();
+    if (/[A-Za-z]{3}/.test(c) && c.length <= 60 && !/^(total|posts?|name of|general|ur|obc|sc|st|ews)\b/i.test(c) && !seen.includes(c)) seen.push(c); }
+  return seen.slice(0, 4).join(', ');
 }
 // Place, job type and pay for Google's job format, read only from what the post already says (nothing is guessed)
 const STATE_NAMES = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Andaman and Nicobar','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
@@ -262,7 +277,7 @@ export function jobPosting(r, part, closed) {
   const posted = iso(d.notice_date) || String(r.created_at || '').slice(0, 10);
   if (r.category !== 'job' || closed || !s.title || !end || !/^\d{4}-\d\d-\d\d$/.test(posted) || !r.organization) return null;
   const o = {
-    '@context': 'https://schema.org', '@type': 'JobPosting', title: d.job_schema?.title ? s.title : jobTitle(s.title, r.organization),
+    '@context': 'https://schema.org', '@type': 'JobPosting', title: d.job_schema?.title || jobTitle(r.title_en, r.organization) || rolesOf((String(d.article_html || '').match(/<article[^>]*id="en"[\s\S]*?<\/article>/) || [])[0] || part) || r.title_en,
     description: part.replace(/<header[\s\S]*?<\/header>/, '').replace(/<(?!\/?(p|ul|ol|li|br|h2)\b)[^>]+>/gi, ' ').replace(/<(\w+)[^>]*>/g, '<$1>').replace(/\s+/g, ' ').trim(),
     datePosted: posted, validThrough: `${end}T${/^\d\d:\d\d$/.test(s.last_time || '') ? s.last_time : '23:59'}:00+05:30`,
     hiringOrganization: { '@type': 'Organization', name: (part.match(/class="org[^"]*"[^>]*>[\s\S]*?<strong>([^<]{3,150})<\/strong>/) || [])[1]?.trim() || s.organization || r.organization, ...((s.website || /^https:\/\//.test(d.official_page || '')) ? { sameAs: s.website || d.official_page } : {}) },
@@ -480,6 +495,9 @@ const toolCards = l => {
     + `</section>`;
 };
 const RELATED_RES = { en: 'Latest results and hall tickets', hi: 'ताज़ा रिजल्ट और एडमिट कार्ड', te: 'తాజా ఫలితాలు, హాల్ టికెట్లు' };
+// plain links to the same page in the other languages: the buttons at the top are not links, so Google could not follow them
+const READ_IN = { en: 'Read this page in', hi: 'यह पेज पढ़ें', te: 'ఈ పేజీని చదవండి' }, LANG_NAME = { en: 'English', hi: 'हिन्दी', te: 'తెలుగు' };
+const langLinks = (r, art, l) => { const o = LANGS.filter(x => x !== l && art.includes(`id="${x}"`)); return o.length && !(r.category === 'guide' && r.details_json?.article_url) ? `<p class="jgend" style="font-weight:400">${READ_IN[l] || READ_IN.en}: ${o.map(x => `<a href="${pathOf(r, x)}" hreflang="${x}" lang="${x}">${LANG_NAME[x]}</a>`).join(' · ')}</p>` : ''; };
 const relatedBlock = (r, a, l) => a.length ? `<div class="jgend"><h2 style="font-size:20px;margin:16px 0 6px">${(r.category === 'result' || r.category === 'admit' ? RELATED_RES : RELATED)[l] || RELATED.en}</h2><ul style="padding-left:20px;margin:0">${a.map(x => `<li style="margin:6px 0"><a href="${pathOf(x, l === 'en' || !(l === 'te' ? x.title_te : x.title_hi) ? 'en' : l)}">${esc(titleOf(x, l))}</a>${x.last_date ? ` <span style="color:#b3122e;font-weight:600;font-size:14px">(${esc(x.last_date)})</span>` : ''}</li>`).join('')}</ul></div>` : '';
 
 // The five menu pages (/jobs, /results, /admit-cards, /admissions, /how-to-prepare) open the app as before, but the
@@ -558,30 +576,30 @@ export default async function handler(req, res) {
   const html = (code, body, age = 300) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=600` : 'no-store'); res.status(code).send(body); };
   try {
     if (p === 'sitemap') {
-      const x = sitemap(await rows(LIST));
+      const x = sitemap(await allRows());
       res.setHeader('Content-Type', 'application/xml; charset=utf-8'); res.setHeader('Cache-Control', 'public, s-maxage=600');
       return res.status(200).send(x);
     }
     if (p === 'home') {
       // never fails: without the list or the app page, the front page still opens as before
       const base = await appShell(req);
-      let list = []; try { list = await rows(LIST); } catch (e) { console.error(e); if (base) return html(200, base, 60); }
+      let list = []; try { list = await allRows(); } catch (e) { console.error(e); if (base) return html(200, base, 60); }
       // without the app page, a plain page with the same lists (never another copy's app page, whose scripts would not load here)
       if (!base) { const x = homePage(list, '<head></head><body><div id="root"></div></body>'); const body = (x.match(/<div id="root">([\s\S]*)<\/div>\s*<\/body>/) || [])[1] || ''; return html(200, shell('JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'Latest central and state government jobs, results, hall tickets and admissions from all over India, with last dates.', SITE + '/', body.replace(/^<main[^>]*>|<\/main>$/g, '')), 60); }
       const page = homePage(list, base);
       return html(200, page);
     }
-    if (p === 'latest') return html(200, latestPage(await rows(LIST)));
+    if (p === 'latest') return html(200, latestPage(await allRows()));
     if (p === 'states') return html(200, statesPage());
     if (p === 'tab' && TABS[req.query.name]) {
-      const list = await rows(LIST);
+      const list = await allRows();
       await appShell(req);
       // if the app's page could not be read, the same list is served as a plain page, so the address never fails
       if (!shellHtml) { const g = TABS[req.query.name]; return html(200, shell(`${g.title(new Date().getFullYear())} | JobGuruWorld`, g.desc, SITE + '/' + req.query.name, tabPage(req.query.name, list, '<div id="root"></div></body>').replace(/^<div id="root">|<\/div><\/body>$/g, '')), 60); }
       return html(200, tabPage(req.query.name, list, shellHtml));
     }
     if (p === 'topic' && LANDING[req.query.key]) {
-      const list = await rows(LIST), base = await appShell(req);
+      const list = await allRows(), base = await appShell(req);
       // if the app's page could not be read, the plain topic page is served, so the address never fails
       return base ? html(200, topicPage(req.query.key, list, base)) : html(200, landingPage(req.query.key, list), 60);
     }
@@ -592,6 +610,7 @@ export default async function handler(req, res) {
     // a duplicate post that was removed sends its readers and Google to the post that was kept (her Dec 25 ask: delete duplicates)
     const MOVED = { 238: 187 };
     if (id && MOVED[id]) { const k = (await rows(`select=*&id=eq.${MOVED[id]}`))[0]; if (k) { res.setHeader('Location', pathOf(k, lang)); res.setHeader('Cache-Control', 'public, s-maxage=3600'); return res.status(301).end(); } }
+    if (id) allRows().catch(() => {}); // asked for at the same time as the post
     const r = id ? (await rows(`select=*&id=eq.${id}`))[0] : null;
     if (r && KIND[r.category]) {
       const want = pathOf(r, lang);
@@ -605,10 +624,10 @@ export default async function handler(req, res) {
     // a post written without Telugu (other states' jobs, since 23 Dec 2026) has no Telugu page: /te/ opens the English one
     if (r && KIND[r.category] && r.category !== 'guide' && lang !== 'en' && !art.includes(`id="${lang}"`)) { res.setHeader('Location', pathOf(r, 'en')); res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(301).end(); }
     let more = [];
-    if (KIND[r.category] && r.category !== 'guide') { try { more = related(r, await rows(LIST)); } catch (e) { more = []; } }
+    if (KIND[r.category] && r.category !== 'guide') { try { more = related(r, await allRows()); } catch (e) { more = []; } }
     if (r.category === 'job') art = withPlace(art, placeOf(r));
     art = readableLinks(art);
-    const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => (r.category === 'guide' ? '' : toolCards(lang)) + relatedBlock(r, more, lang) + stateLink(r, lang) + m);
+    const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => (r.category === 'guide' ? '' : toolCards(lang)) + langLinks(r, art, lang) + relatedBlock(r, more, lang) + stateLink(r, lang) + m);
     return html(200, page, KIND[r.category] ? 300 : 1);
   } catch (e) {
     console.error(e);
