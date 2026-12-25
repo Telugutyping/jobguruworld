@@ -870,7 +870,7 @@ const articleToText = (doc) => {
   };
   const text=el=>clean(inline(el)).replace(/ +([,.:;)])/g,"$1").replace(/\( +/g,"(");
   const lines=[];
-  let orgLine="";
+  let orgLine="";const intro=[];
   const add=s=>{if(s!=null) lines.push(s);};
   const table=tb=>{
     const heads=[...tb.querySelectorAll("thead th")].map(text);
@@ -889,13 +889,15 @@ const articleToText = (doc) => {
       const t=n.tagName.toLowerCase(), cl=n.classList;
       if(["style","script","button"].includes(t)||cl.contains("lang")||cl.contains("crest")||cl.contains("split")) return;
       if(t==="h1"){add(`📢 ${bold(text(n))}`);add("");return;}
-      if(t==="h2"){add("");add(`📌 ${bold(text(n))}`);return;}
+      if(t==="h2"){add("");add(`📌 ${bold(text(n).replace(/[:：]\s*$/,""))}:`);return;}
       if(t==="h3"){add(bold(text(n)));return;}
       if(t==="p"){add(cl.contains("note")?`ℹ️ ${text(n)}`:text(n));return;}
       if(t==="table"){table(n);return;}
       if(cl.contains("org")){const box=[...n.children].find(c=>!c.classList.contains("crest"))||n;const st=box.querySelector("strong");const cp=box.cloneNode(true);const cs=cp.querySelector("strong");if(cs)cs.remove();const rest=clean(cp.textContent);orgLine=`🏛️ ${st?bold(text(st)):""}${rest?` · ${rest}`:""}`;return;}
+      if(cl.contains("pay")){const sm=n.querySelector("small"),st=n.querySelector("strong"),sp=n.querySelector("span");add("");add(`💰 ${sm?text(sm).replace(/^💰\s*/,""):""}:`);if(st)add(text(st));if(sp)add(text(sp));add("");return;}
+      if(cl.contains("intro")){intro.push(...[...n.querySelectorAll("p")].map(text).filter(Boolean));return;}
       if(cl.contains("slip")){add("");[...n.children].forEach(d=>{const sm=d.querySelector("small"),sp=d.querySelector("span");add(`🔹 ${sm?text(sm):""}: ${sp?bold(text(sp)):""}`);});return;}
-      if(cl.contains("deadline")){add(`⏰ ${[...n.children].map(text).filter(Boolean).join(" · ")}`);return;}
+      if(cl.contains("deadline")){const f=n.querySelector("span");add(`⏰ ${f?text(f):text(n)}`);return;}
       if(cl.contains("alert")){const items=n.querySelectorAll("li");if(items.length) items.forEach(li=>add(`⚠️ ${text(li)}`)); else add(`⚠️ ${text(n)}`);return;}
       if(cl.contains("links")){n.querySelectorAll("a").forEach(a=>{const s=a.querySelector("span");add(`🔗 ${s?text(s):text(a)}:\n${a.href}`);});return;}
       if(cl.contains("timeline")){n.querySelectorAll("li").forEach(li=>{const b=li.querySelector("b"),s=li.querySelector("span");add(`📅 ${b?bold(text(b)):""} – ${s?text(s):""}`);});return;}
@@ -908,10 +910,15 @@ const articleToText = (doc) => {
     });
   };
   walk(art);
+  if(intro.length){const h=lines.findIndex(l=>l.startsWith("📢"));lines.splice(h<0?0:h+1,0,...(h<0?[]:[""]),...intro.flatMap(p=>[p,""]));}
   return lines.join("\n").replace(/\n{3,}/g,"\n\n").split("\n").filter(l=>!(/jobguruworld\.com/i.test(l)&&!/https?:\/\//i.test(l))).join("\n").trim();
 };
 
-// Full article text + direct link; falls back to the short message if there is no article
+// Full article text for WhatsApp groups (her sample, Dec 25): the article as plain lines (📢 title, 🔹 facts,
+// 📌 sections, bullet lists, dates) with no bold stars and no other links, then ONE link to our site at the end.
+// COPY_LINK: "home" ends with the home page (her sample); "job" would end with this post's own page.
+const COPY_LINK="home";
+const COPY_MORE={te:"మరిన్ని ఉద్యోగాలు",hi:"और नौकरियाँ",en:"More jobs"};
 const fullCopyText = (job, iframeDoc, lang="te") => {
   if(lang==="te"&&!job.teluguTitle&&!job.articleUrl) lang="en"; // no Telugu article on this post
   let body="";
@@ -920,24 +927,17 @@ const fullCopyText = (job, iframeDoc, lang="te") => {
     if(doc) body=articleToText(doc);
   }catch(e){}
   if(!body) return shareText(job);
-  // Article first; only the key links at the very end (official notification, official website, our site)
-  const parts=body.split("\n\n");
-  const li=parts.findIndex((p,i)=>i>0&&p.includes("🔗"));
-  const linkPara=li>0?parts.splice(li,1)[0]:"";
-  const urls=(linkPara.match(/https?:\/\/\S+/g)||[]);
-  const pdf=job.pdfUrl||urls.find(u=>/\.pdf/i.test(u));
-  const site=job.applyUrl||urls.find(u=>!/\.pdf/i.test(u));
-  const L={
-    te:["అధికారిక ప్రకటన / Official notification","అధికారిక వెబ్‌సైట్ / Official website","మరిన్ని ఉద్యోగాలు / More jobs"],
-    hi:["आधिकारिक अधिसूचना / Official notification","आधिकारिक वेबसाइट / Official website","और नौकरियां / More jobs"],
-    en:["Official notification","Official website","More jobs"],
-  }[lang]||[];
-  const end=[
-    pdf?`📄 ${L[0]}:\n${pdf}`:null,
-    site?`✅ ${L[1]}:\n${site}`:null,
-    `🌐 ${L[2]}:\nhttps://www.jobguruworld.com/`
-  ].filter(Boolean).join("\n\n");
-  return `${parts.join("\n\n")}\n\n${end}`;
+  const keep=[];
+  for(const raw of body.split("\n")){
+    let l=raw.replace(/\*([^*\n]+)\*/g,"$1").replace(/\*/g,"").replace(/[ \t]+$/,"");
+    if(/^\s*🔗/.test(l)) continue;                       // the article's link list
+    if(/^\s*https?:\/\/\S+\s*$/.test(l)) continue;      // a bare link on its own line
+    l=l.replace(/\s*https?:\/\/\S+/g,"").trimEnd();
+    keep.push(l);
+  }
+  const text=keep.join("\n").replace(/\n{3,}/g,"\n\n").replace(/(^|\n)📌[^\n]*\n(?=\n|$)/g,"$1").replace(/\n{3,}/g,"\n\n").trim();
+  const link=COPY_LINK==="job"?jobLink(job):"https://www.jobguruworld.com/";
+  return `${text}\n\n\n🌐 ${COPY_MORE[lang]||COPY_MORE.en}:\n${link}`;
 };
 
 // Short copy for WhatsApp and Telegram groups: only the key facts this post has (its length follows the post),
