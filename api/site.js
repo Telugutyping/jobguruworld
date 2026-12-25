@@ -146,6 +146,8 @@ ${BAR_CSS}${BACK_CSS}
 ${CLARITY}</head>`;
   const msg = waText(r, l, url, html), share = `https://wa.me/?text=${encodeURIComponent(msg)}`;
   const bar = `<nav class="jgbar" aria-label="Site"><a class="home" href="/">JobGuruWorld</a>${MENU}<a href="/?job=${r.id}">Copy / PDF</a><a class="wa" href="${esc(share)}" data-text="${esc(msg)}" target="_blank" rel="noopener">WhatsApp</a></nav>` + backBar(LANGS.includes(l) ? l : 'en') + BACK_JS + INST_JS + WA_JS
+    // owner, 25 Dec 2026: every post shows when it was checked against its official notice (the robot's last check runs before posting)
+    + (r.category !== 'guide' && r.created_at ? (dt => `<p class="jgupd">${l === 'te' ? 'అధికారిక నోటిఫికేషన్‌తో సరిచూసిన తేదీ' : l === 'hi' ? 'आधिकारिक अधिसूचना से जाँचा गया' : 'Checked against the official notice on'}${l === 'en' ? '' : ':'} ${esc(dt)}</p>`)(new Date(r.created_at).toLocaleDateString(l === 'te' ? 'te-IN' : l === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })) : '')
     + (r.category === 'guide' && r.details_json?.last_updated ? `<p class="jgupd">${l === 'te' ? 'చివరిసారి నవీకరించబడింది' : l === 'hi' ? 'अंतिम अपडेट' : 'Last updated'}: ${esc(r.details_json.last_updated)}</p>` : '')
     + (closed && r.category !== 'guide' ? `<div class="jgclosed" role="alert"><b class="jgcl">${l === 'te' ? 'ముగిసింది' : l === 'hi' ? 'बंद' : 'CLOSED'}</b> ${esc(CLOSED[l] || CLOSED.en).replace('{d}', esc(r.last_date || r.details_json?.exam_date || ''))} <a href="/latest">${esc(LATEST[l] || LATEST.en)}</a></div>` : '');
   let out = html.replace(/<title>[\s\S]*?<\/title>/i, '').replace(/<\/head>/i, () => head).replace(/<body([^>]*)>/i, (m) => m + '\n' + bar);
