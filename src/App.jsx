@@ -1755,7 +1755,19 @@ const photoFallback=k=>e=>{const im=e.currentTarget;if(!im.dataset.fb){im.datase
 // Big header for a topic page (a tab such as Central Govt, 10th, Railway, or a state), so readers see a new page.
 const TOPIC_PIC={"railway-jobs":"railway","bank-jobs":"bank","police-jobs":"police","defence-jobs":"defence","teaching-jobs":"teaching","psc-jobs":"psc","bed-jobs":"teaching","answer-keys":"teaching"};
 const topicPic=x=>TOPIC_PIC[x[0]]||(topicGroup(x)==="edu"?"teaching":topicGroup(x)==="state"?"psc":"job");
-function TopicHero({topic,count,onClose}){
+// One message with every open post of a state, for WhatsApp groups (owner, 25 Dec 2026): each post in two short lines
+// with its own page on our site, a blank line between posts, and the state's page at the end. Only our own links.
+const topicShareText=(topic,title,items,lang)=>{
+  const P={en:"posts",hi:"पद",te:"పోస్టులు"}, MORE={en:"All these jobs in one place",hi:"ये सभी नौकरियाँ एक जगह",te:"ఈ ఉద్యోగాలన్నీ ఒకే చోట"};
+  const blocks=items.map((j,i)=>{const facts=[j.posts?`${Number(String(j.posts).replace(/,/g,""))?Number(String(j.posts).replace(/,/g,"")).toLocaleString("en-IN"):j.posts} ${L3(P,lang)}`:null,
+      j.lastDate?`${L3(isWalkin(j)?WALKIN_L:LASTDATE,lang)}: ${j.lastDate}`:null].filter(Boolean).join(" · ");
+    return [`${i+1}. ${titleIn(j,lang)}`,facts?`🔹 ${facts}`:null,`👉 https://www.jobguruworld.com${hrefIn(j,lang)}`].filter(Boolean).join("\n");});
+  return [`📢 ${title}`,"",blocks.join("\n\n\n"),"",`🌐 ${L3(MORE,lang)}:`,`https://www.jobguruworld.com/${topic[0]}`].join("\n");
+};
+// preview first (owner, 25 Dec 2026): the two buttons show only with ?sharetest=1 until she says yes; then set this to true
+const STATE_SHARE_ON=false, STATE_SHARE_TEST=(()=>{try{return /[?&]sharetest=1/.test(window.location.search);}catch(e){return false;}})();
+function TopicHero({topic,count,items=[],onClose}){
+  const [copied,setCopied]=useState(false);
   const {lang}=useLang(), g=topicGroup(topic), name=topicName(topic,lang), Y=new Date().getFullYear();
   const title=g==="keys"?name:topic[0]==="central-govt-jobs"?L3({en:`Central Government Jobs ${Y}`,hi:`केंद्र सरकार की नौकरियाँ ${Y}`,te:`కేంద్ర ప్రభుత్వ ఉద్యోగాలు ${Y}`},lang)
     :g==="state"?L3({en:`${name} Govt Jobs ${Y}`,hi:`${name} सरकारी नौकरियाँ ${Y}`,te:`${name} ప్రభుత్వ ఉద్యోగాలు ${Y}`},lang)
@@ -1768,6 +1780,8 @@ function TopicHero({topic,count,onClose}){
         <div style={{fontSize:15,lineHeight:1.4,marginTop:3,color:"#dbe6f7"}}>{sub}</div>
       </div>
       <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+        {g==="state"&&(STATE_SHARE_ON||STATE_SHARE_TEST)&&items.length>0&&<button type="button" onClick={()=>{const text=topicShareText(topic,title,items,lang);copyText(text).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),3000);}else{const wa=`https://wa.me/?text=${encodeURIComponent(text)}`;const w=window.open(wa,"_blank");if(!w)window.location.href=wa;}});}} style={{background:copied?"#1f9e54":C.gold,color:copied?"#fff":"#1e1b4b",border:0,borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:800,cursor:"pointer"}}>{copied?L3({en:"✓ Copied, paste in WhatsApp",hi:"✓ कॉपी हुआ, WhatsApp में पेस्ट करें",te:"✓ కాపీ అయింది, WhatsAppలో పేస్ట్ చేయండి"},lang):L3({en:"📋 Copy all jobs for WhatsApp",hi:"📋 सभी नौकरियाँ WhatsApp के लिए कॉपी करें",te:"📋 అన్ని ఉద్యోగాలు WhatsApp కోసం కాపీ"},lang)}</button>}
+        {g==="state"&&(STATE_SHARE_ON||STATE_SHARE_TEST)&&items.length>0&&<button type="button" onClick={()=>{const text=topicShareText(topic,title,items,lang);if(isMobileDevice()&&navigator.share){navigator.share({text}).catch(()=>{});return;}const wa=`https://wa.me/?text=${encodeURIComponent(text)}`;const w=window.open(wa,"_blank");if(w){try{w.opener=null;}catch(e){}}else window.location.href=wa;}} style={{background:"#1f9e54",color:"#fff",border:0,borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:800,cursor:"pointer"}}>WhatsApp</button>}
         {g==="state"&&<button type="button" onClick={openStates} style={{background:"#fff",color:"#123a7a",border:0,borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:800,cursor:"pointer"}}>{L3({en:"Change state",hi:"राज्य बदलें",te:"రాష్ట్రం మార్చండి"},lang)} ▾</button>}
         <button type="button" onClick={onClose} style={{background:"none",color:"#fff",border:"1px solid #7f9ccb",borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:700,cursor:"pointer"}}>← {L3({en:"All jobs",hi:"सभी नौकरियाँ",te:"అన్ని ఉద్యోగాలు"},lang)}</button>
       </div>
@@ -1995,7 +2009,7 @@ function HomePage({setPage,setSelectedJob}){
     <div style={{maxWidth:1200,margin:"0 auto",padding:"14px 12px 24px"}}>
       {plain&&!q&&jobNews.length>0&&<NewsLine items={jobNews} open={open} lang={lang}/>}
       {plain&&!q&&rawNews===null&&<div className="jgtick"/>}
-      {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>startTransition(()=>setSt(null))}/>;})()}
+      {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);const items=[...(g==="keys"?[]:jobs.filter(j=>inTopic(st,j))),...(g==="edu"?[]:[...results,...admits].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i))];return <TopicHero topic={st} count={n} items={items} onClose={()=>startTransition(()=>setSt(null))}/>;})()}
       {!plain&&<div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
         {!isTopic(st)&&<h1 style={{fontSize:20,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search: UPSC, Railway, Bank, TGPSC…",hi:"खोजें: UPSC, Railway, Bank…",te:"వెతకండి: UPSC, Railway, Bank, TGPSC…"},lang)} aria-label="Search" style={{flex:"1 1 260px",padding:"9px 12px",border:`1px solid ${C.border}`,borderRadius:8,fontSize:15,outline:"none",background:"#fff"}}/>
