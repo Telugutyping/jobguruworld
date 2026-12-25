@@ -513,6 +513,11 @@ async function facts(it: any) {
     : it.kind === "result" && isoOk(f.result_date) && daysFrom(f.result_date) < -10 ? "old result"
     : it.kind === "result" && !isoOk(f.result_date) && !(noticeAge !== null && noticeAge <= 10) && !fresh(it.detail.ref) && !it.url.includes("/results_landing/") ? "no result date, so it may be old" : "";
   if (bad) return { status: "skipped", notes: bad };
+  // owner's rule: only released notifications. When the form opens later and there is no official paper yet, the item waits until that day
+  if (it.kind === "job" && it.region !== "private" && !it.official_url && isoOk(f.start_date) && daysFrom(f.start_date) > 0) {
+    await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.parse(f.start_date + "T12:00:00+05:30") }));
+    return { status: "ready", notes: "the form opens on " + f.start_date + " and the full notification is not out: waits until then", detail: {} };
+  }
   // a state body of another state that was sorted as Telangana or Andhra Pradesh
   const st = String(f.state || "").toLowerCase(), own = /telangana|andhra|all india|^$/.test(st);
   // (owner, 22 Dec 2026: every state is covered, so the region is only corrected; nothing is skipped for being from another state)
@@ -579,7 +584,7 @@ const SECTIONS: Record<string, string> = {
 };
 // a big job (300 posts or more, or an exam that lakhs of people sit) ends with a few common questions
 SECTIONS["job+"] = SECTIONS.job + `
-12 Common questions: 3 to 5 questions that candidates really ask about this notice (for example: can a final year student apply, is there negative marking, is there an interview, can I apply for two posts), each as <p><span class="b">question</span></p><p>answer in one short sentence</p>. Only questions that the notice itself answers; this section may use a fact again in a new form. Leave the section out when the notice answers fewer than 3`;
+12 Common questions: 3 to 5 questions that candidates really ask about this notice (for example: can a final year student apply, is there negative marking, is there an interview, can I apply for two posts), each as <p><span class="b">question</span></p><p>answer in one short sentence</p>. Only questions that the notice itself answers, and never the last date, the number of posts or how to apply, which the page already shows at the top; this section may use a fact again in a new form. Leave the section out when the notice answers fewer than 3`;
 export const secKey = (it: any) => it.kind === "job" && it.region !== "private" && (Number(it.detail?.facts?.vacancies) >= 300 || MASS.test(`${it.title_en || it.title || ""}`)) ? "job+" : it.kind;
 const sectionsOf = (kind: string, part: number, parts: number) => { const a = SECTIONS[kind].split("\n"), n = Math.ceil(a.length / parts), cut = parts === 3 ? [0, 2, 6, a.length] : parts === 2 ? [0, n, a.length] : [0, a.length]; return a.slice(cut[part], cut[part + 1]).join("\n"); };
 // owner, 20 Dec 2026: hall tickets and results are short and sweet, with the direct link; only jobs, admissions and scholarships get the full detail
@@ -699,10 +704,10 @@ export function localText(t: any, l: string) {
   const w = l === "te" ? ["ఉదయం", "మధ్యాహ్నం", "సెషన్", "నుండి"] : ["सुबह", "दोपहर", "सत्र", "से"];
   return s.replace(/\bForenoon\b/g, w[0]).replace(/\bAfternoon\b/g, w[1]).replace(/\bSession\b/g, w[2]).replace(/\bOnly\b/g, l === "te" ? "మాత్రమే" : "केवल").replace(/\b(AM|PM) (?:to|-) (?=\d)/g, `$1 ${w[3]} `).replace(/(\d) to (?=\d)/g, `$1 ${w[3]} `);
 }
-const UNKNOWN = /\bas per (the )?[^.<>]{0,60}?\b(rules|norms|schedule)\b|\bto be (announced|notified)( later)?\b|नियमानुसार|नियमों के अनुसार|నిబంధనల ప్రకారం|\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|\b(check|refer( to)?|see) (the )?(official )?(web )?(notification|notice)\b|నోటిఫికేషన్ చూడండి|अधिसूचना देखें|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
+const UNKNOWN = /\bas per (the )?[^.<>]{0,60}?\b(rules|norms|schedule)\b|\bto be (announced|notified)( later)?\b|नियमानुसार|नियमों के अनुसार|నిబంధనల ప్రకారం|\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|\b(check|refer( to)?|see) (the )?((official|detailed) )*(web )?(notification|notice|advertisement)\b|నోటిఫికేషన్ చూడండి|अधिसूचना देखें|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
 export function tidy(a: any, f: any, kind = "job", l = "en") {
   a = oneScript(a, l);
-  const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*\bas per (the )?(govt\.? |government )?(rules|norms)\b.*|.*\b(check|refer( to)?|see) (the )?(official )?(web )?(notification|notice)\b.*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं|నిబంధనల ప్రకారం|नियमानुसार|नियमों के अनुसार).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
+  const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*\bas per (the )?(govt\.? |government )?(rules|norms)\b.*|.*\b(check|refer( to)?|see) (the )?((official|detailed) )*(web )?(notification|notice|advertisement)\b.*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं|నిబంధనల ప్రకారం|नियमानुसार|नियमों के अनुसार).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
   a.box = (a.box || []).filter((p: any) => Array.isArray(p) && p[0] && strip(p[1]) && !none.test(strip(p[1])) && !UNKNOWN.test(strip(p[1])) && (f.fee || !feeWord.test(p[0]))).map((p: any) => [strip(p[0]), strip(p[1])]).slice(0, 4);
   a.sections = (a.sections || []).filter((s: any) => Array.isArray(s) && s[0] && strip(s[1]).length > 3 && (f.fee || !feeWord.test(s[0])));
   for (const [k, v] of [["link_apply", a.button || "Official link"], ["link_pdf", "PDF"], ["link_site", "Official website"]]) if (!strip(a[k]) || /https?:|www\./i.test(a[k])) a[k] = v;
@@ -791,7 +796,20 @@ export function safeDrops(list: any, text: string[]) {
   }
   return [...out].sort((x, y) => y - x);
 }
+// the "common questions" section may say a fact again, so the repeat check never touches it; a question without its answer goes out
+const QUESTION = /<p>\s*<span class="b">[^<]*\?\s*<\/span>\s*<\/p>/g;
+export const isQuestions = (h: any) => (String(h || "").match(QUESTION) || []).length >= 2;
+export function answered(h: string) {
+  const p = String(h || "").match(/<p>[\s\S]*?<\/p>/g) || [], isQ = (x: string) => /^<p>\s*<span class="b">[^<]*\?\s*<\/span>\s*<\/p>$/.test(x), out: string[] = [];
+  for (let i = 0; i + 1 < p.length; i++) if (isQ(p[i]) && !isQ(p[i + 1]) && strip(p[i + 1]).length > 1) out.push(p[i], p[i + 1]);
+  return out.length >= 6 ? out.join("") : ""; // at least 3 questions, each with its answer
+}
 async function dropRepeats(a: any, l: string) {
+  const i = (a.sections || []).findIndex((x: any) => isQuestions(x[1])); if (i < 0) return dropRepeats1(a, l);
+  const own = answered(a.sections[i][1]), rest = await dropRepeats1({ ...a, sections: a.sections.filter((_x: any, k: number) => k !== i) }, l);
+  return own ? { ...rest, sections: [...rest.sections, [a.sections[i][0], own]] } : rest;
+}
+async function dropRepeats1(a: any, l: string) {
   const lines = numbered(a); if (lines.length < 6) return a;
   const tables = (a.sections || []).map((x: any, i: number) => { const t = (String(x[1]).match(/<table[\s\S]*?<\/table>/gi) || []).map(strip).join(" "); return t ? `TABLE in "${strip(x[0])}": ${t.slice(0, 1500)}` : ""; }).filter(Boolean);
   const v = await gemini([{ text: ["The lines of one article, each with its number and section. Find the lines that a reader would feel are said twice.",
