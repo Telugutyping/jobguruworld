@@ -487,7 +487,7 @@ const sourceText = (it: any) => [
 // ------------------------------------------------------------ 4. WRITE
 async function factsOf(it: any): Promise<any> {
   return await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
-    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply (deputation, departmental exam), or only people on the list or merit of an earlier exam),"why":"","org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"the exact address from OFFICIAL LINKS that opens the application form, registration or candidate login; the official website only when there is no such address","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"files":[{"name":"region, post and what the file is (result, selection list, cut off)","url":"its exact address from OFFICIAL LINKS"}] (only when a result or answer key comes as several files: every file; else empty),"section":"Central Govt|Telangana Govt|AP Govt|State Govt|State PSC (only a Public Service Commission)|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
+    `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply (deputation, departmental exam), or only people on the list or merit of an earlier exam),"why":"","not_released":true/false (true only when an official letter or advance notice names the posts but the full notification or the application form has not come out yet; such an item is still relevant; false when candidates can apply now; a guess or an expected number with no official paper is not relevant),"org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"the exact address from OFFICIAL LINKS that opens the application form, registration or candidate login; the official website only when there is no such address","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"files":[{"name":"region, post and what the file is (result, selection list, cut off)","url":"its exact address from OFFICIAL LINKS"}] (only when a result or answer key comes as several files: every file; else empty),"section":"Central Govt|Telangana Govt|AP Govt|State Govt|State PSC (only a Public Service Commission)|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
 }
 async function facts(it: any) {
   // the long lists are collected in a call of their own, so that no row is dropped
@@ -496,13 +496,18 @@ async function facts(it: any) {
   for (const k of ["breakup", "places", "qualification_by_post", "physical", "age_by_post", "relaxation_list", "fee_by_category", "stages", "exam_papers", "syllabus_list", "exam_centres"]) f[k] = Array.isArray(rows[k]) ? rows[k] : f[k] || [];
   f.fee_payment = rows.fee_payment || ""; f.negative_marking = rows.negative_marking || ""; f.other = [...new Set([...(f.other || []), ...(rows.other || [])])];
   if (!f.syllabus_list.length) delete f.syllabus_list; else delete f.syllabus;
+  // owner, 25 Dec 2026: no notification yet = only a short "coming soon" paragraph, never the full article (see comingSoon)
+  if (it.kind !== "job" || it.region === "private") f.not_released = false;
+  if (f.not_released === true) f.last_date = "";
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
   const bad = SCAM.test(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice"
     : f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 ? "last date is over"
     : closesSoon(it, f) ? "last date is today or tomorrow"
     : it.kind === "job" && walkinTooSoon(it, f) ? "walk-in interview is less than 3 days away"
-    : ["job", "admission", "scholarship"].includes(it.kind) && it.region !== "private" && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
+    : it.kind === "job" && it.region !== "private" && !last && !it.last_date && f.not_released !== true ? "no last date in the notice"
+    : f.not_released === true && !/\d/.test(String(f.vacancies || "")) ? "not released yet and no number of posts"
+    : ["job", "admission", "scholarship"].includes(it.kind) && it.region !== "private" && f.not_released !== true && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
     : it.kind === "admit" && isoOk(f.exam_date) && daysFrom(f.exam_date) < 0 ? "exam is over"
     : it.kind === "admit" && !isoOk(f.exam_date) ? "no exam date"
     : it.kind === "result" && isoOk(f.result_date) && daysFrom(f.result_date) < -10 ? "old result"
@@ -512,7 +517,7 @@ async function facts(it: any) {
   const st = String(f.state || "").toLowerCase(), own = /telangana|andhra|all india|^$/.test(st);
   // (owner, 22 Dec 2026: every state is covered, so the region is only corrected; nothing is skipped for being from another state)
   if (!own && ["telangana", "andhra"].includes(it.region)) it.region = "other-state";
-  if (!last && it.last_date && it.kind === "job") f.last_date = it.last_date;
+  if (!last && it.last_date && it.kind === "job" && f.not_released !== true) f.last_date = it.last_date;
   // an address must be printed on the page or in the notice; an address Gemini made up is dropped
   const src = sourceText(it).toLowerCase(), bare = (u: string) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
   for (const k of ["apply_url", "website", "download_url"]) { f[k] = safe(f[k]); if (f[k] && !src.includes(bare(f[k]))) f[k] = ""; }
@@ -963,9 +968,16 @@ async function post(it: any, live: boolean) {
       ...(single ? { job_schema: { title: f.posts[0], locality: f.town, region: f.state, last_time: f.last_time || "", ...(Number(f.monthly_pay) > 0 ? { monthly_pay: Number(f.monthly_pay) } : {}) } } : {}) } };
   if (!row.apply_url && !row.details_json.official_page && !row.details_json.notification_pdf) return { status: "skipped", notes: "no official link to apply or read the notice" };
   sameYears(row);
+  const soon = it.kind === "job" && f.not_released === true;
+  if (soon) {
+    const c = comingSoon(row.details_json.article_html, f, row.details_json.official_page || row.details_json.notification_pdf);
+    row.title_en = c.title.en; row.title_te = row.title_te ? c.title.te : null; row.details_json.title_hi = c.title.hi; row.last_date = ""; row.salary = "";
+    { const { data } = await db.from("updates").select("id").eq("title_en", c.title.en).limit(1); if (data?.length) return { status: "skipped", notes: "coming soon news already saved as " + data[0].id }; }
+    row.details_json.article_html = c.html; row.details_json.fee = ""; row.details_json.age = ""; row.details_json.exam_date = null; delete (row.details_json as any).job_schema;
+  }
   // owner, 22 Dec 2026: "first recheck, and only after it is confirmed right, post": the finished page is compared once more with its source;
   // mistakes are put right, a page with a mistake that can't be put right is written again once, and then it is held, never posted
-  if (live) {
+  if (live && !soon) {
     const c = await compare(cleanWords(row.details_json.article_html), it);
     if (c.left.length) {
       const what = c.left.map((p: any) => `${p.lang}: ${p.wrong} / ${p.right}`).join(" | ").slice(0, 500);
@@ -980,6 +992,22 @@ async function post(it: any, live: boolean) {
   if (live) await indexNow(data.id, row.title_en);
   if (it.notes === "priority" || it.site === "priority") await db.from("priority_topics").update({ status: live ? "posted" : "preview", posted_id: data.id }).eq("item_id", it.id);
   return { status: live ? "posted" : "preview", posted_id: data.id, posted_on: today(), notes: null, detail: it.detail };
+}
+
+// owner, 25 Dec 2026: "if we want to post it, post it like news, it is coming soon": one paragraph in each language, no age, fee, syllabus or apply button
+export function comingSoon(html: string, f: any, link: string) {
+  const e = (t: string) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const posts = (f.posts || []).filter(Boolean), name = [String(f.org_short || f.org_full || "").trim(), posts.length === 1 ? String(posts[0]).trim() : ""].filter(Boolean).join(" "), full = String(f.org_full || f.org_short || "").trim();
+  const v = Number(String(f.vacancies).replace(/\D/g, "")).toLocaleString("en-IN"), d = /^\d{4}-\d\d-\d\d$/.test(String(f.start_date || "")) ? new Date(f.start_date + "T00:00:00Z") : null;
+  const day = d ? { en: d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }), te: d.toLocaleDateString("te-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }), hi: d.toLocaleDateString("hi-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) } : null;
+  const title = { en: `${name} Notification for ${v} Posts Coming Soon`, te: `${name}: ${v} పోస్టుల నోటిఫికేషన్ త్వరలో`, hi: `${name}: ${v} पदों का नोटिफिकेशन जल्द` };
+  const text = {
+    en: `${full} is going to fill ${v} posts. The full notification is not released yet, and the application form has not started.${day ? ` The form is to open on ${day.en}.` : ""} We will give the full details here when the official notification comes.`,
+    te: `${full} ${v} పోస్టులను భర్తీ చేయనుంది. పూర్తి నోటిఫికేషన్ ఇంకా విడుదల కాలేదు. దరఖాస్తులు ఇంకా ప్రారంభం కాలేదు.${day ? ` దరఖాస్తులు ప్రారంభమయ్యే తేదీ: ${day.te}.` : ""} అధికారిక నోటిఫికేషన్ రాగానే పూర్తి వివరాలు ఇక్కడ ఇస్తాం.`,
+    hi: `${full} में ${v} पदों पर भर्ती होने वाली है। पूरा नोटिफिकेशन अभी जारी नहीं हुआ है और आवेदन अभी शुरू नहीं हुए हैं।${day ? ` आवेदन शुरू होने की तारीख: ${day.hi}।` : ""} आधिकारिक नोटिफिकेशन आते ही पूरी जानकारी यहाँ दी जाएगी।`,
+  }, site = { en: "Official Website", te: "అధికారిక వెబ్‌సైట్", hi: "आधिकारिक वेबसाइट" };
+  const out = html.replace(/(<article[^>]*\bid="(en|te|hi)"[^>]*>)[\s\S]*?<\/article>/g, (_m, open, l: "en" | "te" | "hi") => `${open}<header class="hero"><h1>${e(title[l])}</h1></header><div class="intro prose" style="margin:18px 20px 0;font-size:17px;line-height:1.85"><p>${e(text[l])}</p></div>${link ? `<div class="cta split"><a href="${e(link)}" target="_blank" rel="noopener">${site[l]}</a></div>` : ""}</article>`);
+  return { title, html: out };
 }
 
 // The year must be the same in all three titles, and each title only in its own letters

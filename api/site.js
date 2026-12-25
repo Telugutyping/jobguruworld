@@ -42,7 +42,7 @@ const over = d => { const i = iso(d); return !!i && Date.parse(i + 'T23:59:59+05
 // same rule as the site: closed after the last date, hall tickets also after the exam day
 // A post marked hide_from_lists keeps its page but is left out of /latest and the sitemap
 // A job with no last date has no open form (only approved posts or an advance notice): never listed as an open job (owner, 25 Dec 2026).
-const notOpenYet = r => r.category === 'job' && !String(r.last_date || '').trim();
+const notOpenYet = r => r.category === 'job' && !/^private/i.test(r.sub_category || '') && !String(r.last_date || '').trim();
 const shown = r => r.hide !== 'true' && !notOpenYet(r);
 // a post whose notice gives a closing time (close_at, India time) closes at that time, not at midnight
 const shut = r => { const c = Date.parse(r.close_at ?? r.details_json?.close_at ?? ''); return isNaN(c) ? over(r.last_date) : c < Date.now(); };

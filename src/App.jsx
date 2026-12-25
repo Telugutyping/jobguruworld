@@ -1616,7 +1616,7 @@ const closeTime=(job,lang,tom=false)=>{if(job.closeAt==null)return null;const d=
   const tm=`${(h%12)||12}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`;
   if(tom)return {en:`Closes tomorrow, ${tm}`,hi:`कल ${tm} तक`,te:`రేపు ${tm} వరకు`}[lang]||`Closes tomorrow, ${tm}`;
   return {en:`Closes today, ${tm}`,hi:`आज ${tm} तक`,te:`ఈరోజు ${tm} వరకు`}[lang]||`Closes today, ${tm}`;};
-function keepJobs(data){return [...data.map(listRow).map(mapJob).filter(j=>!j.hidden&&String(j.lastDate||"").trim()&&!jobClosed(j)),...JOBS];} // no last date = no open form yet: never shown as an open job
+function keepJobs(data){return [...data.map(listRow).map(mapJob).filter(j=>!j.hidden&&(j.type==="Private"||String(j.lastDate||"").trim())&&!jobClosed(j)),...JOBS];} // no last date = no open form yet: never shown as an open job
 function useLiveJobs(){
   const [liveJobs, setLiveJobs] = useState(()=>{const c=startData('job');return c&&c.length?mapped('job',c,keepJobs):JOBS;});
   useEffect(() => {
