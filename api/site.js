@@ -61,6 +61,8 @@ async function rows(query) {
 // the list of posts is the same for every page: kept for a minute, so a page does not wait for it again (Google visits more pages when they answer fast)
 let listAt = 0, listRun = null;
 const allRows = () => { if (!listRun || Date.now() - listAt > 60000) { listAt = Date.now(); listRun = rows(LIST).catch(e => { listRun = null; throw e; }); } return listRun; };
+// the app's list columns (src/App.jsx LIST_COLS): keep both the same
+const APP_LIST_COLS = 'id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists,close_at:details_json->>close_at,card_pay:details_json->>card_pay,card_qual:details_json->>card_qual,card_title:details_json->>card_title';
 const LIST = 'select=id,category,sub_category,title_en,title_te,organization,qualification,salary,last_date,vacancies,is_hot,created_at,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,title_hi:details_json->>title_hi,exam_date:details_json->>exam_date,notice_date:details_json->>notice_date,article_url:details_json->>article_url,hide:details_json->>hide_from_lists,close_at:details_json->>close_at,exp:details_json->>experience,jtype:details_json->>job_type,mode:details_json->>work_mode,skills:details_json->>skills,ai:details_json->>ai_tools&order=created_at.desc&limit=1000';
 
 const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -711,7 +713,14 @@ export default async function handler(req, res) {
       let list = []; try { list = await allRows(); } catch (e) { console.error(e); if (base) return html(200, base, 60); }
       // without the app page, a plain page with the same lists (never another copy's app page, whose scripts would not load here)
       if (!base) { const x = homePage(list, '<head></head><body><div id="root"></div></body>'); const body = (x.match(/<div id="root">([\s\S]*)<\/div>\s*<\/body>/) || [])[1] || ''; return html(200, shell('JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'Latest central and state government jobs, results, hall tickets and admissions from all over India, with last dates.', SITE + '/', body.replace(/^<main[^>]*>|<\/main>$/g, '')), 60); }
-      const page = homePage(list, base);
+      let page = homePage(list, base);
+      // speed (owner's yes, 25 Dec 2026): the app's own lists ride along in the page, so a first-time visitor (from WhatsApp)
+      // sees jobs at once instead of waiting for a second trip to the database. The app still refreshes them in the background.
+      try {
+        const seed = await rows('select=' + APP_LIST_COLS + '&category=in.(job,result,admit,admission)&order=created_at.desc&limit=1000');
+        const by = {}; for (const r of seed) (by[r.category] = by[r.category] || []).push(r);
+        page = page.replace(/<\/head>/i, `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></head>`);
+      } catch (e) { console.error(e); }
       return html(200, page);
     }
     if (p === 'postjob' || p === 'approve') {

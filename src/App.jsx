@@ -1509,6 +1509,7 @@ const istEnd=d=>{const s=String(d||"").trim();let y,m,dd,a;
   else return null;
   if(!m||!dd) return null;
   return Date.UTC(y,m-1,dd,23,59,59)-5.5*3600000;};
+// keep the same as APP_LIST_COLS in api/site.js (the front page sends this list along)
 const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,'+
   'title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,'+
   'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists,close_at:details_json->>close_at,card_pay:details_json->>card_pay,card_qual:details_json->>card_qual,card_title:details_json->>card_title';
@@ -1517,7 +1518,9 @@ const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,no
 
 // The last list is kept on the visitor's phone, so the next visit shows it at once while fresh data loads.
 const CACHE_KEY=c=>'jg_list_v1_'+c;
-const readCache=c=>{try{const x=JSON.parse(localStorage.getItem(CACHE_KEY(c))||'null');return Array.isArray(x)?x:null;}catch(e){return null;}};
+// a first visit has no saved list: the front page brings one along (window.__jgList, api/site.js), shown at once and refreshed after
+const readCache=c=>{try{const x=JSON.parse(localStorage.getItem(CACHE_KEY(c))||'null');if(Array.isArray(x))return x;}catch(e){}
+  try{const s=window.__jgList&&window.__jgList[c];return Array.isArray(s)?s:null;}catch(e){return null;}};
 // Taps stay quick: each list is read, mapped and downloaded once and kept in memory while the visitor moves between pages.
 const LIST_MEM={}, LIST_RUN={}, LIST_AGE=5*60000;
 const later=f=>{try{(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);}catch(e){setTimeout(f,200);}};
