@@ -18,7 +18,7 @@ const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // both free
 // owner, 24 Dec 2026: "If it's capable to post daily 100, then let it post": no daily ceiling any more. The split below
 // (her answer of 24 Dec: jobs 34, results 12, hall tickets 9, admissions 3, scholarships 2 in every 60) is kept only as the mix:
 // after each 60 posts the same mix starts again, and when one kind has nothing left the others fill in.
-const PER_DAY: Record<string, number> = { job: 34, result: 12, admit: 9, admission: 3, scholarship: 2 };
+const PER_DAY: Record<string, number> = { job: 34, result: 12, admit: 9, admission: 3, scholarship: 2, news: 3 };
 export const DAILY = Infinity;
 export const pace = (_h: number) => DAILY; // no ceiling: as many as the free writers manage
 // results, hall tickets and admissions get their share hour by hour, so that jobs are posted in the morning too
@@ -76,6 +76,9 @@ export const PAGES: [string, string, string, number][] = [[AMAZON, "job", "priva
 export const EXTRA: string[] = [];
 const bareHost = (u: string) => hostOf(u).replace(/^www\./, "");
 export const isExtra = (page: string) => EXTRA.includes(bareHost(page));
+// owner's plan, 25 Dec 2026: "posts increased" and "last date extended" are short news of their own (category "news", page /job-news)
+export const MORE_POSTS = /\b(vacanc(y|ies)|posts?|seats?)\b.{0,25}\b(increased?|raised|revised|added)\b|\bincreased?\b.{0,15}\b(vacanc(y|ies)|posts?)\b/i;
+export const NEW_DATE = /\b(last date|deadline|dates?)\b.{0,30}\bextended\b|\bextend(s|ed)\b.{0,30}\b(last date|deadline|dates?)\b|\b(exam|test)\b.{0,30}\bpostponed\b/i;
 // what kind of news a link title is about; "" = not news for the site (study pages, answer keys, syllabus, coming soon)
 export function kindOf(t: string) {
   if (/\b(answer key|syllabus|exam pattern|cut ?off|salary|previous year|question papers?|eligibility criteria|how to|preparation|books?|study|mock|quiz|upcoming|expected|tentative|soon|current affairs)\b/i.test(t)) return "";
@@ -388,6 +391,7 @@ async function triage() {
     "Today is " + today() + ". Sort these news items for a website read by job seekers and students across all of India: all-India recruitments first, then every state alike.",
     'Return JSON {"items":[{"id":1,"ok":true,"same_as":"","region":"telangana|andhra|central|other-state","org":"short name in English","title":"short English title with organisation, post or exam, without the year if it is not given"}]} with every id once.',
     "ok = false for: private companies, menu or category pages, coming-soon or opinion stories, study material, posts only for people already in government service (deputation).",
+    "A posts-increased, last-date-extended or exam-postponed story about a recruitment that is already on the site: still give same_as.",
     "same_as = copy the matching line from ALREADY ON THE SITE or the id of an earlier item in this list, when it is the same recruitment, exam or course; else empty. Two different posts of one organisation are not the same, and a notification, a hall ticket and a result of one exam are three different news items. One entrance test under another name (TGCET = Telangana Gurukul Common Entrance Test = TGSWREIS Class 5 admission) is the same.",
     "region: central = Government of India bodies and all-India exams and banks; a central body working in Telangana = telangana, in Andhra Pradesh = andhra; a state body elsewhere = other-state. Careful: APPSC is used by both Andhra Pradesh (Group 1, Group 2, AEE) and Arunachal Pradesh (CCE, APPSCCE, Itanagar); Arunachal is other-state.",
     "ITEMS:", ...items.map((x: any) => `${x.id} | ${x.kind} | ${x.organisation} | ${x.title} | last date ${x.last_date || "-"}`),
@@ -399,8 +403,10 @@ async function triage() {
     // an item the writer left out of its answer is tried again on the next run, and only skipped after 3 tries
     if (!x) { const f = (it.fails || 0) + 1; await db.from("news_finder_items").update(f >= 3 ? { status: "skipped", notes: "not sorted", fails: 0 } : { fails: f }).eq("id", it.id); continue; }
     const region = WEIGHT[x.region] ? x.region : it.region || "central", dup = String(x.same_as || "").trim();
-    const ok = x.ok !== false && !dup; if (ok) ready++;
-    await db.from("news_finder_items").update({ region, organisation: x.org || it.organisation, title_en: x.title || it.title, score: score(region, it.vacancies, it.last_date), fails: 0,
+    // a change to a recruitment that is already known is a short news item; an extension of one we do not have yet is posted as the job itself
+    const change = it.kind === "job" && x.region !== "private" && x.ok !== false && (MORE_POSTS.test(it.title) || (NEW_DATE.test(it.title) && !!dup));
+    const ok = x.ok !== false && (!dup || change); if (ok) ready++;
+    await db.from("news_finder_items").update({ ...(change ? { kind: "news" } : {}), region, organisation: x.org || it.organisation, title_en: x.title || it.title, score: score(region, it.vacancies, it.last_date), fails: 0,
       status: ok ? "ready" : "skipped", notes: ok ? null : dup ? "same as: " + dup.slice(0, 200) : "not useful for the site" }).eq("id", it.id);
   }
   return `triage: ${items.length} sorted, ${ready} ready`;
@@ -466,10 +472,19 @@ const sourceText = (it: any) => [
 
 // ------------------------------------------------------------ 4. WRITE
 async function factsOf(it: any): Promise<any> {
-  return await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`,
+  return await gemini([{ text: [sourceText(it), "", `Today is ${today()}. Take the facts of this ${it.kind} item (${it.title_en || it.title}) from the text above. Write every value in English, also when the text is in Telugu or Hindi. Use "" when the text does not say it. Never write "not mentioned". Dates as YYYY-MM-DD.`, it.kind === "news" ? NEWS_FACTS : "",
     `Return JSON {"relevant":true/false (is it really one open ${it.kind} notice? false when only people already in government service can apply (deputation, departmental exam), or only people on the list or merit of an earlier exam),"why":"","not_released":true/false (true when the full official notification or the application form has not come out yet: only approved, sanctioned or expected posts, an advance notice, or "coming soon" news; false when candidates can apply now),"org_short":"abbreviation printed in the text, else a short form of the name in words; never make an abbreviation","org_full":"","crest":"2-5 capital letters","department":"","notice_no":"","notice_date":"","posts":["each post name"],"vacancies":"posts to be filled, total as a number; never the number of candidates","candidates":"number of candidates selected or qualified","breakup":[{"post":"","count":"","category_wise":""}],"places":[{"place":"district or unit","count":""}],"pay":"as printed","monthly_pay":number or 0 (only one fixed monthly amount),"pay_note":"","qualification":"","experience":"","age":"","age_as_on":"","relaxation":"","fee":"","fee_note":"","appointment":"regular, contract, temporary, and how long","apply_mode":"online|offline|email|walk-in|","apply_url":"the exact address from OFFICIAL LINKS that opens the application form, registration or candidate login; the official website only when there is no such address","email":"","address":"","website":"official address only","start_date":"","last_date":"for a walk-in: the interview date","last_time":"HH:MM","exam_date":"first or only date of the exam, interview, counselling or document verification","exam_end":"last exam date if it runs for several days","exam_time":"all session times as printed","result_date":"the day THIS item (result, score card, status) was released, not an earlier stage","download_url":"the exact address from OFFICIAL LINKS that opens the download, login or result","selection":[],"exam_pattern":"","syllabus":[],"steps":["how to apply, download or check"],"documents":[],"dates":[{"label":"","date":""}],"other":["every other condition: who cannot apply, bond, exam centres, rules"],"town":"one place of work","state":"full name of the Indian state, or All India","event":"exam|interview|counselling|verification","exam_open":true/false (starts on exam_date and goes on, end not given),"venues":[{"place":"","for":"posts or candidates"}],"files":[{"name":"region, post and what the file is (result, selection list, cut off)","url":"its exact address from OFFICIAL LINKS"}] (only when a result or answer key comes as several files: every file; else empty),"section":"Central Govt|Telangana Govt|AP Govt|State Govt|State PSC (only a Public Service Commission)|Banking|Railway|Teaching|Defence|Police|"}`].join("\n") }], 16000);
 }
+const NEWS_FACTS = 'This item is news about a CHANGE to a recruitment or exam: more posts, a new last date, or a new exam date. "relevant" is true only when the text gives the new number or the new date. Fill "vacancies" with the new total and "last_date" with the new last date to apply. Add to the JSON: "change":"more_posts|last_date|exam_date","old_value":"the number or date before the change, as printed","new_value":"the new number or date, as printed","notice_date":"the day the change was announced".';
 async function facts(it: any) {
+  if (it.kind === "news") {
+    const f = await factsOf(it), age = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null, day = isoOk(f.last_date);
+    const bad = SCAM.test(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice" : !it.official_url ? "no official paper found for this change" : f.relevant === false || !f.new_value ? "the change is not clear" : age !== null && age > 10 ? "old news" : f.change === "last_date" && (!day || daysFrom(day) < 0) ? "the new last date is over or not given" : "";
+    if (bad) return { status: "skipped", notes: bad };
+    if (day && daysFrom(day) < 0) f.last_date = ""; // the form is closed: no last date line and no apply button
+    for (const k of ["breakup", "places", "selection", "syllabus", "steps", "documents", "files", "other"]) f[k] = [];
+    return { status: "facts", region: it.region, detail: { ...it.detail, facts: f } };
+  }
   // the long lists are collected in a call of their own, so that no row is dropped
   const [f, rows] = await Promise.all([factsOf(it), gemini([{ text: [sourceText(it), "", `Copy the lists of this ${it.kind} notice (${it.title_en || it.title}) from the text above. Write in English. EVERY row of every table and list, one by one; never join rows, never write "and others", never give only examples or group totals. If a table has 30 rows, give 30 rows. An empty list when the text has none.`,
     'Return JSON {"breakup":[{"post":"each single post, subject, trade or course (never a group total)","count":"","category_wise":"","pay":""}],"places":[{"place":"district or unit","count":""}],"qualification_by_post":[{"post":"","needs":"degree, marks, certificate, registration, experience"}],"physical":["physical or medical standards"],"age_by_post":[{"post":"","age":""}],"relaxation_list":[{"category":"","relaxation":""}],"fee_by_category":[{"category":"","fee":""}],"fee_payment":"","stages":[{"stage":"","details":""}],"exam_papers":[{"paper":"","subjects":"","questions":"","marks":"","time":""}],"negative_marking":"","syllabus_list":[{"paper":"","topics":""}],"exam_centres":[],"other":["every other condition or rule"]}'].join("\n") }], 24000)]);
@@ -528,8 +543,11 @@ const SECTIONS: Record<string, string> = {
 9 Documents: full list.
 10 Important dates: table with every known date, also the last date, correction dates and exam date.
 11 Key points: ONLY conditions that belong to none of the sections above, so never dates, age, fee, qualification, documents, exam marks, negative marking or selection stages (who cannot apply, bond, posting rules, one application per person)`,
+  news: `1 What has changed: one small table with 2 columns, before and now (only the row that changed; leave out "before" when it is not known)
+2 What it means for candidates: 1 to 3 short points from the paper: who can still apply and until when, or that the form is closed; the next date if the paper gives it`,
   admit: `1 Exam date and time: date, shift or session times, reporting time (table only if there are several dates or papers).
-2 How to download: at most 3 short numbered steps, and the login details needed`,
+2 How to download: at most 3 short numbered steps, and the login details needed.
+3 What to carry: ONLY when the text lists the things to bring to the exam: a short list of them, exactly as listed. Leave this section out when the text does not list them`,
   result: `1 Result details: stage of this result, and the number of candidates selected or qualified, if given (one short table only if a category-wise cut-off is given).
 2 How to check: at most 3 short numbered steps, and the login details needed; then the next stage in one sentence, if it is named`,
   admission: `1 Details: institution, course, year, medium, place, how long the course is.
@@ -552,27 +570,31 @@ const SECTIONS: Record<string, string> = {
 7 Important dates: table with every known date, also the last date.
 8 Key points: ONLY conditions that belong to none of the sections above, so never dates, age, fee, qualification, documents, exam marks, negative marking or selection stages`,
 };
+// a big job (300 posts or more, or an exam that lakhs of people sit) ends with a few common questions
+SECTIONS["job+"] = SECTIONS.job + `
+12 Common questions: 3 to 5 questions that candidates really ask about this notice (for example: can a final year student apply, is there negative marking, is there an interview, can I apply for two posts), each as <p><span class="b">question</span></p><p>answer in one short sentence</p>. Only questions that the notice itself answers; this section may use a fact again in a new form. Leave the section out when the notice answers fewer than 3`;
+export const secKey = (it: any) => it.kind === "job" && it.region !== "private" && (Number(it.detail?.facts?.vacancies) >= 300 || MASS.test(`${it.title_en || it.title || ""}`)) ? "job+" : it.kind;
 const sectionsOf = (kind: string, part: number, parts: number) => { const a = SECTIONS[kind].split("\n"), n = Math.ceil(a.length / parts), cut = parts === 3 ? [0, 2, 6, a.length] : parts === 2 ? [0, n, a.length] : [0, a.length]; return a.slice(cut[part], cut[part + 1]).join("\n"); };
 // owner, 20 Dec 2026: hall tickets and results are short and sweet, with the direct link; only jobs, admissions and scholarships get the full detail
-const SHORT_KINDS = ["admit", "result"];
+const SHORT_KINDS = ["admit", "result", "news"];
 // owner, 22 Dec 2026: titles match what people type into Google (research: name + year first, then posts or "Out" and "Direct Link", about 60 letters)
 // owner, 25 Dec 2026: no more "Direct Link" in titles; a result or hall ticket ends with "Out" (e.g. "Kerala PSC Assistant Result 2026 Out"), in our own words
 const TITLE_RULE = (kind: string, lang = "en") => lang !== "en" ? `- TITLE and h1: written in ${lang === "te" ? "Telugu" : "Hindi"} script, only abbreviations (SSC, IBPS, BSF) in English letters. The well-known short name of the organisation or exam first, then the post, the kind of news (${lang === "te" ? "ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్" : "भर्ती, रिजल्ट, एडमिट कार्ड"}), the year, and the number of posts for a job. Short, no name twice, no notice number.` : "- TITLE: the words people type into Google come first: the short well-known name of the organisation or exam (UP Police, IBPS Clerk, SSC CGL; not the long official name), the post, then " +
-  ({ job: "'Recruitment' and the year, then the number of posts. Add 'Apply by 31 Dec' (the real last date) only if it still fits.", result: "'Result' (or the exact kind of list) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admit: "'Admit Card' (or the exact kind of schedule) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admission: "'Admission' and the year, then the course or seats." } as any)[kind === "scholarship" ? "admission" : kind] +
+  ({ job: "'Recruitment' and the year, then the number of posts. Then, only when the facts give one clear amount or range for all posts and it still fits: 'Pay ₹35,400' or 'Pay up to ₹1,42,400' (never a pay level number, never a guess). Else 'Apply by 31 Dec' (the real last date) if it fits.", news: "exactly what changed, with the new number or date: 'IBPS PO 2026 Posts Increased to 8,302' or 'UPTET 2026 Last Date Extended to 30 December' or 'Exam Postponed to ...'.", result: "'Result' (or the exact kind of list) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admit: "'Admit Card' (or the exact kind of schedule) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admission: "'Admission' and the year, then the course or seats." } as any)[kind === "scholarship" ? "admission" : kind] +
   " At most 60 letters in English. With many posts name the main one and 'Other Posts'. No notice number, no words such as Released for, no name twice, nothing that the facts do not say. The h1 has the same search words, and may be a little longer.";
 const writePrompt = (it: any, lang: string, part: number, parts: number) => SHORT_KINDS.includes(it.kind) ? [
-  `Write a SHORT and sweet news post in ${LANG[lang]} about this ${it.kind === "admit" ? "hall ticket" : "result"}. The reader wants only the news and the direct link, not a long article.`,
+  `Write a SHORT and sweet news post in ${LANG[lang]} about this ${it.kind === "admit" ? "hall ticket" : it.kind === "news" ? "change (more posts, or a new date)" : "result"}. The reader wants only the news and the direct link, not a long article.`,
   "OWNER'S RULES FOR SHORT POSTS:",
-  "- Introduction: exactly 2 short paragraphs, 2 or 3 sentences each: who released what, for which exam or posts and how many vacancies; how to download or check it (which login details), and the next stage if it is named.",
-  "- Then only the 2 small sections listed below. Nothing else: no exam rules, no what to carry, no details printed on the hall ticket, no exam pattern, no marks, no syllabus, no selection process, no key points.",
+  it.kind === "news" ? "- Introduction: exactly 2 short paragraphs, 1 or 2 sentences each: who changed what, from which number or date to which, and on which day; then what the recruitment is for. Never write that a closed form is open." : "- Introduction: exactly 2 short paragraphs, 2 or 3 sentences each: who released what, for which exam or posts and how many vacancies; how to download or check it (which login details), and the next stage if it is named.",
+  "- Then only the small sections listed below. Nothing else: no exam rules, no details printed on the hall ticket, no exam pattern, no marks, no syllabus, no selection process, no key points.",
   "- No praise, no advice, no warnings, no sentence that gives no fact. If a fact is missing, leave it out; never write that it is not mentioned. Never add a fact from your own knowledge.",
   "- Owner, 24 Dec 2026: write as simply as a clear Telugu newspaper job page (never name any other job site in the article), so a job seeker gets each point within seconds. Short plain sentences, no extra words. Write only what the notice really says. If the notice does not give a fact (salary, stipend, age, fee or any other), leave that line out completely: never write 'as per rules', 'as per norms', 'check the notification' or a guessed amount. Leave out any line that is confusing or adds nothing.",
   "- Your own sentences: do not copy sentences of the source text. No website names except official ones.", TITLE_RULE(it.kind, lang),
   lang === "en" ? "" : `- Everything a reader reads must be in ${lang === "te" ? "Telugu" : "Hindi"} script. English letters only for abbreviations (IBPS, CBT, OMR), web addresses, and button names on the official website.`,
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
   "HTML inside sections: p, ol, li, table, tr, th, td, span only. <span class=\"b\">bold</span> for important words, <span class=\"hl\">for dates</span>. <ol class=\"steps\"> for steps. No links.",
-  `Sections, in this order, each with a short natural heading in the article's language (no number before the heading). Leave out a section only when there is no fact for it:\n${sectionsOf(it.kind, 0, 1)}`,
-  'Return JSON {"title":"page title, by the TITLE rule","h1":"headline with the same search words, at most 12 words","org_name":"full name","org_line":"notice number · date, only what is known","box":[["label","short value"]] (2 or 3 pairs, never an empty or unknown value: ' + (it.kind === "admit" ? "exam date, time, posts" : "exam, stage, candidates selected") + '),"deadline":"","pay_label":"","pay":"","pay_note":"","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[[section number from the list above,"heading","html"]],"links_title":"heading for the official links","link_apply":"words for the direct link (download hall ticket / check result), never an address","link_pdf":"words: official notice PDF","link_site":"words: official website"}',
+  `Sections, in this order, each with a short natural heading in the article's language (no number before the heading). Leave out a section only when there is no fact for it:\n${sectionsOf(secKey(it), 0, 1)}`,
+  'Return JSON {"title":"page title, by the TITLE rule","h1":"headline with the same search words, at most 12 words","org_name":"full name","org_line":"notice number · date, only what is known","box":[["label","short value"]] (2 or 3 pairs, never an empty or unknown value: ' + (it.kind === "admit" ? "exam date, time, posts" : it.kind === "news" ? "new number or date, before the change, exam or posts" : "exam, stage, candidates selected") + '),"deadline":"","pay_label":"","pay":"","pay_note":"","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[[section number from the list above,"heading","html"]],"links_title":"heading for the official links","link_apply":"words for the direct link (download hall ticket / check result), never an address","link_pdf":"words: official notice PDF","link_site":"words: official website"}',
   "FACTS (figures here are already checked and win over the text):", JSON.stringify(it.detail.facts),
   "SOURCE TEXT:", sourceText(it)].join("\n") : [
   `Write the article in ${LANG[lang]}. The reader must feel: now I know everything about this notice. Put in EVERY useful detail of the facts and of the source text below: each post, each qualification, each relaxation, each stage, each date, each step, each condition. Never shorten by leaving a detail out. Length follows the details: a big notice gives a long article.`,
@@ -587,8 +609,8 @@ const writePrompt = (it: any, lang: string, part: number, parts: number) => SHOR
   lang === "en" ? "" : `- Everything a reader reads (introduction, steps, headings, labels, buttons, tables, post names) must be in ${lang === "te" ? "Telugu" : "Hindi"} script. English letters only for abbreviations (PGCRT, B.Ed, TET, OMR), web addresses, and button names on the official website. Translate the steps, and words such as Forenoon, Afternoon, Session, years, or.`,
   "- Figures, dates and names exactly as in the facts. Dates like 21 December 2026 in the article's language. Digits 0-9.",
   "HTML inside sections: p, ul, ol, li, table, tr, th, td, span only. <span class=\"lbl\">Label:</span> for a red label at the start of a paragraph, <span class=\"b\">bold</span> for important words, <span class=\"hl\">for dates and amounts</span>. <ol class=\"steps\"> for steps, <ul class=\"check\"> for qualifications and documents, <ul class=\"pts\"> for other lists. No links.",
-  `Sections, in this order, each with a natural heading in the article's language (no number before the heading). Leave out a section only when there is no fact for it:\n${sectionsOf(it.kind, part, parts)}`,
-  parts > 1 ? `This is part ${part + 1} of ${parts} of one article. Write ONLY the sections listed here, each one complete, and do not say here what belongs to these sections of the other parts: ${SECTIONS[it.kind].split("\n").filter((x) => !sectionsOf(it.kind, part, parts).includes(x)).map((x) => x.replace(/^\d+ /, "").split(/[:.]/)[0]).join(", ")}.` : "",
+  `Sections, in this order, each with a natural heading in the article's language (no number before the heading). Leave out a section only when there is no fact for it:\n${sectionsOf(secKey(it), part, parts)}`,
+  parts > 1 ? `This is part ${part + 1} of ${parts} of one article. Write ONLY the sections listed here, each one complete, and do not say here what belongs to these sections of the other parts: ${SECTIONS[secKey(it)].split("\n").filter((x) => !sectionsOf(secKey(it), part, parts).includes(x)).map((x) => x.replace(/^\d+ /, "").split(/[:.]/)[0]).join(", ")}.` : "",
   "Every row of the facts' lists gets its own table row or list point: never 'such as', 'for example', 'and others', never only group totals. Start a table or list directly, without a sentence that announces it; before a second table put only a short red label.",
   part ? 'Return JSON {"sections":[[section number from the list above,"heading","html"]]}' : 'Return JSON {"title":"page title, by the TITLE rule","h1":"headline with the same search words, at most 12 words","org_name":"full name","org_line":"department · notice number · date, only what is known","box":[["label","short value"]] (2 to 4 pairs, never an empty or unknown value: ' + ({ job: "vacancies, last date, age limit, fee or way to apply", admit: "exam or interview, time, release date, posts", result: "exam, stage, posts, candidates selected", admission: "course, last date, who can apply, fee", scholarship: "amount, last date, who can apply, level" } as any)[it.kind] + '),"deadline":"","pay_label":"","pay":"short amount or empty","pay_note":"one short line or empty","intro":"<p>..</p><p>..</p>","button":"short button text","sections":[[section number from the list above,"heading","html"]],"links_title":"heading for the official links","link_apply":"words for the main link (apply / download / check result), never an address","link_pdf":"words: official notification PDF","link_site":"words: official website"}',
   "FACTS (figures here are already checked and win over the text):", JSON.stringify(it.detail.facts),
@@ -622,7 +644,7 @@ export function wrongScript(a: any, l: string) {
 }
 async function writeOne(it: any, l: string, extra = "") {
   const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size > 4500 && ["job", "admission"].includes(it.kind) ? 3 : 1;
-  const numbers = (part: number) => (sectionsOf(it.kind, part, parts).match(/^\d+/gm) || []).map(Number);
+  const numbers = (part: number) => (sectionsOf(secKey(it), part, parts).match(/^\d+/gm) || []).map(Number);
   const done = await Promise.all(Array.from({ length: parts }, async (_x, part) => {
     let why = "";
     for (let n = 0; n < 2; n++) {
@@ -872,6 +894,7 @@ export function links(it: any) {
     if (filesOf(it).length > 1) to = site || to; // several files: each has its own line, and the button opens the official website
   }
   else if (mode === "email" && mail) { kind = "email"; to = "mailto:" + mail; }
+  else if (it.kind === "news" && !isoOk(f.last_date)) to = ""; // the form is closed: only the official website and the paper
   // by post or walk-in there is nothing to apply for online, so no such button is promised
   else if (!["offline", "walk-in"].includes(mode)) { const a = safe(f.apply_url); to = (a && !isPdf(a) ? a : "") || site; }
   return { site, pdf, to, kind, mail };
@@ -928,16 +951,16 @@ async function post(it: any, live: boolean) {
   { const title = strip(a.en.title).slice(0, 300); let q = db.from("updates").select("id").ilike("title_en", title.replace(/[%_\\]/g, (c) => "\\" + c)).gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (title && data?.length) return { status: "skipped", notes: "same title already saved as " + data[0].id }; }
   // owner, 24 Dec 2026 ("we want only one"): the same notice under another title and with no PDF is a repeat too:
   // same organisation, same number of posts and same last date, or the same notice number, in the last 90 days
-  { const org = String(f.org_short || f.org_full || it.organisation || "").trim(), v = String(f.vacancies || "").trim(), ld = niceDate(isoOk(f.last_date)), no = String(f.notice_no || "").trim(), since = new Date(Date.now() - 90 * 86400_000).toISOString();
+  if (it.kind !== "news") { const org = String(f.org_short || f.org_full || it.organisation || "").trim(), v = String(f.vacancies || "").trim(), ld = niceDate(isoOk(f.last_date)), no = String(f.notice_no || "").trim(), since = new Date(Date.now() - 90 * 86400_000).toISOString();
     const like = (x: string) => x.replace(/[%_\\]/g, (c) => "\\" + c);
     if (org && /\d/.test(v) && ld) { let q = db.from("updates").select("id").ilike("organization", like(org)).eq("vacancies", v).eq("last_date", ld).gte("created_at", since); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same organisation, posts and last date already saved as " + data[0].id }; }
     if (no.length >= 5) { let q = db.from("updates").select("id").eq("details_json->>notice_no", no).gte("created_at", since); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same notice number already saved as " + data[0].id }; }
   }
   const { data: t } = await db.from("updates").select("details_json").eq("id", 33).single();
   const tpl = t?.details_json?.article_html || ""; if (!tpl.includes("</head>")) throw new Error("design template is missing");
-  const LABEL: Record<string, string> = { job: it.region === "telangana" ? "Telangana Govt" : it.region === "andhra" ? "AP Govt" : it.region === "other-state" ? "State Govt" : "Central Govt", admit: "Admit Cards", result: "Results", admission: "Admissions", scholarship: "Scholarships" };
+  const LABEL: Record<string, string> = { job: it.region === "telangana" ? "Telangana Govt" : it.region === "andhra" ? "AP Govt" : it.region === "other-state" ? "State Govt" : "Central Govt", admit: "Admit Cards", result: "Results", admission: "Admissions", scholarship: "Scholarships", news: "Job News" };
   const single = it.kind === "job" && (f.posts || []).length === 1 && f.town && f.state && isoOk(f.notice_date) && isoOk(f.last_date) && it.official_url;
-  const row = { category: live ? it.kind : "preview", sub_category: it.region === "private" ? "Private" : String(f.section || "").replace(/\s*\(.*$/, "") || LABEL[it.kind], title_en: strip(a.en.title).slice(0, 300), title_te: a.te ? strip(a.te.title).slice(0, 300) : null, organization: f.org_short || f.org_full || it.organisation || "",
+  const row = { category: live ? it.kind : "preview", sub_category: it.region === "private" ? "Private" : it.kind === "news" ? "Job News" : String(f.section || "").replace(/\s*\(.*$/, "") || LABEL[it.kind], title_en: strip(a.en.title).slice(0, 300), title_te: a.te ? strip(a.te.title).slice(0, 300) : null, organization: f.org_short || f.org_full || it.organisation || "",
     vacancies: String(f.vacancies || ""), qualification: f.qualification || "", salary: f.pay || "", last_date: niceDate(isoOk(f.last_date)), apply_url: (["result", "admit", "key"].includes(it.kind) ? directLink(it) : "") || safe(f.apply_url) || safe(f.download_url) || safe(f.website) || "", is_urgent: false, is_hot: false,
     details_json: { kind: it.kind, age: [f.age, f.age_as_on && "as on " + f.age_as_on].filter(Boolean).join(" "), fee: f.fee || "", title_hi: strip(a.hi.title).slice(0, 300), exam_date: isoOk(f.exam_date) || null, result_date: isoOk(f.result_date) || null, notice_no: f.notice_no || "", notice_date: isoOk(f.notice_date),
       ...(stateName(f.state, it.region) ? { state: stateName(f.state, it.region) } : {}),
@@ -1055,7 +1078,7 @@ async function indexNow(id: number, title: string) {
 }
 // owner, 22 Dec 2026: the daily check of the top 10 job sites picks the topic that will bring the most readers and
 // puts it in the table priority_topics; it is written first, from its official page, in the usual article format
-const KINDS = ["job", "result", "admit", "admission", "scholarship", "key"];
+const KINDS = ["job", "result", "admit", "admission", "scholarship", "key", "news"];
 async function queuePriority() {
   const { data: rows } = await db.from("priority_topics").select("*").eq("status", "pending").order("id").limit(3);
   for (const r of rows || []) {
@@ -1098,7 +1121,7 @@ export async function nextItem(kinds: string[]) {
     const urgentOnly = full || (k !== "job" && mine.length >= share(k, h, m));
     if (urgentOnly && !["result", "admit"].includes(k)) continue;
     for (const g of groups) {
-    let q = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").eq("kind", k).gte("score", 45).or(`last_date.is.null,last_date.gte.${today()}`);
+    let q = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").eq("kind", k).gte("score", 45); if (k !== "news") q = q.or(`last_date.is.null,last_date.gte.${today()}`);
     for (const d of down) q = q.neq("site", d);
     if (g === "state") q = q.in("region", ["telangana", "andhra", "other-state"]); if (g === "central") q = q.eq("region", "central");
     const { data: list } = await q.order("score", { ascending: false }).limit(200);
@@ -1183,7 +1206,7 @@ async function run(body: any) {
   spent = Object.fromEntries(Object.entries(JSON.parse((await setting("np_spent")) || "{}")).filter((x: any) => x[1] > Date.now())) as Record<string, number>;
   onlyWriter = String((await setting("np_writer")) || "").toLowerCase(); // test switch: setting np_writer "groq", "openrouter" or "mistral" skips Gemini and uses only that free writer ("backups": all free writers in turn), so it can be watched
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, night = h >= 3 && h < 8;
-  const kinds = body.kinds || ["result", "admit", "job", "admission", "scholarship", "job"]; // all day, one article after another
+  const kinds = body.kinds || ["result", "admit", "job", "news", "admission", "scholarship", "job"]; // all day, one article after another
 
   // one list page per run, when it is due
   const seen = JSON.parse((await setting("np_pages")) || "{}");

@@ -1782,7 +1782,7 @@ const HN={
 };
 // the lasting exam pages (api/exams.js): address, name, the topic page that links to it, and how to know the exam from a title
 // lists the server builds from our own posts (api/site.js: listParts)
-const QUICK=[[{en:"Quick lists",hi:"झटपट सूची",te:"త్వరిత జాబితాలు"},[["last-date-jobs",{en:"Last date soon",hi:"अंतिम तिथि नज़दीक",te:"చివరి తేదీ దగ్గర"}],["no-exam-jobs",{en:"No written exam",hi:"बिना लिखित परीक्षा",te:"రాత పరీక్ష లేనివి"}],["exam-calendar",{en:"Exam calendar",hi:"परीक्षा कैलेंडर",te:"పరీక్షల క్యాలెండర్"}],["upcoming-jobs",{en:"Coming soon",hi:"जल्द आने वाली",te:"త్వరలో"}]]],
+const QUICK=[[{en:"Quick lists",hi:"झटपट सूची",te:"త్వరిత జాబితాలు"},[["job-news",{en:"Job news",hi:"नौकरी समाचार",te:"ఉద్యోగ వార్తలు"}],["last-date-jobs",{en:"Last date soon",hi:"अंतिम तिथि नज़दीक",te:"చివరి తేదీ దగ్గర"}],["no-exam-jobs",{en:"No written exam",hi:"बिना लिखित परीक्षा",te:"రాత పరీక్ష లేనివి"}],["exam-calendar",{en:"Exam calendar",hi:"परीक्षा कैलेंडर",te:"పరీక్షల క్యాలెండర్"}],["upcoming-jobs",{en:"Coming soon",hi:"जल्द आने वाली",te:"త్వరలో"}]]],
   [{en:"Job roles",hi:"पद के अनुसार",te:"ఉద్యోగ రకాలు"},[["nurse-jobs",{en:"Nurse",hi:"नर्स",te:"నర్స్"}],["driver-jobs",{en:"Driver",hi:"ड्राइवर",te:"డ్రైవర్"}],["clerk-jobs",{en:"Clerk, Assistant",hi:"क्लर्क, असिस्टेंट",te:"క్లర్క్, అసిస్టెంట్"}],["engineer-jobs",{en:"Engineer",hi:"इंजीनियर",te:"ఇంజినీర్"}],["doctor-jobs",{en:"Doctor",hi:"डॉक्टर",te:"డాక్టర్"}],["apprentice-jobs",{en:"Apprentice",hi:"अप्रेंटिस",te:"అప్రెంటిస్"}],["technician-jobs",{en:"Technician",hi:"टेक्नीशियन",te:"టెక్నీషియన్"}]]]];
 const EXAM_PAGES=[["rrb-group-d","RRB Group D","railway-jobs",/\bgroup[\s-]*d\b/i],["ssc-gd","SSC GD Constable","police-jobs",/\bssc\b[^:]*\bgd\b/i],["ssc-cgl","SSC CGL","degree-jobs",/\bssc\b.*\bcgl\b/i],["upsc-civil-services","UPSC Civil Services","degree-jobs",/\bupsc\b.*\b(civil services?|cse|ias)\b/i],["ibps-po","IBPS PO","bank-jobs",/\bibps\b(?!.*\brrb\b)[^:]*\b(po|probationary)\b/i],["ibps-clerk","IBPS Clerk","bank-jobs",/\bibps\b(?!.*\brrb\b)[^:]*\b(clerk|csa)\b/i],["up-police-constable","UP Police Constable","police-jobs",/\b(up|uttar pradesh)\b[^:]*police[^:]*constable/i]];
 const examPageOf=j=>EXAM_PAGES.find(x=>x[3].test(j.title||""));
@@ -1935,6 +1935,8 @@ function HomePage({setPage,setSelectedJob}){
   const admits=useLiveAdmitCards()||[];
   const admissions=useLiveAdmissions()||[];
   const keysRaw=useLiveCategory("key",false)||[];
+  // posts increased, last date extended, exam date changed: the newest few, 45 days at most (page /job-news)
+  const jobNews=(useLiveCategory("news",false)||[]).filter(j=>!j.createdAt||Date.now()-Date.parse(j.createdAt)<45*864e5).slice(0,4);
   // a topic page opens on its Jobs tab (her video report, Dec 23: never mix jobs and results in one list)
   const [tTab,setTTab]=useState("jobs");
   useEffect(()=>{setTTab("jobs");},[st]);
@@ -1962,6 +1964,11 @@ function HomePage({setPage,setSelectedJob}){
   return(
     <>{plain&&<HomeHero lang={lang} h={h} search={search} setSearch={setSearch} pickState={pickState} trending={trending} open={open}/>}
     <div style={{maxWidth:1200,margin:"0 auto",padding:"14px 12px 24px"}}>
+      {plain&&!q&&jobNews.length>0&&<section aria-label="Job news" style={{background:"#fff",border:`1px solid ${C.border}`,borderLeft:"4px solid #f59e0b",borderRadius:10,padding:"12px 16px",marginBottom:16}}>
+        <h2 style={{fontSize:18,fontWeight:900,color:C.navy,margin:"0 0 4px"}}>{L3({en:"Job news",hi:"नौकरी समाचार",te:"ఉద్యోగ వార్తలు"},lang)}</h2>
+        {jobNews.map(j=><NewsRow key={j.id} item={j} open={open} note={null}/>)}
+        <a href="/job-news" style={{display:"inline-block",padding:"8px 0 2px",color:C.blue,fontWeight:700,fontSize:15}}>{L3({en:"See all job news",hi:"सभी नौकरी समाचार देखें",te:"అన్ని ఉద్యోగ వార్తలు చూడండి"},lang)}</a>
+      </section>}
       {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>startTransition(()=>setSt(null))}/>;})()}
       {!plain&&<div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
         {!isTopic(st)&&<h1 style={{fontSize:20,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}

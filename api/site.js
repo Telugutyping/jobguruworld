@@ -13,6 +13,7 @@ const KIND = {
   admit: { name: 'Hall Tickets', te: 'హాల్ టికెట్లు' },
   result: { name: 'Results', te: 'ఫలితాలు' },
   admission: { name: 'Admissions', te: 'ప్రవేశాలు' },
+  news: { name: 'Job News', te: 'ఉద్యోగ వార్తలు' },
   scholarship: { name: 'Scholarships', te: 'స్కాలర్‌షిప్‌లు' },
   guide: { name: 'How to Become', te: 'ఎలా అవ్వాలి?' },
 };
@@ -67,7 +68,7 @@ const textOf = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').re
 const cut = (s, n) => { if (s.length <= n) return s; const h = s.slice(0, n), e = Math.max(h.lastIndexOf('. '), h.lastIndexOf('। '), h.endsWith('.') ? n - 1 : -1); return e >= n * 0.4 ? h.slice(0, e + 1) : h.replace(/\s+\S*$/, '') + '…'; };
 
 const LOGO = '<a class="home" href="/" aria-label="JobGuru World home"><i>JG</i><span>Job<b>Guru</b><small>WORLD.COM</small></span></a>';
-const MENU = '<span class="jgl"><a href="/">Home</a><a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Hall Tickets</a><a href="/admissions">Admissions</a><a href="/how-to-prepare">How to Become</a><a href="/exam-calendar">Exam Calendar</a><a href="/jobs-by-state">Jobs by State</a><a href="/private-jobs">Private Jobs</a><a class="tl" href="/post-a-job">Post a Job</a><a class="tl" href="/photo-resizer">Photo Resizer</a><a class="tl" href="/age-calculator">Age Calculator</a></span>';
+const MENU = '<span class="jgl"><a href="/">Home</a><a href="/jobs">Jobs</a><a href="/results">Results</a><a href="/admit-cards">Hall Tickets</a><a href="/admissions">Admissions</a><a href="/how-to-prepare">How to Become</a><a href="/job-news">Job News</a><a href="/exam-calendar">Exam Calendar</a><a href="/jobs-by-state">Jobs by State</a><a href="/private-jobs">Private Jobs</a><a class="tl" href="/post-a-job">Post a Job</a><a class="tl" href="/photo-resizer">Photo Resizer</a><a class="tl" href="/age-calculator">Age Calculator</a></span>';
 const BAR_CSS = `<style>.jgbar{background:#0a1f3d;color:#fff;font:600 16px/1.4 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border-bottom:3px solid #f59e0b}.jgbar a{color:#fff;text-decoration:none;padding:8px 9px;border-radius:7px;white-space:nowrap}.jgbar a:hover{background:#1b3358}.jgbar .jgl{display:flex;gap:2px;align-items:center;overflow-x:auto;flex:1 1 0;min-width:0;scrollbar-width:none}.jgbar .jgl::-webkit-scrollbar{display:none}.jgbar a.tl{border:1px solid #f59e0b;border-radius:999px;color:#fde68a;padding:6px 12px;margin-left:5px}.jgbar a.home{display:flex;align-items:center;gap:9px;padding:0;margin-right:auto}.jgbar a.home:hover{background:none}.jgbar .home i{width:38px;height:38px;border-radius:9px;background:#f59e0b;color:#0a1f3d;font:900 16px/38px system-ui,sans-serif;text-align:center}.jgbar .home span{font-weight:900;font-size:19px;line-height:1.05}.jgbar .home b{color:#f59e0b}.jgbar .home small{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;color:#93c5fd;margin-top:2px}@media(max-width:1000px){.jgbar .jgl{order:9;flex:1 0 100%}}.jgbar a.wa{background:#1f7a45;border-radius:6px;padding:6px 12px}.jgbar a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.jgupd{max-width:720px;margin:10px auto 0;padding:0 16px;font:700 13px/1.4 system-ui,sans-serif;color:#475569}.jgcl{display:inline-block;background:#c62828;color:#fff;font-weight:900;letter-spacing:.5px;padding:2px 10px;border-radius:5px;margin-right:6px}.jgclosed{max-width:720px;margin:12px auto 0;background:#fdecea;border:2px solid #c62828;border-radius:8px;padding:10px 14px;color:#8e1c1c;font:700 15px/1.5 system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif}.jgclosed a{color:#0b57d0}.jgend{max-width:720px;margin:0 auto;padding:8px 20px 32px;font:600 16px/1.7 system-ui,"Noto Sans Telugu",sans-serif}</style>`;
 // Back button under the top bar: goes to the page before on this site, else to the front page
 const BACKL = { en: '← Back', hi: '← वापस', te: '← వెనక్కి' };
@@ -441,7 +442,7 @@ const ROLES = {
   'apprentice-jobs': ['Apprentice Jobs', role(/\bapprentices?(hip)?s?\b/i), 'Open apprentice posts in railways, public sector companies and government offices. Apprentices are paid a stipend.'],
   'technician-jobs': ['Technician and Lab Jobs', role(/\b(technicians?|lab(oratory)? (assistant|attendant)|radiographer)\b/i), 'Open government jobs for technicians and laboratory staff.'],
 };
-const LIST_NAMES = { 'last-date-jobs': 'Last date soon', 'no-exam-jobs': 'No written exam', 'exam-calendar': 'Exam calendar', 'upcoming-jobs': 'Coming soon' };
+const LIST_NAMES = { 'job-news': 'Job news', 'last-date-jobs': 'Last date soon', 'no-exam-jobs': 'No written exam', 'exam-calendar': 'Exam calendar', 'upcoming-jobs': 'Coming soon' };
 const BROWSE_LISTS = `<p><strong>Quick lists:</strong> ${Object.entries(LIST_NAMES).map(([k, n]) => `<a href="/${k}">${n}</a>`).join(' · ')}</p><p><strong>Job roles:</strong> ${Object.entries(ROLES).map(([k, x]) => `<a href="/${k}">${x[0].replace(/ Jobs$/, '')}</a>`).join(' · ')} · <a href="/teaching-jobs">Teacher</a></p>`;
 export const BROWSE = `<h2>Browse</h2><p><strong>Big exams:</strong> ${Object.entries(EXAMS).map(([k, x]) => `<a href="/${k}">${esc(x.name)}</a>`).join(' · ')}</p>${BROWSE_LISTS}<p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Hall Tickets</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Become</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
@@ -461,6 +462,12 @@ const jobRows = a => `<ul>${a.map(r => { const i = isoOf(r.last_date), d = i ? d
 const NOTX = /interview|personality|document verification|\bDV\b|skill test|typing|walk[- ]?in|schedule/i;
 export function listParts(key, list, noExam = []) {
   const Y = new Date().getFullYear(), jobs = openJobs(list).sort(byLast);
+  if (key === 'job-news') { // posts increased, last dates extended, exams postponed: short news of the last 45 days
+    const a = list.filter(r => r.category === 'news' && r.hide !== 'true' && Date.now() - Date.parse(r.created_at) < 45 * DAY).sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)));
+    const day = r => nice(new Date(Date.parse(r.created_at) + IST).toISOString().slice(0, 10));
+    return { n: a.length, h1: 'Job news: posts increased and dates changed', title: `Job News ${Y}: Posts Increased, Last Date Extended`, desc: 'Short news on government jobs: number of posts increased, last date extended and exam date changed. Each is from the official paper.',
+      intro: 'When an office adds posts, gives more days to apply or changes an exam date, the news is here. Each one is from the official paper.', body: a.length ? `<ul>${a.map(r => li(r).replace('</li>', `<span>${day(r)}</span></li>`)).join('')}</ul>` : '<p><strong>No change is announced right now.</strong></p>' };
+  }
   if (key === 'last-date-jobs') {
     const a = jobs.filter(r => { const i = isoOf(r.last_date); return i && daysTo(i) >= 0 && daysTo(i) <= 10; }), g = {};
     a.forEach(r => (g[isoOf(r.last_date)] ||= []).push(r));
@@ -669,6 +676,7 @@ export function homePage(list, base) {
   const res = list.filter(r => shown(r) && r.category === 'result').slice(0, 15);
   const body = HOME_CSS + `<header class="jgs-top"><a href="/">JobGuru<b>World</b></a></header><main class="jgs"><h1>Latest Government Jobs ${Y}, Results and Hall Tickets</h1><p style="margin:12px 0">Central government and state government jobs from all over India, in English, Hindi and Telugu, with last dates and official links.</p>`
     + part('Latest jobs', open.filter(r => r.category === 'job').slice(0, 40), '/jobs')
+    + part('Job news', list.filter(r => r.category === 'news' && r.hide !== 'true' && Date.now() - Date.parse(r.created_at) < 45 * DAY).slice(0, 6), '/job-news')
     + part('Results', res, '/results')
     + part('Hall tickets', open.filter(r => r.category === 'admit').slice(0, 15), '/admit-cards')
     + part('Admissions', open.filter(r => r.category === 'admission').slice(0, 10), '/admissions')
