@@ -2596,6 +2596,8 @@ function Site(){
         *{box-sizing:border-box}
         ::-webkit-scrollbar{width:5px;height:5px}
         ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+        /* the page's own drag bar: thick, with big up and down arrows (owner, 25 Dec 2026) */
+        @media(hover:hover) and (pointer:fine){html::-webkit-scrollbar{width:22px}html::-webkit-scrollbar-track{background:#dbe4f0}html::-webkit-scrollbar-thumb{background:#123a7a;border:3px solid #dbe4f0;border-radius:11px;min-height:70px}html::-webkit-scrollbar-thumb:hover{background:#f59e0b}html::-webkit-scrollbar-button:single-button{display:block;height:28px;background-color:#123a7a;background-repeat:no-repeat;background-position:center;background-size:16px}html::-webkit-scrollbar-button:single-button:hover{background-color:#f59e0b}html::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 5l7 9H3z' fill='%23fff'/%3E%3C/svg%3E")}html::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 15L3 6h14z' fill='%23fff'/%3E%3C/svg%3E")}}
         a{text-decoration:none}
       `}</style>
 
