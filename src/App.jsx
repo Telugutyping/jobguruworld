@@ -409,7 +409,7 @@ const dateParts=(d,lang)=>{const m=String(d||"").match(/^(\d{1,2})\s+([A-Za-z]{3
 const pillName=(j,lang)=>{let x=String(titleIn(j,lang)||"");
   const tail=(x.match(/[:–—]\s(.*)$/)||[])[1]||"";
   x=x.replace(/\s*[:\-–—]\s.*$/,"").replace(/\b(Recruitment|Notification|Bharti|भर्ती|నియామకాలు|రిక్రూట్‌మెంట్)\b/gi,"").replace(/\b(19|20)\d\d(-\d\d)?\b/g,"")
-   .replace(/\b[\d,]+\s*(posts?|vacancies|पद|పోస్టులు)\b/gi,"").replace(/\s{2,}/g," ").replace(/[\s,:–—-]+$/,"").trim();
+   .replace(/\b[\d,]+\s*(posts?|vacancies|पद|పోస్టులు)\b/gi,"").replace(/\s{2,}/g," ").replace(/[\s,:–—-]+$/,"").replace(/\s+(?:(?:vacancies|vacancy|apply(?: online)?)(?: for| by)?|for)$/i,"").trim();
   // a bare recruiter name ("GSSC", "RRC ER") gets the role from after the colon, without counts
   if(x.split(" ").length<=2&&tail){const r=tail.replace(/\b[\d,]+\b/g,"").replace(/\b(posts?|vacancies|apply.*|no fee|and other|& other)\b/gi,"").replace(/\s{2,}/g," ").replace(/[\s,:&-]+$/,"").trim();if(r)x=`${x} ${r.split(" ").slice(0,4).join(" ").replace(/[\s,]+$/,"")}`;}
   return x||titleIn(j,lang);};
