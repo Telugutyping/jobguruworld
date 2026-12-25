@@ -514,11 +514,6 @@ let noAt = 0, noRun = null;
 const noExamIds = () => { if (!noRun || Date.now() - noAt > 600000) { noAt = Date.now(); noRun = rows(`select=id&category=eq.job&details_json->>article_html=imatch.${encodeURIComponent(NOEX)}`).then(a => a.map(r => r.id)).catch(e => { noRun = null; console.error(e); return []; }); } return noRun; };
 // the pay of a job in a short form for a table, only when the notice gives an amount or a pay level
 const payShort = t => { const s = String(t || '').replace(/[\u2010-\u2015]/g, '-').replace(/\bRs\.?\s*|₹\s*/gi, '₹').replace(/\/-/g, '').replace(/\s+/g, ' ').trim(); return s.length >= 4 && s.length <= 75 && (/₹\s?\d/.test(s) || /level[\s-]*\d/i.test(s)) ? s : ''; };
-// the towns or districts of a job in this state, from the place saved with the post
-const NOT_TOWN = /anywhere|across|all over|units|sites|india$|^various|state$/i;
-const townsOf = (r, state) => { const s = String(r.place || [r.jloc, r.jreg].filter(Boolean).join(', ')).replace(/\s*\([^)]*\)/g, ''); if (r.state !== state && !s.includes(state)) return [];
-  const a = s.replace(new RegExp(`,?\\s*${state}\\s*$`), '').replace(/\bdistricts?\b/gi, '').split(/,|\band\b/).map(x => x.trim()).filter(x => x && x !== state && x.length < 32 && !NOT_TOWN.test(x));
-  return /districts/i.test(s) ? a : a.slice(-1); }; // "Kandi, Sangareddy" is one place: the district is the last word
 // Extra facts under the list of a state, education or sector page: closing in 7 days, jobs by education, who is hiring
 export function topicFacts(key, open) {
   const g = LANDING[key], jobs = open.filter(r => r.category === 'job').sort(byLast);
@@ -531,12 +526,9 @@ export function topicFacts(key, open) {
   const name = g.h1.replace(/, Results and Hall Tickets$/, '');
   const newest = open.map(r => String(r.created_at || '')).sort().pop(), upd = newest ? nice(new Date(Date.parse(newest) + IST).toISOString().slice(0, 10)) : '';
   const pay = jobs.map(r => [r, payShort(r.salary)]).filter(x => x[1]).slice(0, 15);
-  const places = {}; if (g.group === 'State' && key !== 'central-govt-jobs') jobs.forEach(r => new Set(townsOf(r, g.label)).forEach(t => (places[t] ||= []).push(r)));
-  const pl = Object.entries(places).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   return `<section class="jgfacts"><h2>${esc(name)}: key facts</h2>${upd ? `<p class="upd">Last updated: <b>${upd}</b></p>` : ''}<table><tbody><tr><td>Open notices</td><td><b>${jobs.length}</b></td></tr>${posts ? `<tr><td>Posts in these notices</td><td><b>${posts.toLocaleString('en-IN')}</b></td></tr>` : ''}<tr><td>Closing in the next 7 days</td><td><b>${soon.length}</b></td></tr></tbody></table>`
     + (soon.length ? `<h3>Closing in the next 7 days</h3><table><thead><tr><th>Job</th><th>Last date</th></tr></thead><tbody>${soon.map(r => `<tr><td>${lk(r)}</td><td>${esc(r.last_date)}</td></tr>`).join('')}</tbody></table>` : '')
     + (pay.length > 1 ? `<h3>Pay in current notices</h3><table class="pay"><thead><tr><th>Job</th><th>Pay in the notice</th></tr></thead><tbody>${pay.map(([r, p]) => `<tr><td>${lk(r)}</td><td>${esc(p)}</td></tr>`).join('')}</tbody></table>` : '')
-    + (pl.length > 1 ? `<h3>Jobs by district or city</h3><table class="pay"><thead><tr><th>Place</th><th>Open jobs</th></tr></thead><tbody>${pl.map(([t, a]) => `<tr><td>${esc(t)}</td><td>${a.map(lk).join('<br>')}</td></tr>`).join('')}</tbody></table>` : '')
     + (edu.length ? `<h3>Jobs by education</h3><table><thead><tr><th>Education</th><th>Open notices here</th></tr></thead><tbody>${edu.map(([k, n, c]) => `<tr><td><a href="/${k}">${esc(n)}</a></td><td>${c}</td></tr>`).join('')}</tbody></table>` : '')
     + (orgs.length > 2 ? `<h3>Who is hiring now</h3><p>${orgs.map(esc).join(', ')}</p>` : '') + '</section>';
 }
