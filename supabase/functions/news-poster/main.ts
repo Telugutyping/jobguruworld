@@ -455,7 +455,7 @@ async function source(it: any) {
     if (v.same === true && v.facts) { notice = String(v.facts); break; }
   } catch (e) { tried.push("copy: " + errText(e).slice(0, 80)); }
   if (!notice && ref.length < 300) return { status: "skipped", notes: "no readable details", detail: { ...it.detail, tried } };
-  return { status: "sourced", official_url: pdf || null, detail: { ...(it.kind === "news" ? { printed: [...new Set((raw + " " + ref + " " + it.title).replace(/(\d),(?=\d)/g, "$1").match(/\d{2,6}/g) || [])].slice(0, 3000) } : {}), tried, notice, ref, hosts, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 30) } };
+  return { status: "sourced", official_url: pdf || null, detail: { ...(it.kind === "news" ? { tries: it.detail?.tries || 0, printed: [...new Set((raw + " " + ref + " " + it.title).replace(/(\d),(?=\d)/g, "$1").match(/\d{2,6}/g) || [])].slice(0, 3000) } : {}), tried, notice, ref, hosts, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 30) } };
 }
 // the news article itself: from its headline, without menus, side lists and the end of the page
 export function articleText(html: string, url: string) {
@@ -484,6 +484,11 @@ const NEWS_FACTS = 'This item is news about a CHANGE to a recruitment or exam: m
 async function facts(it: any) {
   if (it.kind === "news") {
     const f = await factsOf(it), age = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null, day = isoOk(f.last_date);
+    // the official website did not answer: asked again after 2 hours, four times at most
+    if (!it.official_url && Number(it.detail.tries || 0) < 4 && /timed out|error sending|HTTP 5\d\d/i.test(JSON.stringify(it.detail.tried || []))) {
+      await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.now() + 2 * 3600_000 }));
+      return { status: "ready", notes: "the official website did not answer, asked again in 2 hours", detail: { tries: Number(it.detail.tries || 0) + 1 } };
+    }
     const bad = SCAM.test(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice" : !it.official_url ? "no official paper found for this change" : f.relevant === false || !f.new_value ? "the change is not clear" : f.change === "more_posts" && !(it.detail.printed || []).includes(String(f.new_value).replace(/(\d),(?=\d)/g, "$1").match(/\d+/)?.[0]) ? "the new number is not printed in the paper: " + f.new_value // 25 Dec 2026: a writer added up a long table wrongly; only a printed number is ever posted
       : age !== null && age > 10 ? "old news" : f.change === "last_date" && (!day || daysFrom(day) < 0) ? "the new last date is over or not given" : "";
     if (bad) return { status: "skipped", notes: bad };
@@ -585,7 +590,7 @@ const SECTIONS: Record<string, string> = {
 // a big job (300 posts or more, or an exam that lakhs of people sit) ends with a few common questions
 SECTIONS["job+"] = SECTIONS.job + `
 12 Common questions: 3 to 5 questions that candidates really ask about this notice (for example: can a final year student apply, is there negative marking, is there an interview, can I apply for two posts), each as <p><span class="b">question</span></p><p>answer in one short sentence</p>. Only questions that the notice itself answers, and never the last date, the number of posts or how to apply, which the page already shows at the top; this section may use a fact again in a new form. Leave the section out when the notice answers fewer than 3`;
-export const secKey = (it: any) => it.kind === "job" && it.region !== "private" && (Number(it.detail?.facts?.vacancies) >= 300 || MASS.test(`${it.title_en || it.title || ""}`)) ? "job+" : it.kind;
+export const secKey = (it: any) => it.kind === "job" && it.region !== "private" && (Number(it.detail?.facts?.vacancies) >= 300 || /\b[a-z]*tet\b/i.test(`${it.title_en || it.title || ""}`) || MASS.test(`${it.title_en || it.title || ""}`)) ? "job+" : it.kind;
 const sectionsOf = (kind: string, part: number, parts: number) => { const a = SECTIONS[kind].split("\n"), n = Math.ceil(a.length / parts), cut = parts === 3 ? [0, 2, 6, a.length] : parts === 2 ? [0, n, a.length] : [0, a.length]; return a.slice(cut[part], cut[part + 1]).join("\n"); };
 // owner, 20 Dec 2026: hall tickets and results are short and sweet, with the direct link; only jobs, admissions and scholarships get the full detail
 const SHORT_KINDS = ["admit", "result", "news"];
@@ -593,7 +598,7 @@ const SHORT_KINDS = ["admit", "result", "news"];
 // owner, 25 Dec 2026: no more "Direct Link" in titles; a result or hall ticket ends with "Out" (e.g. "Kerala PSC Assistant Result 2026 Out"), in our own words
 const TITLE_RULE = (kind: string, lang = "en") => lang !== "en" ? `- TITLE and h1: written in ${lang === "te" ? "Telugu" : "Hindi"} script, only abbreviations (SSC, IBPS, BSF) in English letters. The well-known short name of the organisation or exam first, then the post, the kind of news (${lang === "te" ? "ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్" : "भर्ती, रिजल्ट, एडमिट कार्ड"}), the year, and the number of posts for a job. For news about a change, the title says the change itself: ${lang === "te" ? "పోస్టులు 8,302కు పెంపు / చివరి తేదీ పొడిగింపు" : "पद बढ़कर 8,302 हुए / अंतिम तिथि बढ़ी"}. Short, no name twice, no notice number.` : "- TITLE: the words people type into Google come first: the short well-known name of the organisation or exam (UP Police, IBPS Clerk, SSC CGL; not the long official name), the post, then " +
   ({ job: "'Recruitment' and the year, then the number of posts. Then, only when the facts give one clear amount or range for all posts and it still fits: 'Pay ₹35,400' or 'Pay up to ₹1,42,400' (never a pay level number, never a guess). Else 'Apply by 31 Dec' (the real last date) if it fits.", news: "exactly what changed, with the new number or date: 'IBPS PO 2026 Posts Increased to 8,302' or 'UPTET 2026 Last Date Extended to 30 December' or 'Exam Postponed to ...'.", result: "'Result' (or the exact kind of list) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admit: "'Admit Card' (or the exact kind of schedule) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admission: "'Admission' and the year, then the course or seats." } as any)[kind === "scholarship" ? "admission" : kind] +
-  " At most 60 letters in English. With many posts name the main one and 'Other Posts'. No notice number, no words such as Released for, no name twice, nothing that the facts do not say. The h1 has the same search words, and may be a little longer.";
+  " A teacher eligibility or entrance test is never called Recruitment: 'UPTET 2027 Notification, Apply by 30 Dec'; a test keeps its own well-known name in the title (TNTET, UPTET, CTET), not only the name of the board. At most 60 letters in English. With many posts name the main one and 'Other Posts'. No notice number, no words such as Released for, no name twice, nothing that the facts do not say. The h1 has the same search words, and may be a little longer.";
 const writePrompt = (it: any, lang: string, part: number, parts: number) => SHORT_KINDS.includes(it.kind) ? [
   `Write a SHORT and sweet news post in ${LANG[lang]} about this ${it.kind === "admit" ? "hall ticket" : it.kind === "news" ? "change (more posts, or a new date)" : "result"}. The reader wants only the news and the direct link, not a long article.`,
   "OWNER'S RULES FOR SHORT POSTS:",
@@ -688,6 +693,8 @@ export function lostRows(a: any, f: any) {
 const strip = (h: string) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 // a few letters of a sister script (Kannada in Telugu, Gujarati in Hindi): the Indian scripts share one order, so the letter is moved to the right script
 export function oneScript(a: any, l: string) {
+  // 25 Dec 2026: a Hindi or Telugu name in brackets inside an English article is taken out, so the article is not refused for it
+  if (l === "en") return JSON.parse(JSON.stringify(a).replace(/\s*[(\[][^()\[\]<>"]*[\u0900-\u0D7F][^()\[\]<>"]*[)\]]/g, ""));
   if (l !== "te" && l !== "hi") return a;
   const base = l === "te" ? 0x0C00 : 0x0900, t = JSON.stringify(a);
   const own = (t.match(l === "te" ? /[\u0C00-\u0C7F]/g : /[\u0900-\u097F]/g) || []).length;
