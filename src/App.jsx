@@ -1825,12 +1825,12 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
   return(<section style={{background:"#123a7a",color:"#fff"}}><div style={{maxWidth:1200,margin:"0 auto",padding:"16px 14px 16px",display:"flex",flexDirection:"column",gap:12}}>
     <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"10px 28px"}}>
       <h1 style={{flex:"1 1 330px",margin:0,fontSize:"clamp(21px,2.5vw,28px)",lineHeight:1.2,fontWeight:800,textWrap:"balance"}}>{h.h1}</h1>
-      {/* owner, 25 Dec 2026: the state choice sits right beside the search box, in gold so it is easy to see */}
+      {/* owner, 25 Dec 2026: the state choice sits just before the search box (middle of the blue area), in gold so it is easy to see */}
       <div style={{flex:"1 1 420px",minWidth:0,display:"flex",gap:8,alignItems:"stretch"}}>
+      <a href="/jobs-by-state" onClick={inApp(openStates)} style={{flex:"none",display:"inline-flex",alignItems:"center",gap:4,background:C.gold,color:"#1e1b4b",borderRadius:10,padding:"0 14px",fontWeight:800,fontSize:15,whiteSpace:"nowrap",textDecoration:"none"}}>📍 {T(HN.states)} ▾</a>
       <form onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{flex:1,minWidth:0,display:"flex",background:"#fff",borderRadius:10,padding:4}}>
         <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T(HN.search)} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:7,padding:"10px 12px",fontSize:16,color:C.navy,background:"#fff"}}/>
       </form>
-      <a href="/jobs-by-state" onClick={inApp(openStates)} style={{flex:"none",display:"inline-flex",alignItems:"center",gap:4,background:C.gold,color:"#1e1b4b",borderRadius:10,padding:"0 14px",fontWeight:800,fontSize:15,whiteSpace:"nowrap",textDecoration:"none"}}>📍 {T(HN.states)} ▾</a>
       </div>
     </div>
     <div className="jgquick" style={{display:"flex",flexWrap:"wrap",gap:8}}>
