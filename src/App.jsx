@@ -2493,18 +2493,17 @@ export default function App(){
   const [lang,setLangState]=useState(startLang);
   const setLang=l=>{ if(!isSiteLang(l)) return; setLangState(l); try{localStorage.setItem("jgw_lang",l);}catch(e){} };
   useEffect(()=>{ document.documentElement.lang=lang; },[lang]);
-  // First visit with no language chosen yet (owner, 25 Dec 2026): Telangana and Andhra Pradesh open in Telugu, the Hindi states
-  // in Hindi, everyone else in English. Only for real visitors (never search bots), once; the language buttons still switch it.
+  // First visit with no language chosen yet (owner, 25 Dec 2026): Telangana and Andhra Pradesh open in Telugu, everyone else
+  // in English (owner's change: Hindi only when the visitor picks it). Only for real visitors (never search bots), once; the language buttons still switch it.
   useEffect(()=>{
     try{ if(localStorage.getItem("jgw_lang")||localStorage.getItem("jg_auto_lang")) return;
       if(/bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent||"")) return; }catch(e){ return; }
-    const TE=["TG","TS","AP"], HI=["UP","BR","MP","RJ","HR","DL","UT","UK","HP","JH","CT","CG","CH"];
+    const TE=["TG","TS","AP"];
     fetch("/api/site?p=region",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>{
       try{ localStorage.setItem("jg_auto_lang","1"); if(!x||x.c!=="IN"||localStorage.getItem("jgw_lang")) return;
-        const r=String(x.r||"").toUpperCase(), l=TE.includes(r)?"te":HI.includes(r)?"hi":null;
+        const r=String(x.r||"").toUpperCase(), l=TE.includes(r)?"te":null;
         if(l) setLang(l); }catch(e){}
     }).catch(()=>{});
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
   // A tap on an article's own language buttons switches the whole site too
   useEffect(()=>{
