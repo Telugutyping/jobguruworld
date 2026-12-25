@@ -1817,7 +1817,7 @@ const boxName=(j,lang)=>pillName(j,lang).replace(/\s*,\s*walk[- ]?in\b.*$/i,"").
 const pickDated=(a,n)=>{const g=j=>isBig(j)||(j.posts||0)>=100;return [...a.filter(g),...a.filter(j=>!g(j))].slice(0,n).sort((x,y)=>x.examDate.localeCompare(y.examDate));};
 // the State button on the front page opens the menu's box of states (her choice, 25 Dec 2026: a box, not one long list)
 const openStates=()=>window.dispatchEvent(new Event("jgw-states"));
-const PRIV_L={en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"}, POST_L={en:"Post your job here",hi:"अपनी नौकरी यहाँ डालें",te:"మీ ఉద్యోగ ప్రకటన ఇక్కడ ఇవ్వండి"};
+const PRIV_L={en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"}, POST_L={en:"Post Your Job Here FREE",hi:"अपनी नौकरी यहाँ FREE डालें",te:"మీ ఉద్యోగ ప్రకటన ఇక్కడ FREE గా ఇవ్వండి"};
 function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
   const T=o=>L3(o,lang), go=x=>inApp(()=>pickState(x));
   const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:42,padding:"0 15px",display:"inline-flex",alignItems:"center",background:"none",cursor:"pointer",whiteSpace:"nowrap"};
