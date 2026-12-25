@@ -1777,13 +1777,14 @@ function TopicHero({topic,count,onClose}){
     :L3({en:`${name} Jobs ${Y}`,hi:`${name} नौकरियाँ ${Y}`,te:`${name} ఉద్యోగాలు ${Y}`},lang);
   const sub=L3({en:`${count} open ${count===1?"post":"posts"} · last date, days left and place of work for each`,hi:`${count} खुली पोस्ट · हर पोस्ट की अंतिम तिथि, बचे दिन और कार्यस्थल`,te:`${count} తెరిచి ఉన్న ప్రకటనలు · ప్రతి దానికి చివరి తేదీ, మిగిలిన రోజులు, పని చేసే ప్రదేశం`},lang);
   return(
-    <div className="jgtopichero" style={{position:"relative",height:190,borderRadius:14,overflow:"hidden",marginBottom:14,background:"#0f172a",color:"#fff",boxShadow:"0 6px 18px rgba(15,23,42,.25)"}}>
-      <img src={photoSrc(topicPic(topic))} onError={photoFallback(topicPic(topic))} alt="" width="900" height="378" decoding="async" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>
-      <div style={{position:"absolute",inset:0,background:"linear-gradient(90deg,rgba(2,6,23,.86) 0%,rgba(2,6,23,.6) 55%,rgba(2,6,23,.18) 100%),linear-gradient(0deg,rgba(2,6,23,.5) 0%,rgba(2,6,23,0) 55%)"}}/>
-      <div style={{position:"relative",height:"100%",boxSizing:"border-box",padding:"16px 18px",width:"82%",display:"flex",flexDirection:"column",justifyContent:"space-between"}}>
-        <button onClick={onClose} style={{alignSelf:"flex-start",background:"rgba(255,255,255,.16)",color:"#fff",border:"1px solid rgba(255,255,255,.35)",borderRadius:20,padding:"4px 12px",fontSize:12.5,fontWeight:800,cursor:"pointer"}}>← {L3({en:"All jobs",hi:"सभी नौकरियाँ",te:"అన్ని ఉద్యోగాలు"},lang)}</button>
-        <h1 style={{margin:0,fontSize:26,fontWeight:900,lineHeight:1.2,color:"#fde047",textShadow:"0 2px 8px rgba(0,0,0,.7)"}}>{title}</h1>
-        <div style={{fontSize:14,fontWeight:800,lineHeight:1.4,textShadow:"0 1px 4px rgba(0,0,0,.8)"}}>{sub}</div>
+    <div className="jgtopichero" style={{background:"#123a7a",color:"#fff",borderRadius:12,padding:"12px 16px",marginBottom:12,display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 18px"}}>
+      <div style={{flex:"1 1 300px",minWidth:0}}>
+        <h1 style={{margin:0,fontSize:"clamp(21px,2.5vw,27px)",fontWeight:800,lineHeight:1.2}}>{title}</h1>
+        <div style={{fontSize:15,lineHeight:1.4,marginTop:3,color:"#dbe6f7"}}>{sub}</div>
+      </div>
+      <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+        {g==="state"&&<button type="button" onClick={openStates} style={{background:"#fff",color:"#123a7a",border:0,borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:800,cursor:"pointer"}}>{L3({en:"Change state",hi:"राज्य बदलें",te:"రాష్ట్రం మార్చండి"},lang)} ▾</button>}
+        <button type="button" onClick={onClose} style={{background:"none",color:"#fff",border:"1px solid #7f9ccb",borderRadius:999,minHeight:42,padding:"0 15px",fontSize:15.5,fontWeight:700,cursor:"pointer"}}>← {L3({en:"All jobs",hi:"सभी नौकरियाँ",te:"అన్ని ఉద్యోగాలు"},lang)}</button>
       </div>
     </div>);
 }
@@ -1828,6 +1829,8 @@ const dayMon=(d,lang)=>{const p=dateParts(d,lang);return p?`${p.day} ${p.mon}`:"
 const boxName=(j,lang)=>pillName(j,lang).replace(/\s*,\s*walk[- ]?in\b.*$/i,"").replace(/\s*,?\s+[\d,]{2,}\s*(?:పోస్టు|పోస్ట్|पद|पोस्ट).*$/,"").trim();
 // up to n dated items: the all-India and 100+ post ones first, then the rest, shown in date order
 const pickDated=(a,n)=>{const g=j=>isBig(j)||(j.posts||0)>=100;return [...a.filter(g),...a.filter(j=>!g(j))].slice(0,n).sort((x,y)=>x.examDate.localeCompare(y.examDate));};
+// the State button on the front page opens the menu's box of states (her choice, 25 Dec 2026: a box, not one long list)
+const openStates=()=>window.dispatchEvent(new Event("jgw-states"));
 function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
   const T=o=>L3(o,lang), go=x=>inApp(()=>pickState(x));
   const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:42,padding:"0 15px",display:"inline-flex",alignItems:"center",background:"none",cursor:"pointer",whiteSpace:"nowrap"};
@@ -1837,15 +1840,14 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
       <h1 style={{flex:"1 1 330px",margin:0,fontSize:"clamp(21px,2.5vw,28px)",lineHeight:1.2,fontWeight:800,textWrap:"balance"}}>{h.h1}</h1>
       <form onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{flex:"1 1 420px",minWidth:0,display:"flex",background:"#fff",borderRadius:10,padding:4}}>
         <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T(HN.search)} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:7,padding:"10px 12px",fontSize:16,color:C.navy,background:"#fff"}}/>
-        <select aria-label={T(HN.allStates)} value="" onChange={e=>{const x=TOPICS.state.find(s=>s[0]===e.target.value);if(x)pickState(x);}} className="jgstsel" style={{border:0,borderLeft:"1px solid #d5deeb",background:"#fff",fontSize:16,color:C.navy,padding:"0 6px",width:126}}>
-          <option value="">{T(HN.allStates)}</option>{TOPICS.state.map(x=><option key={x[0]} value={x[0]}>{topicName(x,lang)}</option>)}</select>
+        <button type="button" aria-label={T(HN.allStates)} onClick={openStates} style={{border:0,borderLeft:"1px solid #d5deeb",background:"#fff",borderRadius:"0 7px 7px 0",fontSize:16,fontWeight:700,color:C.navy,padding:"0 12px",whiteSpace:"nowrap",cursor:"pointer"}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్రం"},lang)} ▾</button>
       </form>
     </div>
     <div className="jgquick" style={{display:"flex",flexWrap:"wrap",gap:8}}>
       {["railway-jobs","bank-jobs"].map(sec).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
       <button type="button" onClick={()=>setSearch("SSC")} style={pill}>SSC</button>
       {["police-jobs","defence-jobs","teaching-jobs"].map(sec).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
-      <a href="/jobs-by-state" style={pill}>{T(HN.states)}</a>
+      <a href="/jobs-by-state" onClick={inApp(openStates)} style={pill}>{T(HN.states)} ▾</a>
     </div>
     {trending.length>0&&<div className="jgquick" style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}>
       <strong style={{color:C.gold,fontSize:15}}>{T(HN.trend)}</strong>
@@ -1994,7 +1996,7 @@ function HomePage({setPage,setSelectedJob}){
           {pj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
           {!pj.length&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Private company jobs and interviews will show here. We post only from a company's own official careers page, never ads that ask you for money.",hi:"प्राइवेट कंपनियों की नौकरियाँ और इंटरव्यू यहाँ दिखेंगे। हम केवल कंपनी की अपनी आधिकारिक करियर साइट से पोस्ट करते हैं, पैसे माँगने वाले विज्ञापन कभी नहीं।",te:"ప్రైవేట్ కంపెనీ ఉద్యోగాలు, ఇంటర్వ్యూలు ఇక్కడ కనిపిస్తాయి. కంపెనీ సొంత అధికారిక కెరీర్ పేజీ నుండి మాత్రమే పోస్ట్ చేస్తాం, డబ్బులు అడిగే ప్రకటనలు ఎప్పుడూ కాదు."},lang)}</li>}
         </Box>);})():!q&&st?(()=>{const g=topicGroup(st),sj=g==="keys"?[]:jobs.filter(j=>inTopic(st,j)),sr=g==="edu"?[]:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i);return(
-        <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid}>
+        <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid} ulClass="jgtwo">
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {topicGroup(st)==="state"?L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang):L3({en:"Show all jobs",hi:"सभी नौकरियाँ दिखाएँ",te:"అన్ని ఉద్యోగాలు చూపించు"},lang)}</button></li>
           {(()=>{const rr=sr.filter(j=>j.category!=="admit"),aa=sr.filter(j=>j.category==="admit");
             const tabs=[["jobs",{en:"Jobs",hi:"नौकरियाँ",te:"ఉద్యోగాలు"},sj.length],["results",{en:"Results",hi:"रिजल्ट",te:"ఫలితాలు"},rr.length],["admit",{en:"Hall Tickets",hi:"हॉल टिकट",te:"హాల్ టికెట్లు"},aa.length]].filter(x=>x[2]>0);
@@ -2511,6 +2513,7 @@ function Site(){
   // "State" button in the second menu row: a list of every state opens just below it; a tap shows that state's posts on the front page
   const [stMenu,setStMenu]=useState(()=>{try{return new URLSearchParams(window.location.search).has("states");}catch(e){return false;}});
   const [moreMenu,setMoreMenu]=useState(false);
+  useEffect(()=>{const f=()=>{setStMenu(o=>!o);setMoreMenu(false);setLgMenu(false);};window.addEventListener("jgw-states",f);return()=>window.removeEventListener("jgw-states",f);},[]);
   const menuCounts=useMenuCounts();
   // the topic links of the second menu row; in the phone panel they show as tiles
   const has=k=>!menuCounts||menuCounts[k]==null||menuCounts[k]>0;
@@ -2592,7 +2595,7 @@ function Site(){
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
         @media (max-width:720px){.jgmenu2{display:none!important}.jgmobrow{display:flex!important}.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:nowrap!important;overflow-x:auto;gap:2px!important}.jgtabs a{font-size:15px!important;padding:6px 8px!important}.jglogo{flex:1}.jghot{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.jghotload{min-height:38px!important}}
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-        .jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}
+        @media(min-width:900px){.jgtwo{display:grid;grid-template-columns:1fr 1fr;align-content:start}.jgtwo>li{grid-column:1/-1}.jgtwo>li.jgrow{grid-column:auto;border-right:1px solid #dde3ec}}.jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}
         *{box-sizing:border-box}
         ::-webkit-scrollbar{width:5px;height:5px}
         ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
