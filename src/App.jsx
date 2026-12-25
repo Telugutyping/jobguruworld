@@ -1818,7 +1818,7 @@ const pickDated=(a,n)=>{const g=j=>isBig(j)||(j.posts||0)>=100;return [...a.filt
 // the State button on the front page opens the menu's box of states (her choice, 25 Dec 2026: a box, not one long list)
 const openStates=()=>window.dispatchEvent(new Event("jgw-states"));
 const PRIV_L={en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"}, POST_L={en:"Post your job here",hi:"अपनी नौकरी यहाँ डालें",te:"మీ ఉద్యోగ ప్రకటన ఇక్కడ ఇవ్వండి"};
-function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
+function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
   const T=o=>L3(o,lang), go=x=>inApp(()=>pickState(x));
   const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:42,padding:"0 15px",display:"inline-flex",alignItems:"center",background:"none",cursor:"pointer",whiteSpace:"nowrap"};
   const sec=k=>TOPICS.sector.find(x=>x[0]===k);
@@ -1836,6 +1836,8 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open}){
       <a href="/private-jobs" style={pill}>{T(PRIV_L)}</a>
       <a href="/post-a-job" style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}>{T(POST_L)}</a>
     </div>
+    {/* the line keeps its place while the posts load, so the page does not jump */}
+    {wait&&!trending.length&&<div style={{height:33}}/>}
     {trending.length>0&&<div className="jgquick" style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}>
       <strong style={{color:C.gold,fontSize:15}}>{T(HN.trend)}</strong>
       {trending.map(j=>{const out=linkOf(j),p=out?{href:out,target:"_blank",rel:"noopener nofollow"}:{href:hrefIn(j,lang),onClick:inApp(()=>open(j))};
@@ -1884,7 +1886,7 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
   return(<div style={{display:"flex",flexDirection:"column",gap:14}}>
     <style>{`.jgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.jgmain{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}.jglow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}.jgline:hover{text-decoration:underline}
       @media(max-width:980px){.jgmain{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){.jgedu{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%}}`}</style>
-    {loading?<div style={{...FCARD,minHeight:narrow?300:370}}/>:narrow?(cur&&<section style={{...FCARD,padding:"10px 12px 12px"}}>
+    {loading?<div style={{...FCARD,minHeight:narrow?388:346}}/>:narrow?(cur&&<section style={{...FCARD,padding:"10px 12px 12px"}}>
       <div style={{display:"flex",gap:2,background:"#eef2f8",borderRadius:9,padding:3,marginBottom:4}}>{boxes.map(x=>{const on=x[0]===cur[0];return <button key={x[0]} type="button" aria-pressed={on} onClick={()=>setBox(x[0])} style={{flex:"1 1 auto",border:0,borderRadius:7,minHeight:44,padding:"2px 4px",fontSize:13.5,lineHeight:1.2,fontWeight:800,cursor:"pointer",background:on?"#123a7a":"transparent",color:on?"#fff":"#123a7a"}}>{x[1]}</button>;})}</div>
       {cur[2]}{cur[3]}
     </section>):(<div className="jgcards">
@@ -1892,6 +1894,7 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
       {examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}<a href="/exam-calendar" style={FMORE}>{L3({en:"Full calendar",hi:"पूरा कैलेंडर",te:"పూర్తి క్యాలెండర్"},lang)} →</a></section>}
       {resRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.results}</h2>{resRows}{more("results","/results",T(HN.allResults))}</section>}
     </div>)}
+    {loading&&<div style={{height:104,borderRadius:12,background:C.navy}}/>}
     {!loading&&b&&<a {...(examPageOf(b)?{href:"/"+examPageOf(b)[0]}:{href:hrefIn(b,lang),onClick:inApp(()=>open(b))})} style={{position:"relative",display:"block",height:104,borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff"}}>
       <img src={`/slides/${slideLook(b).img}.svg`} alt="" width="800" height="300" loading="lazy" style={{position:"absolute",right:0,top:0,width:"58%",height:"100%",objectFit:"cover",objectPosition:"70% 50%"}}/>
       <span style={{position:"absolute",left:0,top:0,bottom:0,width:"66%",background:C.navy,borderRadius:"0 52px 52px 0",padding:"0 18px",display:"flex",flexDirection:"column",justifyContent:"center",gap:3}}>
@@ -1944,11 +1947,12 @@ function HomePage({setPage,setSelectedJob}){
   const pickState=x=>{startTransition(()=>{setSt(x);setSearch("");});try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}};
   const jobs=useLiveJobs();
   const rawRes=useLiveCategory("result",false);
-  const admits=useLiveAdmitCards()||[];
+  const rawAdm=useLiveAdmitCards(), admits=rawAdm||[];
   const admissions=useLiveAdmissions()||[];
   const keysRaw=useLiveCategory("key",false)||[];
   // posts increased, last date extended, exam date changed: the newest few, 45 days at most (page /job-news)
-  const jobNews=(useLiveCategory("news",false)||[]).filter(j=>!j.createdAt||Date.now()-Date.parse(j.createdAt)<45*864e5).slice(0,10);
+  const rawNews=useLiveCategory("news",false);
+  const jobNews=(rawNews||[]).filter(j=>!j.createdAt||Date.now()-Date.parse(j.createdAt)<45*864e5).slice(0,10);
   // a topic page opens on its Jobs tab (her video report, Dec 23: never mix jobs and results in one list)
   const [tTab,setTTab]=useState("jobs");
   useEffect(()=>{setTTab("jobs");},[st]);
@@ -1967,16 +1971,20 @@ function HomePage({setPage,setSelectedJob}){
   const trending=[tj[0],tr[0],tj[1],tr[1]].filter(Boolean);
   const specialOf=k=>{const R=SPECIAL[k].re,txt=j=>`${j.title||""} ${j.teluguTitle||""} ${j.hindiTitle||""}`;return [...jobs,...(k==="scholar"||k==="intern"?admissions:[])].filter((j,i,a)=>R.test(txt(j))&&a.findIndex(y=>y.id===j.id)===i);};
   // While the first lists load, keep their space so the page does not jump when they arrive.
-  const loading=jobs.length===0&&rawRes===null;
+  // Wait for jobs, results and hall tickets; after 4 seconds show whatever has come, so one slow list never holds the page.
+  const [late,setLate]=useState(false);
+  useEffect(()=>{const x=setTimeout(()=>setLate(true),4000);return()=>clearTimeout(x);},[]);
+  const loading=late?jobs.length===0&&rawRes===null:jobs.length===0||rawRes===null||rawAdm===null;
   const q=useDeferredValue(search).trim().toLowerCase();
   const match=j=>[j.title,j.org,j.orgCode,j.teluguTitle,j.hindiTitle].some(x=>x&&x.toLowerCase().includes(q));
   const found=q?[...jobs,...results,...admits,...admissions].filter(match):[];
   const resNote=j=>j.resultDate?`${h.released}: ${fmtDate(j.resultDate)}`:null;
   const admNote=j=>j.examDate?`${h.examOn}: ${fmtDate(j.examDate)}`:j.lastDate?`${L3(LASTDATE,lang)}: ${j.lastDate}`:null;
   return(
-    <>{plain&&<HomeHero lang={lang} h={h} search={search} setSearch={setSearch} pickState={pickState} trending={trending} open={open}/>}
+    <>{plain&&<HomeHero lang={lang} h={h} search={search} setSearch={setSearch} pickState={pickState} trending={trending} open={open} wait={loading}/>}
     <div style={{maxWidth:1200,margin:"0 auto",padding:"14px 12px 24px"}}>
       {plain&&!q&&jobNews.length>0&&<NewsLine items={jobNews} open={open} lang={lang}/>}
+      {plain&&!q&&rawNews===null&&<div className="jgtick"/>}
       {!q&&isTopic(st)&&(()=>{const g=topicGroup(st);const n=(g==="keys"?0:jobs.filter(j=>inTopic(st,j)).length)+(g==="edu"?0:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i).length);return <TopicHero topic={st} count={n} onClose={()=>startTransition(()=>setSt(null))}/>;})()}
       {!plain&&<div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 12px",marginBottom:10}}>
         {!isTopic(st)&&<h1 style={{fontSize:20,fontWeight:900,color:C.navy,margin:0,flex:"1 1 260px",lineHeight:1.3}}>{h.h1}</h1>}
