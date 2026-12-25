@@ -17,7 +17,7 @@ const TYPES = ['Full time', 'Part time', 'Contract', 'Internship', 'Freelance', 
 // kind of work, with skills that can be added with one tap
 const AREAS = {
   'IT and software': ['Python', 'Java', 'JavaScript', 'React', 'Node.js', 'SQL', '.NET', 'PHP', 'Android', 'Flutter', 'Git', 'Software testing', 'AWS', 'Azure', 'DevOps', 'Cyber security', 'SAP', 'Salesforce'],
-  'AI, data and analytics': ['Python', 'SQL', 'Machine learning', 'Deep learning', 'Generative AI', 'Prompt writing', 'AI agents', 'Data analysis', 'Power BI', 'Tableau', 'Excel', 'Statistics'],
+  'AI, data and analytics': ['Python', 'SQL', 'Machine learning', 'Deep learning', 'Generative AI', 'Prompt writing', 'AI agents', 'RAG', 'MCP', 'AI governance', 'Data analysis', 'Power BI', 'Tableau', 'Excel', 'Statistics'],
   'Design, DTP and video': ['Photoshop', 'Illustrator', 'InDesign', 'CorelDRAW', 'PageMaker', 'Canva', 'Figma', 'Premiere Pro', 'After Effects', 'Telugu typing', 'Hindi typing', 'English typing'],
   'Digital marketing and content': ['SEO', 'Google Ads', 'Meta Ads', 'Social media', 'Content writing', 'Email marketing', 'WordPress', 'Google Analytics'],
   'Office, admin and data entry': ['MS Word', 'Excel', 'PowerPoint', 'Computer typing', 'Data entry', 'Email writing', 'Filing'],
@@ -30,15 +30,25 @@ const AREAS = {
   'Hotel, shop and house work': ['Cooking', 'Serving', 'Housekeeping', 'Billing', 'Store work'],
   'Other work': [],
 };
+// owner, 25 Dec 2026: the tools companies use most, by purpose (chat, coding and video tools checked in 2026 surveys)
 const AI = [
-  ['Writing and research', ['ChatGPT', 'Claude', 'Gemini', 'Microsoft Copilot', 'Perplexity', 'NotebookLM']],
-  ['Coding', ['GitHub Copilot', 'Claude Code', 'Cursor', 'Codex', 'Replit']],
-  ['Images and design', ['Midjourney', 'Adobe Firefly', 'Canva AI', 'Figma AI']],
-  ['Video', ['Google Veo', 'Runway', 'Kling', 'HeyGen']],
-  ['Voice and music', ['ElevenLabs', 'Suno']],
-  ['Automation', ['n8n', 'Zapier', 'Make']],
-  ['Building AI apps', ['OpenAI API', 'Claude API', 'Gemini API', 'LangChain', 'Hugging Face', 'PyTorch', 'TensorFlow']],
+  ['Everyday office work', ['ChatGPT', 'Microsoft Copilot', 'Claude', 'Gemini', 'Grammarly', 'Notion AI']],
+  ['Research and study', ['Perplexity', 'NotebookLM']],
+  ['Coding', ['Claude Code', 'GitHub Copilot', 'Codex', 'Cursor', 'Gemini Code Assist']],
+  ['Images and design', ['Canva AI', 'Adobe Firefly', 'Midjourney', 'Figma AI']],
+  ['Video', ['HeyGen', 'Synthesia', 'Runway', 'Google Veo']],
+  ['Voice', ['ElevenLabs']],
+  ['Data and reports', ['Power BI Copilot', 'Copilot in Excel', 'Tableau AI']],
+  ['Sales and customer care', ['Salesforce Agentforce', 'HubSpot AI', 'Zendesk AI']],
+  ['Meeting notes', ['Zoom AI Companion', 'Otter', 'Fireflies']],
+  ['Automation', ['Zapier', 'Make', 'n8n', 'Power Automate', 'UiPath']],
+  ['Building AI apps and agents', ['OpenAI API', 'Claude API', 'Gemini API', 'AWS Bedrock', 'Azure AI', 'Google Vertex AI', 'LangChain', 'LangGraph', 'CrewAI', 'Hugging Face', 'PyTorch', 'TensorFlow']],
 ];
+// the groups shown first for each kind of work; "Show all AI tools" opens the rest
+const AI_FOR = {
+  'IT and software': [0, 2, 9, 10], 'AI, data and analytics': [0, 2, 6, 9, 10], 'Design, DTP and video': [0, 3, 4, 5], 'Digital marketing and content': [0, 1, 3, 4, 5, 7],
+  'Office, admin and data entry': [0, 6, 8, 9], 'Accounts and finance': [0, 6, 9], 'Sales, customer care and BPO': [0, 7, 8], 'Teaching and training': [0, 1, 3, 4], 'Hospital and health': [0, 1], 'Engineering and factory': [0, 1, 6],
+};
 const AI_NEED = ['Not needed', 'Good to have', 'Must have'];
 const groupOpts = g => g.map(([n, a]) => `<optgroup label="${n}">${a.map(x => `<option>${x}</option>`).join('')}</optgroup>`).join('');
 const opts = a => a.map(x => `<option>${x}</option>`).join('');
@@ -60,7 +70,7 @@ ${L('branch', 'Branch, subject or certificate', '<input maxlength="160">', 'Exam
 ${L('skills', 'Key skills *', '<input required maxlength="400">', 'Write them, or tap the ones below')}
 <div class="chips" id="sk" role="group" aria-label="Skills to add"></div>
 ${L('ai_need', 'AI skills *', `<select required><option value="">Choose</option>${opts(AI_NEED)}</select>`, 'Does the person need to use AI tools?')}
-<div class="ai" id="ai" hidden><p class="help">Tap the AI tools the person will use.</p>${AI.map(([n, a]) => `<h3>${n}</h3><div class="chips" role="group" aria-label="${n}">${a.map(x => `<button type="button" aria-pressed="false" data-g="${n}">${x}</button>`).join('')}</div>`).join('')}${L('ai_other', 'Other AI tool', '<input maxlength="100">')}</div>
+<div class="ai" id="ai" hidden><p class="help">Tap the AI tools the person will use.</p>${AI.map(([n, a], i) => `<div class="g" data-i="${i}"><h3>${n}</h3><div class="chips" role="group" aria-label="${n}">${a.map(x => `<button type="button" aria-pressed="false" data-g="${n}">${x}</button>`).join('')}</div></div>`).join('')}<button type="button" class="btn b2" id="all">Show all AI tools</button>${L('ai_other', 'Other AI tool', '<input maxlength="100">')}</div>
 ${L('details', 'About the work *', '<textarea required maxlength="4000"></textarea>', 'Write what the person will do, work timings and who can apply')}
 <h2>How to apply</h2><p>Give a link, an email, or both.</p>
 <div class="two">${L('apply_url', 'Apply link', '<input type="url" maxlength="400" placeholder="https://">')}${L('apply_email', 'Apply email', '<input type="email" maxlength="120">', 'Shown on the website')}
@@ -81,9 +91,11 @@ var d=new Date(Date.now()+2*864e5),e=new Date(Date.now()+90*864e5),s=function(x)
 var A=${JSON.stringify(AREAS)},has=function(x){return f.skills.value.split(",").some(function(v){return v.trim().toLowerCase()===x.toLowerCase()})},sync=function(){Array.prototype.forEach.call($("sk").children,function(b){b.setAttribute("aria-pressed",String(has(b.textContent)))})};
 f.category.onchange=function(){var c=$("sk");c.textContent="";(A[f.category.value]||[]).forEach(function(x){var b=document.createElement("button");b.type="button";b.textContent=x;b.onclick=function(){var v=f.skills.value.split(",").map(function(t){return t.trim()}).filter(Boolean);v=has(x)?v.filter(function(t){return t.toLowerCase()!==x.toLowerCase()}):v.concat(x);v=v.join(", ");if(v.length<=400)f.skills.value=v;sync()};c.appendChild(b)});sync()};f.skills.oninput=sync;
 f.ai_need.onchange=function(){$("ai").hidden=!f.ai_need.value||f.ai_need.value==="Not needed"};
-var T=$("ai").querySelectorAll("button");Array.prototype.forEach.call(T,function(b){b.onclick=function(){b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"))}});
+var T=$("ai").querySelectorAll(".chips button");Array.prototype.forEach.call(T,function(b){b.onclick=function(){b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"))}});
 var tools=function(){if($("ai").hidden)return"";var g={},o=[];Array.prototype.forEach.call(T,function(b){if(b.getAttribute("aria-pressed")==="true")(g[b.dataset.g]=g[b.dataset.g]||[]).push(b.textContent)});for(var k in g)o.push(k+": "+g[k].join(", "));var x=f.ai_other.value.replace(/[;]/g,",").trim();if(x)o.push("Other: "+x);return o.join("; ")};
-f.category.onchange();f.ai_need.onchange();
+var W=${JSON.stringify(AI_FOR)},open=false,groups=function(){var w=W[f.category.value]||[0],more=false;Array.prototype.forEach.call($("ai").querySelectorAll(".g"),function(g){var show=open||w.indexOf(+g.dataset.i)>-1||!!g.querySelector("[aria-pressed=true]");g.hidden=!show;if(!show)more=true});$("all").hidden=!more};
+$("all").onclick=function(){open=true;groups()};f.category.addEventListener("change",function(){open=false;groups()});
+f.category.onchange();f.ai_need.onchange();groups();
 var bad=function(n,t){Array.prototype.forEach.call(f.elements,function(x){x.classList.remove("bad")});$("m").textContent=t;$("m").hidden=false;var x=n&&f.elements[n];if(x){x.classList.add("bad");x.focus();}};
 f.addEventListener("submit",function(ev){ev.preventDefault();$("m").hidden=true;p={};new FormData(f).forEach(function(v,n){p[n]=String(v).trim()});p.ai_tools=tools();delete p.ai_other;
 for(var i=0;i<f.elements.length;i++){var x=f.elements[i];if(x.name&&x.required&&!x.value.trim())return bad(x.name,"Please fill every box marked *.");if(x.name&&x.value&&!x.checkValidity())return bad(x.name,x.type==="url"?"Please write the full address, starting with https://":x.name==="last_date"?"The last date should be 2 to 90 days from today.":"Please check this box.");}
