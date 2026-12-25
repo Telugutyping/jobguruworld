@@ -559,8 +559,9 @@ const sectionsOf = (kind: string, part: number, parts: number) => { const a = SE
 // owner, 20 Dec 2026: hall tickets and results are short and sweet, with the direct link; only jobs, admissions and scholarships get the full detail
 const SHORT_KINDS = ["admit", "result"];
 // owner, 22 Dec 2026: titles match what people type into Google (research: name + year first, then posts or "Out" and "Direct Link", about 60 letters)
+// owner, 25 Dec 2026: no more "Direct Link" in titles; a result or hall ticket ends with "Out" (e.g. "Kerala PSC Assistant Result 2026 Out"), in our own words
 const TITLE_RULE = (kind: string, lang = "en") => lang !== "en" ? `- TITLE and h1: written in ${lang === "te" ? "Telugu" : "Hindi"} script, only abbreviations (SSC, IBPS, BSF) in English letters. The well-known short name of the organisation or exam first, then the post, the kind of news (${lang === "te" ? "ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్" : "भर्ती, रिजल्ट, एडमिट कार्ड"}), the year, and the number of posts for a job. Short, no name twice, no notice number.` : "- TITLE: the words people type into Google come first: the short well-known name of the organisation or exam (UP Police, IBPS Clerk, SSC CGL; not the long official name), the post, then " +
-  ({ job: "'Recruitment' and the year, then the number of posts. Add 'Apply by 31 Dec' (the real last date) only if it still fits.", result: "'Result' (or the exact kind of list) and the year, then 'Out: Direct Link' only when the facts give a link for it.", admit: "'Admit Card' (or the exact kind of schedule) and the year, then 'Out: Direct Link' only when the facts give a link for it.", admission: "'Admission' and the year, then the course or seats." } as any)[kind === "scholarship" ? "admission" : kind] +
+  ({ job: "'Recruitment' and the year, then the number of posts. Add 'Apply by 31 Dec' (the real last date) only if it still fits.", result: "'Result' (or the exact kind of list) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admit: "'Admit Card' (or the exact kind of schedule) and the year, then 'Out' only when the facts give a link for it. Never the words 'Direct Link'.", admission: "'Admission' and the year, then the course or seats." } as any)[kind === "scholarship" ? "admission" : kind] +
   " At most 60 letters in English. With many posts name the main one and 'Other Posts'. No notice number, no words such as Released for, no name twice, nothing that the facts do not say. The h1 has the same search words, and may be a little longer.";
 const writePrompt = (it: any, lang: string, part: number, parts: number) => SHORT_KINDS.includes(it.kind) ? [
   `Write a SHORT and sweet news post in ${LANG[lang]} about this ${it.kind === "admit" ? "hall ticket" : "result"}. The reader wants only the news and the direct link, not a long article.`,
@@ -693,6 +694,8 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   // owner, 24 Dec 2026: never "as per rules", "as per schedule", "check notification": a table row or a sentence that says only
   // that is taken out, whichever free AI wrote it; the rest of the paragraph stays
   // owner, 25 Dec 2026 (strict rule): no other job site is ever named in our articles; a sentence or table row that names one is taken out
+  // owner, 25 Dec 2026: no "Direct Link" in a title or headline, whichever writer wrote it
+  for (const k of ["title", "h1"]) a[k] = String(a[k] || "").replace(/\s*[:\-–|,]?\s*(direct\s+link|डायरेक्ट\s*लिंक|डायरेक्ट\s*लिंक|డైరెక్ట్\s*లింక్)\s*$/i, "").trim();
   const vague = new RegExp(UNKNOWN.source + "|" + RIVALS.source, "i");
   const cut = (h: string) => ("<>" + String(h)).replace(/<tr\b[^>]*>((?:(?!<\/tr>)[\s\S])*)<\/tr>/gi, (t, inner) => vague.test(strip(inner)) ? "" : t)
     .replace(/>([^<]+)(?=<|$)/g, (_t, txt) => ">" + txt.split(/(?<=[.!?।])\s+/).filter((x: string) => !vague.test(x)).join(" ")).slice(2).replace(/<(li|p)\b[^>]*>\s*<\/\1>/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "").replace(/(?:<(p|li|strong|b)\b[^>]*>\s*)?[A-Z][\w ]{0,30}:\s*(?:<\/(p|li|strong|b)>\s*)*$/, "").replace(/(^|\.\s)[A-Z][\w ]{0,25}:\s*(?=[A-Z][\w ]{0,25}:)/g, "$1").replace(/(?:<(p|li)\b[^>]*>\s*)+$/, "");
@@ -1209,6 +1212,7 @@ export function titleOk(neu: string, old: string, known: string, kind: string, h
   if (/[^\x20-\x7e\u2013\u20b9]/.test(neu)) return "other letters";
   for (const n of neu.replace(/(\d),(?=\d)/g, "$1").match(/\d+/g) || []) if (!new RegExp("(^|\\D)0*" + Number(n) + "(\\D|$)").test(src)) return "number " + n;
   const years = old.match(/\b20\d\d\b/g) || []; if (years.length && !years.some((y) => neu.includes(y))) return "year lost";
+  if (/\b(direct link|link)\b/i.test(neu)) return "no direct link words (owner, 25 Dec 2026)";
   if (/\b(out|direct link|link)\b/i.test(neu) && !(hasLink && ["result", "admit"].includes(kind))) return "no direct link";
   if (kind === "admit" && /\bout\b/i.test(neu) && !/\b(out|released|download|issued)\b/i.test(old + " " + seen)) return "not known to be out";
   // a short name (MCD, DHC) only when the old title or the news lists use it: a name nobody types brings nobody
