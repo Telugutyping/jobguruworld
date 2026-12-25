@@ -437,6 +437,11 @@ async function source(it: any) {
       try {
         const p = await get(u); if (!p.bytes || p.bytes.length > 8_000_000) { tried.push("no usable PDF: " + u); continue; }
         const v = await gemini([{ inline_data: { mime_type: "application/pdf", data: b64(p.bytes) } }, { text: `Is this document the official notice for: ${item}? It must be the same organisation and the same ${it.kind === "news" ? "recruitment" : "posts, exam or course"}.${stage}\nReturn JSON {"same":true/false,"what":"one line","facts":"if same: every fact a candidate needs, in plain English lines: number, date, posts, category-wise vacancies, pay, qualification, experience, age and relaxation, fee, all dates and times, how and where to apply, address, email, websites, selection, exam pattern with marks and time, syllabus, exam centres, documents, and every condition or rule. Each post with its own qualification, number and pay. Leave nothing out. Copy figures exactly. Else empty"}` }], 24000);
+        // a table of numbers often does not name the exam in full: the new number of the news, printed in the office's own changed paper, is proof enough
+        if (it.kind === "news" && v.same !== true) {
+          const t = await pdfText(p.bytes).catch(() => ""), flat = t.replace(/(\d),(?=\d)/g, "$1"), nums = (String(it.title).replace(/(\d),(?=\d)/g, "$1").match(/\b\d{3,6}\b/g) || []).filter((n) => !/^20\d\d$/.test(n));
+          if (/updated|revised|corrigendum|extend|addendum/i.test(t) && nums.some((n) => new RegExp(`(^|\\D)${n}(\\D|$)`).test(flat))) { v.same = true; v.what = "the new number is in this paper"; v.facts = t.slice(0, 9000); }
+        }
         tried.push((v.same ? "match: " : "other document: ") + u + " - " + String(v.what || "").slice(0, 120));
         if (v.same === true) { pdf = u; notice = String(v.facts || ""); break; }
       } catch (e) { tried.push(u + ": " + errText(e).slice(0, 80)); }
@@ -1006,6 +1011,11 @@ export function sameYears(row: any) {
 
 // second guard against posting twice: most words of the titles are the same
 const words = (t: string) => new Set(String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length > 2 && !/^\d+$/.test(w) && !/^(recruitment|posts?|vacanc.*|notification|more|and|for|other|various|admit|card|hall|ticket|result|released|download|out)$/.test(w)).map((w) => w.replace(/s$/, "")));
+// two change-news stories are the same only when the exam is the same: "IBPS PO" and "IBPS SO" are two
+export function sameNews(a: string, b: string) {
+  const key = (t: string) => new Set(String(t || "").toLowerCase().replace(/&#?\w+;/g, " ").replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length > 1 && !/\d/.test(w) && !/^(crp|csa|spl|mt|mts|[xvi]+|posts?|vacanc.*|increas.*|updated?|revised|total|last|date|dates|extended|deadline|till|to|on|as|for|of|by|the|and|new|now|up|out|apply|online|recruitment|exam|notification|postponed|january|february|march|april|may|june|july|august|september|october|november|december)$/.test(w)));
+  const x = key(a), y = key(b); if (!x.size || !y.size) return false; let n = 0; for (const w of x) if (y.has(w)) n++; return n / Math.max(x.size, y.size) >= 0.75;
+}
 export function sameTitle(a: string, b: string) { const x = words(a), y = words(b); if (!x.size || !y.size) return false; let n = 0; for (const w of x) if (y.has(w)) n++; return n >= 2 && n / Math.min(x.size, y.size) >= 0.75; }
 
 // ------------------------------------------------------------ one run
@@ -1136,7 +1146,9 @@ export async function nextItem(kinds: string[]) {
   const best = cands.sort((a, b) => demand(b) - demand(a))[0]; if (!best) return null;
   const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", best.kind).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
   const { data: site } = await db.from("updates").select("title_en").eq("category", best.kind).order("id", { ascending: false }).limit(100);
-  const twin = [...(old || []), ...(site || [])].find((o: any) => sameTitle(o.title_en, best.title_en));
+  // change news: only a story of the last 7 days can be the same one, because an office can raise the posts again later
+  const { data: recent } = best.kind === "news" ? await db.from("updates").select("title_en").eq("category", "news").gte("created_at", new Date(Date.now() - 7 * 86400_000).toISOString()) : { data: [] as any[] };
+  const twin = best.kind === "news" ? (recent || []).find((o: any) => sameNews(o.title_en, best.title_en)) : [...(old || []), ...(site || [])].find((o: any) => sameTitle(o.title_en, best.title_en));
   if (!twin) return best;
   await db.from("news_finder_items").update({ status: "skipped", notes: "same as: " + twin.title_en }).eq("id", best.id);
   return nextItem(kinds);
