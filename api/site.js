@@ -730,7 +730,7 @@ export default async function handler(req, res) {
       try {
         const seed = await seedRun;
         const by = {}; for (const r of seed) (by[r.category] = by[r.category] || []).push(r);
-        page = page.replace(/<\/head>/i, `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></head>`);
+        page = page.replace(/<\/body>(?![\s\S]*<\/body>)/i, `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></body>`); // at the end, so the page shows before the list is read (26 Dec 2026)
       } catch (e) { console.error(e); }
       // speed (26 Dec 2026): a visitor gets the saved front page at once, even when nobody opened it for a while; Vercel makes
       // a fresh copy in the background, and the app itself brings the newest lists a moment after it opens
@@ -767,7 +767,7 @@ export default async function handler(req, res) {
       let page = topicPage(req.query.key, list, base);
       try {
         const seed = await seedRun, by = {}; for (const r of seed) (by[r.category] = by[r.category] || []).push(r);
-        page = page.replace(/<\/head>/i, `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></head>`);
+        page = page.replace(/<\/body>(?![\s\S]*<\/body>)/i, `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></body>`); // at the end, so the page shows before the list is read (26 Dec 2026)
       } catch (e) { console.error(e); }
       return html(200, page, 300, 86400);
     }
