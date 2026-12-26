@@ -757,9 +757,19 @@ export default async function handler(req, res) {
       return html(200, tabPage(req.query.name, list, shellHtml));
     }
     if (p === 'topic' && LANDING[req.query.key]) {
-      const list = await allRows(), base = await appShell(req);
+      // speed for WhatsApp links (owner, 26 Dec 2026): the page, its list and the app's lists are asked for at the same time;
+      // the app's lists ride along so the jobs show at once, and visitors get the saved copy while a fresh one is made
+      const seedRun = rows('select=' + APP_LIST_COLS + '&category=in.(job,result,admit,admission)&order=created_at.desc&limit=1000'); seedRun.catch(() => {});
+      const listRun = allRows(); listRun.catch(() => {});
+      const base = await appShell(req), list = await listRun;
       // if the app's page could not be read, the plain topic page is served, so the address never fails
-      return base ? html(200, topicPage(req.query.key, list, base)) : html(200, landingPage(req.query.key, list), 60);
+      if (!base) return html(200, landingPage(req.query.key, list), 60);
+      let page = topicPage(req.query.key, list, base);
+      try {
+        const seed = await seedRun, by = {}; for (const r of seed) (by[r.category] = by[r.category] || []).push(r);
+        page = page.replace(/<\/head>/i, `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></head>`);
+      } catch (e) { console.error(e); }
+      return html(200, page, 300, 86400);
     }
     if (p === 'page') { const g = PAGES[req.query.name]; if (g) return html(200, shell(g.title, g.desc, SITE + '/' + req.query.name, g.body), 3600); }
     const lang = LANGS.includes(l) ? l : 'en';
@@ -786,7 +796,7 @@ export default async function handler(req, res) {
     if (r.category === 'job') art = withPlace(art, placeOf(r));
     art = readableLinks(art);
     const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => (r.category === 'guide' ? '' : toolCards(lang)) + langLinks(r, art, lang) + relatedBlock(r, more, lang) + stateLink(r, lang) + m);
-    return html(200, page, KIND[r.category] ? 300 : 1);
+    return html(200, page, KIND[r.category] ? 300 : 1, KIND[r.category] ? 86400 : 600); // job pages: the saved copy at once, a fresh one made in the background (26 Dec 2026)
   } catch (e) {
     console.error(e);
     return html(503, shell('Please try again | JobGuruWorld', '', '', '<h1>The page did not load</h1><p>Please try again in a minute, or <a href="/">open the home page</a>.</p>', '<meta name="robots" content="noindex">'));
