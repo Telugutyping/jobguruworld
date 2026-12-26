@@ -701,7 +701,9 @@ export default async function handler(req, res) {
   // test address (?sharetest=1) on any page: the small square JG logo in WhatsApp previews, before the owner's yes (25 Dec 2026)
   // test link (?og=wide): the wide 1200x630 picture with a small logo, to compare in WhatsApp with the small square one (25 Dec 2026)
   const ogTest = h => req.query.og !== 'wide' || typeof h !== 'string' ? h : h.replace(/og-logo-200\.jpg/g, 'og-image-1200x630.jpg').replace(/(og:image:width" content=")200/g, '$11200').replace(/(og:image:height" content=")200/g, '$1630');
-  const html = (code, body, age = 300, swr = 600) => { body = ogTest(body); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=${swr}` : 'no-store'); res.status(code).send(body); };
+  // phones: the font sheet in stored articles no longer holds up the first view; text shows at once, fonts follow (owner's yes, 26 Dec 2026)
+  const fontsLate = h => typeof h !== 'string' ? h : h.replace(/<link (?![^>]*\bmedia=)([^>]*href="https:\/\/fonts\.googleapis\.com\/css2[^"]*"[^>]*?)\s*\/?>/g, (m, a) => `<link ${a} media="print" onload="this.media='all'"><noscript>${m}</noscript>`);
+  const html = (code, body, age = 300, swr = 600) => { body = fontsLate(ogTest(body)); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=${swr}` : 'no-store'); res.status(code).send(body); };
   try {
     if (p === 'sitemap') {
       const x = sitemap(await allRows());
