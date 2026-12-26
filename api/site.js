@@ -189,6 +189,8 @@ ${CLARITY}</head>`;
     out = out.replace(/<article[^>]*id="(en|hi|te)"[\s\S]*?<\/article>/g, (m, x) => { seen = true; return short(x, m); });
     if (!seen) out = out.replace(/<body([^>]*)>([\s\S]*?)<\/body>/i, (m, a) => `<body${a}>\n${bar}${short(LANGS.includes(l) ? l : 'en')}</body>`);
   }
+  // one hidden 'main part' label for Google and screen readers on the job's article (owner approved, 26 Dec 2026)
+  if (!/<main[\s>]|role="main"/.test(out)) { const own = new RegExp(`<article(?![^>]*role=)(?=[^>]*id="${l}")`); out = own.test(out) ? out.replace(own, '<article role="main"') : out.replace(/<article(?![^>]*role=)/, '<article role="main"'); }
   // show the language of this address from the start, without waiting for any script
   if (langs.length > 1) {
     // Each address carries only its own language, so Google sees three different pages, not one page three times.
