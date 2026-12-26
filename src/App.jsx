@@ -232,7 +232,7 @@ function LangSwitch({more}){
     <div role="group" aria-label={t("langLabel")} style={{display:"flex",flexShrink:0,border:`1px solid ${C.gold}`,borderRadius:7,overflow:"hidden"}}>
       {SITE_LANGS.map(l=>(
         <button key={l.code} type="button" aria-pressed={!gtLang()&&lang===l.code} onClick={()=>{if(gtLang()){setGt("");setLang(l.code);window.location.reload();return;}setLang(l.code);}}
-          style={{background:!gtLang()&&lang===l.code?C.gold:"transparent",color:!gtLang()&&lang===l.code?(PREVIEW?"#0a1f3d":"#fff"):"#fde68a",border:"none",borderLeft:l.code!=="en"?`1px solid ${C.gold}`:"none",padding:"6px 10px",fontSize:12,fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"}}>
+          style={{background:!gtLang()&&lang===l.code?C.gold:"transparent",color:!gtLang()&&lang===l.code?(COLORPREV?"#0a1f3d":"#fff"):"#fde68a",border:"none",borderLeft:l.code!=="en"?`1px solid ${C.gold}`:"none",padding:"6px 10px",fontSize:12,fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"}}>
           {l.label}
         </button>
       ))}
@@ -279,9 +279,9 @@ const NAV_ITEMS = [
 ═══════════════════════════════════════════════════════ */
 const diffColor = d => d>=80?C.red:d>=60?C.gold:"#16a34a";
 const diffLabel = d => d>=80?"Very Hard":d>=60?"Hard":d>=40?"Medium":"Easy";
-// Hidden preview of darker, easier-to-read colours (owner asked for a preview first, 26 Dec 2026): only with ?preview=1, kept for this visit
-const PREVIEW=(()=>{try{if(/[?&]preview=1/.test(window.location.search))sessionStorage.setItem("jgPreview","1");return sessionStorage.getItem("jgPreview")==="1";}catch(e){return false;}})();
-const urgColor = n => n<=7?(PREVIEW?"#b91c1c":C.red):n<=15?(PREVIEW?"#92400e":C.gold):(PREVIEW?"#15803d":C.green);
+// Hidden preview of darker, easier-to-read colours (owner asked for a preview first, 26 Dec 2026): only with ?colors=1, kept for this visit
+const COLORPREV=(()=>{try{if(/[?&]colors=1/.test(window.location.search))sessionStorage.setItem("jgColors","1");return sessionStorage.getItem("jgColors")==="1";}catch(e){return false;}})();
+const urgColor = n => n<=7?(COLORPREV?"#b91c1c":C.red):n<=15?(COLORPREV?"#92400e":C.gold):(COLORPREV?"#15803d":C.green);
 const urgBg = n => n<=7?C.redBg:n<=15?C.goldLight:C.greenBg;
 
 function Tag({children,bg,color,size=10}){
@@ -2500,7 +2500,7 @@ function ContactPage(){
 const TG_URL="https://t.me/jobguruworld";
 // Telegram button: opens the owner's channel in a new tab
 const TelegramLink=({small})=>(
-  <a href={TG_URL} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",gap:5,background:PREVIEW?"#0a6fa8":"#229ED9",color:"#fff",fontSize:small?11:13,fontWeight:700,padding:small?"3px 10px":"6px 14px",borderRadius:999,textDecoration:"none",whiteSpace:"nowrap"}}>
+  <a href={TG_URL} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",gap:5,background:COLORPREV?"#0a6fa8":"#229ED9",color:"#fff",fontSize:small?11:13,fontWeight:700,padding:small?"3px 10px":"6px 14px",borderRadius:999,textDecoration:"none",whiteSpace:"nowrap"}}>
     <svg width={small?12:14} height={small?12:14} viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.9 4.3 18.6 19.9c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6l19.2-7.4c.9-.3 1.7.2 1.4 1.4z"/></svg>
     Join us on Telegram
   </a>
