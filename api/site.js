@@ -701,7 +701,7 @@ export default async function handler(req, res) {
   // test address (?sharetest=1) on any page: the small square JG logo in WhatsApp previews, before the owner's yes (25 Dec 2026)
   // test link (?og=wide): the wide 1200x630 picture with a small logo, to compare in WhatsApp with the small square one (25 Dec 2026)
   const ogTest = h => req.query.og !== 'wide' || typeof h !== 'string' ? h : h.replace(/og-logo-200\.jpg/g, 'og-image-1200x630.jpg').replace(/(og:image:width" content=")200/g, '$11200').replace(/(og:image:height" content=")200/g, '$1630');
-  const html = (code, body, age = 300) => { body = ogTest(body); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=600` : 'no-store'); res.status(code).send(body); };
+  const html = (code, body, age = 300, swr = 600) => { body = ogTest(body); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=${swr}` : 'no-store'); res.status(code).send(body); };
   try {
     if (p === 'sitemap') {
       const x = sitemap(await allRows());
@@ -715,19 +715,24 @@ export default async function handler(req, res) {
     }
     if (p === 'home') {
       // never fails: without the list or the app page, the front page still opens as before
+      // speed (26 Dec 2026): the app page, the list and the app's lists are asked for at the same time, not one after another
+      const seedRun = rows('select=' + APP_LIST_COLS + '&category=in.(job,result,admit,admission)&order=created_at.desc&limit=1000'); seedRun.catch(() => {});
+      const listRun0 = allRows(); listRun0.catch(() => {});
       const base = await appShell(req);
-      let list = []; try { list = await allRows(); } catch (e) { console.error(e); if (base) return html(200, base, 60); }
+      let list = []; try { list = await listRun0; } catch (e) { console.error(e); if (base) return html(200, base, 60); }
       // without the app page, a plain page with the same lists (never another copy's app page, whose scripts would not load here)
       if (!base) { const x = homePage(list, '<head></head><body><div id="root"></div></body>'); const body = (x.match(/<div id="root">([\s\S]*)<\/div>\s*<\/body>/) || [])[1] || ''; return html(200, shell('JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'Latest central and state government jobs, results, hall tickets and admissions from all over India, with last dates.', SITE + '/', body.replace(/^<main[^>]*>|<\/main>$/g, '')), 60); }
       let page = homePage(list, base);
       // speed (owner's yes, 25 Dec 2026): the app's own lists ride along in the page, so a first-time visitor (from WhatsApp)
       // sees jobs at once instead of waiting for a second trip to the database. The app still refreshes them in the background.
       try {
-        const seed = await rows('select=' + APP_LIST_COLS + '&category=in.(job,result,admit,admission)&order=created_at.desc&limit=1000');
+        const seed = await seedRun;
         const by = {}; for (const r of seed) (by[r.category] = by[r.category] || []).push(r);
         page = page.replace(/<\/head>/i, `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></head>`);
       } catch (e) { console.error(e); }
-      return html(200, page);
+      // speed (26 Dec 2026): a visitor gets the saved front page at once, even when nobody opened it for a while; Vercel makes
+      // a fresh copy in the background, and the app itself brings the newest lists a moment after it opens
+      return html(200, page, 300, 86400);
     }
     if (p === 'postjob' || p === 'approve') {
       const u = process.env.REACT_APP_SUPABASE_URL || process.env.SUPABASE_URL, k = process.env.REACT_APP_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
