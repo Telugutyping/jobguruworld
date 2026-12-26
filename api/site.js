@@ -563,7 +563,8 @@ export function landingParts(key, list) {
 export function topicPage(key, list, base) {
   const x = landingParts(key, list);
   const meta = `${x.robots}${x.crumbs}<script>window.__jgTopic=${JSON.stringify({ path: '/' + key, title: x.title, facts: x.facts }).replace(/</g, '\\u003c')}</script>`;
-  return injectShell(base, x.title, x.desc, x.url, `<main style="max-width:760px;margin:0 auto;padding:24px 20px;line-height:1.6">${x.body}</main>`, meta);
+  // the first view, before the app takes over, uses the front page's look (owner saw a plain page from WhatsApp, 26 Dec 2026)
+  return injectShell(base, x.title, x.desc, x.url, HOME_CSS + `<header class="jgs-top"><a href="/">JobGuru<b>World</b></a></header><main class="jgs">${x.body}</main>`, meta);
 }
 
 // /jobs-by-state: one page that links to Central Government and every state and union territory, all alike
