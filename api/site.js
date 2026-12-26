@@ -682,7 +682,7 @@ export function homePage(list, base) {
     + part('Hall tickets', open.filter(r => r.category === 'admit').slice(0, 15), '/admit-cards')
     + part('Admissions', open.filter(r => r.category === 'admission').slice(0, 10), '/admissions')
     + `${BROWSE}</main>`;
-  return injectShell(base, 'JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'JobGuru World (jobguruworld.com): latest central and state government jobs 2026, results, hall tickets and admissions in Telugu, Hindi and English, with last dates.', SITE + '/', body);
+  return injectShell(base, 'JobGuru World: Latest Govt Jobs 2026-27 in Telangana, AP and India, Results, Hall Tickets', 'JobGuru World (jobguruworld.com): latest central and state government jobs 2026, results, hall tickets and admissions in Telugu, Hindi and English, with last dates.', SITE + '/', body);
 }
 
 // one lasting page for each big exam, e.g. /rrb-group-d (facts in api/exams.js; the site's own posts on it are added by themselves)
@@ -726,7 +726,7 @@ export default async function handler(req, res) {
       const base = await appShell(req);
       let list = []; try { list = await listRun0; } catch (e) { console.error(e); if (base) return html(200, base, 60); }
       // without the app page, a plain page with the same lists (never another copy's app page, whose scripts would not load here)
-      if (!base) { const x = homePage(list, '<head></head><body><div id="root"></div></body>'); const body = (x.match(/<div id="root">([\s\S]*)<\/div>\s*<\/body>/) || [])[1] || ''; return html(200, shell('JobGuru World: Latest Govt Jobs 2026, Results and Hall Tickets', 'Latest central and state government jobs, results, hall tickets and admissions from all over India, with last dates.', SITE + '/', body.replace(/^<main[^>]*>|<\/main>$/g, '')), 60); }
+      if (!base) { const x = homePage(list, '<head></head><body><div id="root"></div></body>'); const body = (x.match(/<div id="root">([\s\S]*)<\/div>\s*<\/body>/) || [])[1] || ''; return html(200, shell('JobGuru World: Latest Govt Jobs 2026-27 in Telangana, AP and India, Results, Hall Tickets', 'Latest central and state government jobs, results, hall tickets and admissions from all over India, with last dates.', SITE + '/', body.replace(/^<main[^>]*>|<\/main>$/g, '')), 60); }
       let page = homePage(list, base);
       // speed (owner's yes, 25 Dec 2026): the app's own lists ride along in the page, so a first-time visitor (from WhatsApp)
       // sees jobs at once instead of waiting for a second trip to the database. The app still refreshes them in the background.
