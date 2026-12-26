@@ -2770,12 +2770,12 @@ function Site(){
             {[[t("quickLinks"),[t("home"),t("allJobs"),t("admit"),t("results"),t("answer-keys"),t("current-affairs")],["home","jobs","admit","results","answer-keys","current-affairs"]],[t("learn"),[t("editorial"),t("mock-tests"),t("exam-calendar"),t("english"),t("scholarships"),t("job-mela")],["editorial","mock-tests","exam-calendar","english","scholarships","job-mela"]],[t("aboutCol"),[t("about"),t("contact"),t("premium"),t("ai-chat")],["about","contact","premium","ai-chat"]]].filter(([,,ids])=>ids.some(canSee)&&!ids.includes("about")).map(([title,links,ids])=>(
               <div key={title} style={{minWidth:110}}>
                 <div style={{color:C.gold,fontWeight:800,fontSize:10,marginBottom:8,letterSpacing:"0.06em"}}>{title.toUpperCase()}</div>
-                {links.map((l,i)=>(canSee(ids[i])||ids[i]==="answer-keys")&&<a key={l} href={ids[i]==="home"?"/":TAB_PATHS[ids[i]]||"/"+ids[i]} onClick={TAB_PATHS[ids[i]]||ids[i]==="home"?inApp(()=>setPage(ids[i])):undefined} style={{display:"block",color:"#cbd5e1",fontSize:13,padding:"3px 0"}}>{l}</a>)}
+                {links.map((l,i)=>(canSee(ids[i])||ids[i]==="answer-keys")&&<a key={l} href={ids[i]==="home"?"/":TAB_PATHS[ids[i]]||"/"+ids[i]} onClick={TAB_PATHS[ids[i]]||ids[i]==="home"?inApp(()=>setPage(ids[i])):undefined} style={{display:"block",color:"#cbd5e1",fontSize:13,padding:"7px 0",lineHeight:"18px"}}>{l}</a>)}
               </div>
             ))}
             <div style={{minWidth:110}}>
               <div style={{color:C.gold,fontWeight:800,fontSize:10,marginBottom:8,letterSpacing:"0.06em"}}>{L3({en:"ABOUT",hi:"हमारे बारे में",te:"మా గురించి"},lang)}</div>
-              {[["/about","About Us"],["/contact","Contact Us"],["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"],["/sitemap.xml","Sitemap"]].map(([h,l])=><a key={h} href={h} style={{display:"block",color:"#cbd5e1",fontSize:13,padding:"3px 0"}}>{l}</a>)}
+              {[["/about","About Us"],["/contact","Contact Us"],["/privacy","Privacy Policy"],["/disclaimer","Disclaimer"],["/terms","Terms of Use"],["/sitemap.xml","Sitemap"]].map(([h,l])=><a key={h} href={h} style={{display:"block",color:"#cbd5e1",fontSize:13,padding:"7px 0",lineHeight:"18px"}}>{l}</a>)}
             </div>
             {PREVIEW&&<div style={{minWidth:140}}>
               <div style={{color:C.gold,fontWeight:800,fontSize:10,marginBottom:8,letterSpacing:"0.06em"}}>JOIN US FREE</div>
