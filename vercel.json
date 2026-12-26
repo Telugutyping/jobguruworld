@@ -118,7 +118,7 @@
       ]
     },
     {
-      "source": "/(favicon.ico|apple-touch-icon.png|icon-48.png|icon-96.png|icon-192.png|icon-512.png|icon-maskable-192.png|icon-maskable-512.png|og-image.png)",
+      "source": "/(favicon.ico|apple-touch-icon.png|icon-48.png|icon-96.png|icon-192.png|icon-512.png|icon-maskable-192.png|icon-maskable-512.png|og-image.png|og-logo-200.jpg|og-image-1200x630.jpg)",
       "headers": [
         {
           "key": "Cache-Control",
