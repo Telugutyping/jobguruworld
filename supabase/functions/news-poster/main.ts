@@ -76,6 +76,31 @@ export const PAGES: [string, string, string, number][] = [[AMAZON, "job", "priva
 export const EXTRA: string[] = [];
 const bareHost = (u: string) => hostOf(u).replace(/^www\./, "");
 export const isExtra = (page: string) => EXTRA.includes(bareHost(page));
+// owner, 26 Dec 2026: "cover districts jobs also in Telangana and AP mainly first, and next other states". A district's own
+// website (telangana.gov.in or ap.gov.in, built on the government's S3WaaS) lists its notices in a table: title, description,
+// start date, end date, and the PDF files. The robot reads that table directly and takes the official PDF as the source.
+export const isDistrict = (page: string) => /^[a-z0-9-]+\.(telangana|ap)\.gov\.in$/.test(bareHost(page)) && /\/notice_category\//.test(page);
+const NOT_JOBS = /\b(land acquisition|gazette|tenders?|auction|quotations?|e-?procurement|electoral|voters?|lease|sand|liquor|excise shops?|ration|pattadar|layout)\b/i;
+export function districtItems(page: string, kind: string, region: string, html: string, now = today()): Item[] {
+  const name = (html.match(/<title>[^|<]*\|\s*([^|<]+?)\s+District\b/i)?.[1] || bareHost(page).split(".")[0]).replace(/&amp;/g, "&").trim();
+  const cell = (h: string) => readable(h, page).text.replace(/\[L\d+\]/g, " ").replace(/\s+/g, " ").trim();
+  const out: Item[] = [], age = (d: string) => (Date.parse(now) - Date.parse(d)) / 86400000;
+  for (const tr of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const td = [...tr[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
+    if (td.length < 5) continue;
+    const title = cell(td[0]), desc = cell(td[1]), start = dmy(cell(td[2])), end = dmy(cell(td[3]));
+    const pdf = [...td[4].matchAll(/href\s*=\s*["']([^"']+)["']/gi)].map((m) => { try { return new URL(m[1].replace(/&amp;/g, "&"), page).toString(); } catch { return ""; } }).find((u) => isPdf(u) && isOfficial(u));
+    const both = `${title} ${desc}`;
+    if (!pdf || title.length < 8 || NOT_JOBS.test(both)) continue;
+    const k = kindOf(both) || (/\b(posts?|outsourcing|contract basis|backlog|engagement|appointment|staff nurse|anganwadi|recruitment drive)\b/i.test(both) ? "job" : "");
+    if (!k || (k !== "job" && k !== "result" && k !== "admission")) continue;
+    if (start && age(start) > (k === "job" ? 12 : 6)) continue; // only the district's new notices
+    if (end && end < now) continue;
+    const t = new RegExp(name.split(/\s+/)[0], "i").test(title) ? title : `${title} - ${name} District`;
+    out.push({ url: pdf, title: t.slice(0, 250), organisation: `District Administration, ${name}`.slice(0, 150), kind: k, region, vacancies: posts(both), last_date: k === "result" ? null : end || null });
+  }
+  return out.slice(0, 40);
+}
 // owner's plan, 25 Dec 2026: "posts increased" and "last date extended" are short news of their own (category "news", page /job-news)
 export const MORE_POSTS = /\b(vacanc(y|ies)|posts?|seats?)\b.{0,25}\b(increased?|raised|revised|added)\b|\bincreased?\b.{0,15}\b(vacanc(y|ies)|posts?)\b/i;
 export const NEW_DATE = /\b(last date|deadline|dates?)\b.{0,30}\bextended\b|\bextend(s|ed)\b.{0,30}\b(last date|deadline|dates?)\b|\b(exam|test)\b.{0,30}\bpostponed\b/i;
@@ -153,6 +178,7 @@ type Item = { url: string; title: string; organisation: string; kind: string; re
 const posts = (t: string) => { const m = t.match(/(\d[\d,]*)\s*(?:\+\s*)?(?:posts?|vacanc|పోస్టు|ఖాళీ)/i) || t.match(/-\s*(\d[\d,]*)\s*(?:Posts|Vacancy)/i); const n = m ? Number(m[1].replace(/,/g, "")) : 0; return n > 0 && n < 200000 && !(n >= 2024 && n <= 2030) ? n : null; };
 
 export function listItems(page: string, kind: string, region: string, html: string, now = today()): Item[] {
+  if (isDistrict(page)) return districtItems(page, kind, region, html, now);
   const { text, links } = readable(html, page);
   const age = (d: string) => (Date.parse(now) - Date.parse(d)) / 86400000;
   const out: Item[] = [];
@@ -415,6 +441,16 @@ async function triage() {
 // ------------------------------------------------------------ 3. SOURCE
 class Down extends Error {}
 async function source(it: any) {
+  // owner, 26 Dec 2026: a district notice found on the district's own website is already the official PDF: read it as the source
+  if (isPdf(it.url) && isOfficial(it.url) && isDistrict(String(it.page_url || ""))) {
+    let p: any; try { p = await get(it.url, 30_000); } catch (e) { throw new Down(errText(e)); }
+    if (!p.bytes || p.bytes.length > 8_000_000) return { status: "skipped", notes: "district PDF missing or too big" };
+    const item = [it.title_en || it.title, it.vacancies ? it.vacancies + " posts" : "", it.last_date ? "last date " + it.last_date : ""].filter(Boolean).join(", ");
+    const v = await gemini([{ inline_data: { mime_type: "application/pdf", data: b64(p.bytes) } }, { text: `Is this document the official ${it.kind === "result" ? "merit list or result" : "notice"} for: ${item}? It is listed on the district's own website.\nReturn JSON {"same":true/false,"what":"one line","facts":"if same: every fact a candidate needs, in plain English lines: organisation, number, date, posts with numbers, category-wise vacancies, pay, qualification, experience, age and relaxation, fee, all dates and times, how and where to apply, address, email, websites, selection, documents, and every condition; for a result also the stage and the posts. Each post with its own qualification, number and pay. Copy figures exactly. No names or roll numbers of candidates. Else empty"}` }], 24000);
+    if (v.same !== true || !v.facts) return { status: "skipped", notes: "district PDF is not the notice: " + String(v.what || "").slice(0, 150) };
+    const site = (() => { try { return new URL(String(it.page_url)).origin + "/"; } catch { return ""; } })();
+    return { status: "sourced", official_url: it.url, detail: { tried: ["district PDF: " + it.url], notice: String(v.facts), ref: `${it.title}. Listed on the district website ${site}${it.last_date ? ", end date " + it.last_date : ""}.`, hosts: [], links: [it.url, site].filter(Boolean) } };
+  }
   let page = ""; try { page = (await get(it.url, 15_000)).text; } catch (e) { const t = errText(e); if (/HTTP 4\d\d/.test(t) && !/HTTP 4(03|08|29)/.test(t)) return { status: "skipped", notes: "page is gone: " + t }; throw new Down(t); }
   const html = page, { text, links } = readable(html, it.url), tried: string[] = [];
   trust([]); const hosts = officialHosts(text, links, it.url); trust(hosts);
@@ -1247,6 +1283,10 @@ export function useSources(coded: string) {
 async function run(body: any) {
   { const c = await setting("np_sources"); if (!c) throw new Error("the private site list (np_sources) is missing"); useSources(c); }
   if (body.audittest) return [await auditOne(body.audittest)];
+  // {"listtest":[address,...]}: reads those list pages and returns what the robot would find; nothing is saved
+  if (Array.isArray(body.listtest)) return await Promise.all(body.listtest.slice(0, 12).map(async (u: string) => {
+    try { const items = listItems(u, "job", "", (await get(u, 15_000)).text); return `${u}: ${items.length} | ` + items.slice(0, 6).map((x) => `${x.kind}: ${x.title} (${x.last_date || "-"}) ${x.url}`).join(" || "); }
+    catch (e) { return `${u}: failed ${errText(e)}`; } }));
   // {"fulltest":"cloudflare"} (then again with "id"): one complete private run through the real steps (pick the biggest notice,
   // official notice, checks, write, boss check, save) with only that writer, saved as a hidden preview, never live. The item is
   // marked test so the live robot leaves it alone; once its preview is saved it goes back to "ready" for the live robot.
@@ -1296,11 +1336,14 @@ async function run(body: any) {
   // one list page per run, when it is due
   const seen = JSON.parse((await setting("np_pages")) || "{}");
   const due = PAGES.filter((p) => (night || body.force || true || ["admit", "result"].includes(p[1])) && Date.now() - (seen[p[0]] || 0) > p[3] * 3600_000);
-  for (const p of due.slice(0, 3)) { seen[p[0]] = Date.now(); try { log.push(await listPage(p)); } catch (e) { log.push("list failed: " + p[0] + " " + errText(e)); } }
+  // 26 Dec 2026: district pages are small; 4 of them are read per run, side by side, and they never hold back the writing
+  const dueMain = due.filter((p) => !isDistrict(p[0])), dueDist = due.filter((p) => isDistrict(p[0]));
+  for (const p of dueMain.slice(0, 3)) { seen[p[0]] = Date.now(); try { log.push(await listPage(p)); } catch (e) { log.push("list failed: " + p[0] + " " + errText(e)); } }
+  await Promise.all(dueDist.slice(0, 4).map(async (p) => { seen[p[0]] = Date.now(); try { log.push(await listPage(p)); } catch (e) { log.push("list failed: " + p[0] + " " + errText(e)); } }));
   if (due.length) await save("np_pages", JSON.stringify(seen));
   try { const pq = await queuePriority(); if (pq) log.push(pq); } catch (e) { log.push("priority failed: " + errText(e)); }
   if (Date.now() - t0 < 40_000) { const t = await triage(); if (t) log.push(t); }
-  if (due.length > 3) return log; // read all lists before choosing
+  if (dueMain.length > 3) return log; // read all lists before choosing
   while (Date.now() - t0 < 60_000) {
     const it = body.id ? (await db.from("news_finder_items").select("*").eq("id", body.id).single()).data : await nextItem(kinds);
     if (!it || !["ready", "sourced", "facts", "written", "checked"].includes(it.status)) break;
