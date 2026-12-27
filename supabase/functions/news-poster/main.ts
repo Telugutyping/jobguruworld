@@ -595,7 +595,8 @@ async function facts(it: any) {
     for (const k of ["breakup", "places", "selection", "syllabus", "steps", "documents", "files", "other"]) f[k] = [];
     return { status: "facts", region: it.region, detail: { ...it.detail, facts: f } };
   }
-  const f = await factsOf(it);
+  // 27 Dec 2026: facts already collected are kept with the item, so they are not asked for again when the next request fails
+  const f = it.detail.f0 ? structuredClone(it.detail.f0) : await factsOf(it); it.detail.f0 = structuredClone(f);
   // 27 Dec 2026: the form of an exam closed long before its hall ticket or result, so that date never stops them and is not shown
   if (["admit", "result"].includes(it.kind)) f.last_date = "";
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
@@ -642,7 +643,7 @@ async function facts(it: any) {
   if (f.crest && !src.includes(String(f.crest).toLowerCase())) f.crest = String(f.org_full || it.organisation || "").trim().charAt(0);
   if (!Array.isArray(f.places) || f.places.length < 2) f.places = [];
   f.fee = /not |mention|specif|^\W*$/i.test(f.fee || "") ? "" : f.fee;
-  return { status: "facts", region: it.region, detail: { ...it.detail, facts: f } };
+  { const d = { ...it.detail, facts: f }; delete d.f0; return { status: "facts", region: it.region, detail: d }; }
 }
 
 // "Updated December 15, 2026" under the headline
@@ -1426,7 +1427,8 @@ async function run(body: any) {
       const fails = (it.fails || 0) + 1; // Gemini too busy is nobody's fault: the same item is tried again on the next run
       const busy = quotaOver(errText(e)) || /Gemini:.*(HTTP (429|5\d\d)|timed out|out of time this run)/s.test(errText(e));
       if (!body.id && mustWait(errText(e))) await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: spent.Gemini || resetAt("Gemini") }));
-      up = busy ? { fails: it.fails || 0, notes: errText(e) } : { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) }; }
+      up = busy ? { fails: it.fails || 0, notes: errText(e) } : { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) };
+      if (it.status === "sourced" && it.detail?.f0) up.detail = it.detail; }
     const { error } = await db.from("news_finder_items").update({ tried_on: today(), ...up }).eq("id", it.id); if (error) throw new Error(error.message);
     log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
     if (!up.status || up.status === "failed") break;
