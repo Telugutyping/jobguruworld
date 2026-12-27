@@ -23,3 +23,9 @@ function from(table){
 }
 
 export const supabase = { from };
+
+// Saves a visitor's "Allow notifications" choice (owner's job alerts, Dec 27 2026): the database function
+// jg_push_save only stores the browser's alert address and keys; it cannot read or change anything else.
+export const savePushSub = (sub, lang) =>
+  fetch(`${supabaseUrl}/rest/v1/rpc/jg_push_save`, { method:'POST', headers:{ apikey:supabaseAnonKey, Authorization:'Bearer '+supabaseAnonKey, 'Content-Type':'application/json' },
+    body: JSON.stringify({ sub, lang }) }).then(r => r.ok).catch(() => false);

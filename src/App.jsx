@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, createContext, useContext, memo, startTransition, useDeferredValue, useCallback, useMemo, Fragment } from "react";
 import { istDaysUntil, toISTDateKey } from "./istDate";
-import { supabase } from './supabase';
+import { supabase, savePushSub } from './supabase';
 
 /* ═══════════════════════════════════════════════════════
    BRAND & THEME
@@ -2540,6 +2540,59 @@ function useMenuCounts(){
     return {intern:sp("intern"),apprentice:sp("apprentice"),fresher:sp("fresher"),scholar:sp("scholar"),private:jobs.filter(j=>j.type==="Private").length,walkin:jobs.filter(j=>isWalkin(j)&&(j.daysLeft==null||j.daysLeft>=0)).length,keys};
   },[jobs,res,adm,admissions,keysRaw]);
 }
+// Job alerts (owner, Dec 27 2026): a small box asks once, about 20 seconds after a visitor arrives, whether they want
+// phone alerts for big jobs, results and hall tickets. "Not now" asks again after 7 days; a block is never asked again.
+// The alert worker (/push-sw.js) has its own small scope, so it never brings back phone-app mode. At most 3 alerts a day.
+const PUSH_KEY="BBS6VpZhX3Z6yKD-s4j3jllE1DWUcJmjGAZRCGX6lVvsK7qPwGyhabLjWrB8EWaifr-4jt_x1AUN49c8OuHrWgc";
+const ALERT_TXT={
+  en:{q:"🔔 Get job alerts on your phone?",s:"Big jobs, results and hall tickets. At most 3 a day.",yes:"Allow",no:"Not now",done:"✅ Job alerts are on",
+      nt:"✅ Job alerts are on",nb:"You will get big jobs, results and hall tickets here."},
+  hi:{q:"🔔 फोन पर जॉब अलर्ट चाहिए?",s:"बड़ी नौकरियां, रिजल्ट और एडमिट कार्ड। दिन में 3 से ज़्यादा नहीं।",yes:"अनुमति दें",no:"अभी नहीं",done:"✅ जॉब अलर्ट चालू हैं",
+      nt:"✅ जॉब अलर्ट चालू हैं",nb:"बड़ी नौकरियां, रिजल्ट और एडमिट कार्ड यहां मिलेंगे।"},
+  te:{q:"🔔 మీ ఫోన్‌కు జాబ్ అలర్ట్స్ కావాలా?",s:"పెద్ద ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్లు. రోజుకు 3 మించవు.",yes:"సరే",no:"ఇప్పుడు కాదు",done:"✅ జాబ్ అలర్ట్స్ ఆన్ అయ్యాయి",
+      nt:"✅ జాబ్ అలర్ట్స్ ఆన్ అయ్యాయి",nb:"పెద్ద ఉద్యోగాలు, ఫలితాలు, హాల్ టికెట్లు ఇక్కడ వస్తాయి."}};
+const pushKeyBytes=k=>{const b=atob((k+"=".repeat((4-k.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0));};
+const pushReady=()=>{try{return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&window.isSecureContext;}catch(e){return false;}};
+function AlertsBox(){
+  const {lang}=useLang(); const x=ALERT_TXT[lang]||ALERT_TXT.en;
+  const [show,setShow]=useState(false), [busy,setBusy]=useState(false), [done,setDone]=useState(false);
+  useEffect(()=>{
+    if(!pushReady()) return;
+    let demo=false; try{demo=new URLSearchParams(window.location.search).get("alertsdemo")==="1";}catch(e){}
+    try{ if(Notification.permission!=="default") return;
+      if(/bot|crawl|spider|slurp|lighthouse|headless|preview/i.test(navigator.userAgent||"")&&!demo) return;
+      if(!demo&&Number(localStorage.getItem("jg_alerts_later")||0)>Date.now()) return; }catch(e){ return; }
+    const t=setTimeout(()=>setShow(true),demo?800:20000);
+    return()=>clearTimeout(t);
+  },[]);
+  const later=()=>{ try{localStorage.setItem("jg_alerts_later",String(Date.now()+7*864e5));}catch(e){} setShow(false); };
+  const allow=async()=>{
+    setBusy(true);
+    try{
+      const p=await Notification.requestPermission();
+      if(p!=="granted"){ setShow(false); return; }
+      const reg=await navigator.serviceWorker.register("/push-sw.js",{scope:"/push-alerts/"});
+      const w=reg.installing||reg.waiting;
+      if(w&&!reg.active) await new Promise(ok=>{ w.addEventListener("statechange",()=>{ if(w.state==="activated") ok(); }); setTimeout(ok,4000); });
+      const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(PUSH_KEY)});
+      await savePushSub(sub.toJSON(),lang);
+      try{ await reg.showNotification(x.nt,{body:x.nb,icon:"/icon-192.png",tag:"jg-alerts-on",data:{url:"https://www.jobguruworld.com/"}}); }catch(e){}
+      setDone(true); setTimeout(()=>setShow(false),2500);
+    }catch(e){ setShow(false); }
+    finally{ setBusy(false); }
+  };
+  if(!show) return null;
+  return <div role="dialog" aria-label={x.q} style={{position:"fixed",left:10,right:10,bottom:12,zIndex:900,maxWidth:440,margin:"0 auto",background:"#fff",color:"#0f172a",border:`2px solid ${C.gold}`,borderRadius:12,padding:"12px 14px",boxShadow:"0 10px 30px rgba(0,0,0,.3)",fontSize:15}}>
+    {done?<div style={{fontWeight:800,textAlign:"center"}}>{x.done}</div>:<>
+      <div style={{fontWeight:800,fontSize:16,lineHeight:1.35}}>{x.q}</div>
+      <div style={{color:"#475569",marginTop:4,lineHeight:1.4}}>{x.s}</div>
+      <div style={{display:"flex",gap:10,marginTop:10,justifyContent:"flex-end"}}>
+        <button onClick={later} style={{background:"#eef2f8",color:C.navy,border:"none",borderRadius:8,padding:"9px 14px",fontSize:15,fontWeight:700,cursor:"pointer"}}>{x.no}</button>
+        <button onClick={allow} disabled={busy} style={{background:C.navy,color:"#fff",border:"none",borderRadius:8,padding:"9px 18px",fontSize:15,fontWeight:800,cursor:"pointer",opacity:busy?0.7:1}}>{x.yes}</button>
+      </div></>}
+  </div>;
+}
+
 export default function App(){
   const [lang,setLangState]=useState(startLang);
   const setLang=l=>{ if(!isSiteLang(l)) return; startTransition(()=>setLangState(l)); try{localStorage.setItem("jgw_lang",l);}catch(e){} };
@@ -2562,7 +2615,7 @@ export default function App(){
     window.addEventListener("message",on);
     return()=>window.removeEventListener("message",on);
   },[]);
-  return <LangCtx.Provider value={{lang,setLang}}><Site/></LangCtx.Provider>;
+  return <LangCtx.Provider value={{lang,setLang}}><Site/><AlertsBox/></LangCtx.Provider>;
 }
 
 // Each main tab has its own address, so it can be shared, bookmarked and found by Google
