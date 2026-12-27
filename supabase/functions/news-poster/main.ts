@@ -645,6 +645,8 @@ async function facts(it: any) {
   if (f.crest && !src.includes(String(f.crest).toLowerCase())) f.crest = String(f.org_full || it.organisation || "").trim().charAt(0);
   if (!Array.isArray(f.places) || f.places.length < 2) f.places = [];
   f.fee = /not |mention|specif|^\W*$/i.test(f.fee || "") ? "" : f.fee;
+  // 27 Dec 2026: a notice without any official link can't be posted, so that is seen here, before anything is written
+  { const t = { ...it, detail: { ...it.detail, facts: f } }; if (!(["result", "admit", "key"].includes(it.kind) ? directLink(t) : "") && !safe(f.apply_url) && !safe(f.download_url) && !safe(f.website) && !safe(it.official_url)) return { status: "skipped", notes: "no official link to apply or read the notice" }; }
   { const d = { ...it.detail, facts: f }; delete d.f0; return { status: "facts", region: it.region, detail: d }; }
 }
 
