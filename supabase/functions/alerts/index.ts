@@ -2,7 +2,8 @@
 // Runs every 5 minutes from pg_cron. Shares each new live post to the Telegram channel, and sends phone alerts
 // (web push) for big posts only: at most 3 a day, 2 hours apart, 8 AM to 9 PM India time.
 // Settings (table auto_poster_settings): alerts_telegram = on/off, alerts_push = on/off, alerts_from_id = first post id to share.
-// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL, VAPID_PUBLIC, VAPID_PRIVATE, ALERTS_TEST_TOKEN.
+// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL (function secrets, entered by the owner). The alert keys made for the site
+// (vapid_public, vapid_private) and alerts_test_token are in auto_poster_settings, which only the server can read.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -69,10 +70,12 @@ function pushPayload(u: any, lang: string) {
   return JSON.stringify({ title: String(title).slice(0, 110), body: last, url: jobUrl(u, lang === "te" && u.title_te ? "te" : "en"), tag: "jg-" + u.id });
 }
 async function sendPush(u: any, only?: string) {
-  if (!env("VAPID_PRIVATE")) return "push: keys not saved";
-  webpush.setVapidDetails(SITE, env("VAPID_PUBLIC"), env("VAPID_PRIVATE"));
+  const pub = await setting("vapid_public"), priv = await setting("vapid_private");
+  if (!pub || !priv) return "push: keys not saved";
+  webpush.setVapidDetails(SITE, pub, priv);
   let q = db.from("push_subs").select("id,endpoint,p256dh,auth,lang"); if (only) q = q.eq("endpoint", only);
   const { data: subs } = await q.limit(20000);
+  if (!subs?.length) return null; // nobody has allowed alerts yet: nothing is sent or counted
   let ok = 0, gone = 0, bad = 0;
   for (let i = 0; i < (subs || []).length; i += 25) {
     await Promise.all(subs!.slice(i, i + 25).map(async (s: any) => {
@@ -103,7 +106,7 @@ async function run() {
     if (h >= 8 && h < 21 && (today?.length || 0) < PUSH_PER_DAY && gapOk) {
       const done = await logged("push", ids), fresh = Date.now() - 12 * 3600_000;
       const best = list.filter((u: any) => !done.has(u.id) && Date.parse(u.created_at) > fresh && bigScore(u) >= BIG_ENOUGH).sort((a: any, b: any) => bigScore(b) - bigScore(a))[0];
-      if (best) { const r = await sendPush(best); await log(best.id, "push", r); out.push(`push ${best.id}: ${r}`); }
+      if (best) { const r = await sendPush(best); if (r) { await log(best.id, "push", r); out.push(`push ${best.id}: ${r}`); } }
     }
   }
   return out;
@@ -113,10 +116,11 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     if (body.telegramtest || body.pushtest) { // one test, asked for by the owner
-      if (!env("ALERTS_TEST_TOKEN") || req.headers.get("x-alerts-test") !== env("ALERTS_TEST_TOKEN")) return new Response("no", { status: 403 });
+      const tt = await setting("alerts_test_token");
+      if (!tt || req.headers.get("x-alerts-test") !== tt) return new Response("no", { status: 403 });
       const { data: u } = await db.from("updates").select("*").eq("id", Number(body.telegramtest || body.pushtest)).single();
       if (!u) return Response.json(["no such post"]);
-      return Response.json([body.telegramtest ? await sendTelegram(u) : await sendPush(u, body.endpoint)]);
+      return Response.json([body.telegramtest ? await sendTelegram(u) : (await sendPush(u, body.endpoint)) || "push: no matching subscriber"]);
     }
     return Response.json(await run());
   } catch (e) { return Response.json(["error: " + String((e as any)?.message || e).slice(0, 200)], { status: 500 }); }
