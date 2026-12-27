@@ -287,14 +287,18 @@ const statusQual=(job,lang)=>{
       for(const x of a.querySelectorAll(".slip > div")){const k=(x.querySelector("small")?.textContent||"");if(/qualif|eligib|అర్హత|योग्यता|पात्रता/i.test(k)){const v=statusCut(x.querySelector("span")?.textContent);if(v)return v;}}}}}catch(e){}
   return statusCut(job.qual);
 };
-// One line: title (with posts if the title lacks the number), qualification, last date; then this post's own link alone
+// her ask (Dec 27, "reduce text as much as possible"): a short name, the posts, a short qualification, the last date
+const statusName=t=>{let x=String(t||"").split(/\s*(?::|\s[–-]\s)\s*/)[0];
+  x=x.replace(/\b(for\s+)?\d[\d,]*\s+(posts?|vacanc(y|ies))\b/ig,"").replace(/\b(recruitment|notification|vacanc(y|ies)|jobs?|apply online)\b/ig,"").replace(/\b20\d\d\b/g,"")
+    .replace(/(భర్తీ|నోటిఫికేషన్|ఉద్యోగాలు|ఉద్యోగం|ఉద్యోగ|भर्ती|अधिसूचना|नौकरियाँ|नौकरी)/g,"").replace(/\s+/g," ").replace(/[\s,;:\-–]+$/,"").trim();
+  return x.length>=6?x:String(t||"").trim();};
 const statusText=(job,lang)=>{
   if(lang==="te"&&!job.teluguTitle&&!job.articleUrl) lang="en";
-  const title=titleIn(job,lang).trim(), n=job.posts;
-  const facts=job.category==="job"||job.category==="admission";
-  const posts=facts&&n>0&&!new RegExp(`\\b${n}\\b`).test(title.replace(/,/g,""))?` - ${n} ${lang==="en"&&n===1?"Post":L3(STATUS_POSTS,lang)}`:"";
-  const q=facts?statusQual(job,lang):"";
-  const parts=[`${title}${posts}`,q&&`${L3(STATUS_QUAL,lang)}: ${q}`,facts&&job.lastDate&&`${L3(LASTDATE,lang)}: ${job.lastDate}`].filter(Boolean);
+  const title=titleIn(job,lang).trim(), n=job.posts, facts=job.category==="job"||job.category==="admission";
+  if(!facts) return `🔔 ${title}\n${jobLink(job)}`;
+  const posts=n>0?` – ${n} ${lang==="en"&&n===1?"Post":L3(STATUS_POSTS,lang)}`:"";
+  const q=statusCut(statusQual(job,lang).replace(/\s*\([^)]*\)/g,""),30);
+  const parts=[`${statusName(title)}${posts}`,q,job.lastDate&&`⏰ ${job.lastDate}`].filter(Boolean);
   return `🔔 ${parts.join(" | ")}\n${jobLink(job)}`;
 };
 function StatusButton({job,lang}){

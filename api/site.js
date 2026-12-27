@@ -124,11 +124,17 @@ const statusQual = (r, html, l) => {
     for (const m of part.matchAll(/<small>([\s\S]*?)<\/small>\s*<span>([\s\S]*?)<\/span>/g)) if (/qualif|eligib|అర్హత|योग्यता|पात्रता/i.test(waStrip(m[1]))) { const v = waCut(m[2], 50); if (v) return v; } }
   return waCut(r.qualification, 50);
 };
+// her ask (Dec 27, "reduce text as much as possible"): a short name, the posts, a short qualification, the last date (App.jsx statusName alike)
+const statusName = t => { let x = String(t || '').split(/\s*(?::|\s[–-]\s)\s*/)[0];
+  x = x.replace(/\b(for\s+)?\d[\d,]*\s+(posts?|vacanc(y|ies))\b/ig, '').replace(/\b(recruitment|notification|vacanc(y|ies)|jobs?|apply online)\b/ig, '').replace(/\b20\d\d\b/g, '')
+    .replace(/(భర్తీ|నోటిఫికేషన్|ఉద్యోగాలు|ఉద్యోగం|ఉద్యోగ|भर्ती|अधिसूचना|नौकरियाँ|नौकरी)/g, '').replace(/\s+/g, ' ').replace(/[\s,;:\-–]+$/, '').trim();
+  return x.length >= 6 ? x : String(t || '').trim(); };
 export function statusText(r, l, url, html) {
   const title = String(titleOf(r, l)).trim(), n = parseInt(String(r.vacancies || '').replace(/,/g, ''), 10), facts = r.category === 'job' || r.category === 'admission';
-  const posts = facts && n > 0 && !new RegExp(`\\b${n}\\b`).test(title.replace(/,/g, '')) ? ` - ${n} ${(l === 'en' || !STATUS_POSTS[l]) && n === 1 ? 'Post' : STATUS_POSTS[l] || STATUS_POSTS.en}` : '';
-  const q = facts ? statusQual(r, html, l) : '', last = facts ? String(r.last_date || '').trim() : '';
-  const parts = [title + posts, q && `${QUAL_L[l] || QUAL_L.en}: ${q}`, last && `${LAST_L[l] || LAST_L.en}: ${last}`].filter(Boolean);
+  if (!facts) return `🔔 ${title}\n${url}`;
+  const posts = n > 0 ? ` – ${n} ${(l === 'en' || !STATUS_POSTS[l]) && n === 1 ? 'Post' : STATUS_POSTS[l] || STATUS_POSTS.en}` : '';
+  const q = waCut(statusQual(r, html, l).replace(/\s*\([^)]*\)/g, ''), 30), last = String(r.last_date || '').trim();
+  const parts = [statusName(title) + posts, q, last && `⏰ ${last}`].filter(Boolean);
   return `🔔 ${parts.join(' | ')}\n${url}`;
 }
 const ADMIN_JS = `<script>(function(){var H="${ADMIN_HASH}";function on(){try{return localStorage.getItem("jgw_admin")==="1";}catch(e){return false;}}
