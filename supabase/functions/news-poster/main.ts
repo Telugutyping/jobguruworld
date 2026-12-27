@@ -1471,14 +1471,19 @@ async function run(body: any) {
     const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.id)).single(); if (!it?.detail?.facts) return ["item has no facts yet"]; trust(it.detail.hosts);
     onlyWriter = String(body.trywriter).toLowerCase(); it.detail.ai = []; const t0 = Date.now();
     if (body.langs) { // {"trywriter":"gemma","id":N,"langs":["te"],"check":true}: those languages, then the boss check on them; nothing is saved
+      deadline = t0 + 125_000; // like a live run: the answer comes back in time, with the pieces finished so far
       try { const art: any = {}; for (const l of body.langs) art[l] = await writeOne(it, l); const plainArt = (a: any) => [strip(a.title), strip(a.h1), strip(a.intro), ...(a.sections || []).map((x: any) => strip(x[0]) + ": " + strip(x[1]))].join("\n");
         const v = body.check ? await check({ ...it, detail: { ...it.detail, art: { ...art }, fixes: 2 } }) : null;
         return [JSON.stringify({ writer: it.detail.ai, seconds: Math.round((Date.now() - t0) / 1000), check: v ? { status: v.status, notes: v.notes || "", fixed: v.detail?.fixed || [] } : null, text: Object.fromEntries(Object.entries(art).map(([l, a]) => [l, plainArt(a)])) })]; }
-      catch (e) { return ["failed after " + Math.round((Date.now() - t0) / 1000) + "s: " + errText(e)]; } finally { onlyWriter = ""; }
+      catch (e) { return ["failed after " + Math.round((Date.now() - t0) / 1000) + "s: " + errText(e), "pieces done: " + Object.keys(it.detail.pieces || {}).join(", "), ...Object.entries(it.detail.pieces || {}).map(([k, a]: any) => k + ": " + [strip(a.title), strip(a.intro), ...(a.sections || []).map((x: any) => strip(x[0]) + ": " + strip(x[1]))].join("\n").slice(0, 2500))]; } finally { onlyWriter = ""; deadline = Infinity; }
     }
     try { const art = await writeOne(it, "en"); return [JSON.stringify({ writer: it.detail.ai, seconds: Math.round((Date.now() - t0) / 1000), title: art.title, h1: art.h1, intro: String(art.intro || "").slice(0, 900), sections: (art.sections || []).map((x: any) => [strip(x[0]), strip(x[1]).slice(0, 300)]) })]; }
     catch (e) { return ["failed: " + errText(e)]; } finally { onlyWriter = ""; }
   }
+  // {"speed":true}: every free backup writer writes about 250 words in Telugu at the same time; seconds, length and the start are returned, nothing is saved
+  if (body.speed) return await Promise.all(BACKUPS.filter((b) => !b.trial).flatMap((b) => b.models.map(async (m) => { if (!env(b.key) || (b.need && !env(b.need))) return `${b.name} ${m}: no key saved`; const t0 = Date.now();
+    try { const a = await chat(b, m, 'Write about 250 words in Telugu, in simple clear sentences, on how a student applies online for a government job. Return JSON {"text":"..."}', 2500); const x = String(a?.text || ""); return `${b.name} ${m}: ${Math.round((Date.now() - t0) / 1000)}s, ${x.length} letters: ${x.slice(0, 700)}`; }
+    catch (e) { return `${b.name} ${m}: ${Math.round((Date.now() - t0) / 1000)}s ` + errText(e).slice(0, 200); } })));
   // {"writers":true}: a tiny test of every free backup writer (answer ok, or its error), with no secret in the answer
   if (body.writers) return await Promise.all(BACKUPS.flatMap((b) => b.models.map(async (m) => { if (!env(b.key) || (b.need && !env(b.need))) return `${b.name} ${m}: no key saved`; try { const a = await chat(b, m, 'Return JSON {"ok":true}', 50); return `${b.name} ${m}: ${a?.ok === true ? "ok" : "odd answer"}`; } catch (e) { return `${b.name} ${m}: ` + errText(e).replace(/organization `[^`]*`/g, "").slice(0, 200); } })));
   if (body.rebuild) return await rebuild(Number(body.rebuild));
