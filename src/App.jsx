@@ -1874,30 +1874,32 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
   const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:42,padding:"0 15px",display:"inline-flex",alignItems:"center",background:"none",cursor:"pointer",whiteSpace:"nowrap"};
   const sec=k=>TOPICS.sector.find(x=>x[0]===k);
   return(<section style={{background:"#123a7a",color:"#fff"}}><div style={{maxWidth:1200,margin:"0 auto",padding:"16px 14px 16px",display:"flex",flexDirection:"column",gap:12}}>
-    <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"10px 28px"}}>
-      <h1 style={{flex:"1 1 330px",margin:0,fontSize:"clamp(21px,2.5vw,28px)",lineHeight:1.2,fontWeight:800,textWrap:"balance"}}>{h.h1}</h1>
-      {/* owner, 25 Dec 2026: the state choice sits just before the search box (middle of the blue area), in gold so it is easy to see */}
-      <div style={{flex:"1 1 420px",minWidth:0,display:"flex",gap:8,alignItems:"stretch"}}>
-      <a href="/jobs-by-state" onClick={inApp(openStates)} style={{flex:"none",display:"inline-flex",alignItems:"center",gap:4,background:C.gold,color:"#1e1b4b",borderRadius:10,padding:"0 14px",fontWeight:800,fontSize:15,whiteSpace:"nowrap",textDecoration:"none"}}>📍 {T(HN.states)} ▾</a>
-      <form onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{flex:1,minWidth:0,display:"flex",background:"#fff",borderRadius:10,padding:4}}>
-        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T(HN.search)} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:7,padding:"10px 12px",fontSize:16,color:C.navy,background:"#fff"}}/>
+    {/* owner, 27 Dec 2026: small search box, with the section buttons beside it on computers; on phones the rows stay as before */}
+    <div className="jgbar">
+      {/* owner, 27 Dec 2026: this heading is not shown; it stays in the page only for Google and screen readers */}
+      <h1 style={{position:"absolute",width:1,height:1,margin:-1,padding:0,overflow:"hidden",clipPath:"inset(50%)",whiteSpace:"nowrap"}}>{h.h1}</h1>
+      <div className="jgbar-s">
+      <form onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{flex:1,minWidth:0,display:"flex",background:"#fff",borderRadius:999,padding:"0 6px",height:42}}>
+        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T({en:"Search jobs",hi:"नौकरी खोजें",te:"ఉద్యోగాలు వెతకండి"})} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:999,padding:"0 10px",fontSize:16,color:C.navy,background:"#fff"}}/>
       </form>
+      {/* owner, 27 Dec 2026: beside the search box, the sections most aspirants use; Central Govt first (open to every state) */}
+      {[TOPICS.state.find(x=>x[0]==="central-govt-jobs")].map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}>{T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})}</a>)}
       </div>
-    </div>
-    <div className="jgquick" style={{display:"flex",flexWrap:"wrap",gap:8}}>
+    <div className="jgquick jgbar-p">
       {["railway-jobs","bank-jobs"].map(sec).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
       <button type="button" onClick={()=>setSearch("SSC")} style={pill}>SSC</button>
-      {["police-jobs","defence-jobs","teaching-jobs"].map(sec).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
+      {[...["police-jobs","teaching-jobs","defence-jobs"].map(sec),...["10th-pass-jobs","12th-pass-jobs","degree-jobs"].map(k=>TOPICS.edu.find(x=>x[0]===k))].map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
       <a href="/private-jobs" style={pill}>{T(PRIV_L)}</a>
-      <a href="/post-a-job" style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}>{T(POST_L)}</a>
+      <a href="/post-a-job" style={pill}>{T(POST_L)}</a>
     </div>
     {/* the line keeps its place while the posts load, so the page does not jump */}
-    {wait&&!trending.length&&<div style={{height:33}}/>}
-    {trending.length>0&&<div className="jgquick" style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:8}}>
+    {wait&&!trending.length&&<div className="jgbar-t" style={{height:33}}/>}
+    {trending.length>0&&<div className="jgquick jgbar-t">
       <strong style={{color:C.gold,fontSize:15}}>{T(HN.trend)}</strong>
       {trending.map(j=>{const out=linkOf(j),p=out?{href:out,target:"_blank",rel:"noopener nofollow"}:{href:hrefIn(j,lang),onClick:inApp(()=>open(j))};
         return <a key={j.id} {...p} style={{background:"#fff",color:"#123a7a",borderRadius:7,fontWeight:700,fontSize:14.5,padding:"7px 11px",lineHeight:1.3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:300,flexShrink:0}}>{j.category==="result"?resName(j,lang):boxName(j,lang)}</a>;})}
     </div>}
+    </div>
   </div></section>);
 }
 // Job news in one moving line, like the news line on TV (owner, 25 Dec 2026). It stops under the mouse or with the button,
@@ -2667,6 +2669,8 @@ function Site(){
   // Two big state buttons beside Telegram (owner's ask, 27 Dec 2026): Telugu readers reach their state's jobs in one tap
   const stateBtns=["telangana-govt-jobs","andhra-pradesh-govt-jobs"].map(k=>TOPICS.state.find(x=>x[0]===k)).filter(Boolean).map(x=>{const on=page==="home"&&curTopic===x[0];
     return <a key={x[0]} href={"/"+x[0]} onClick={inApp(()=>{setMoreMenu(false);chooseState(x);})} aria-current={on?"page":undefined} className="jgstbtn" style={{background:on?"#fff":C.gold,color:"#1e1b4b",fontSize:17,fontWeight:900,padding:"5px 13px",borderRadius:999,whiteSpace:"nowrap",textDecoration:"none",lineHeight:1.35,boxShadow:"0 1px 3px rgba(0,0,0,0.25)"}}>{x[2]}</a>;});
+  // the one State option, beside the two state buttons (owner, 27 Dec 2026)
+  const allStates=<button type="button" className="jgstbtn" onClick={()=>{setStMenu(o=>!o);setLgMenu(false);setMoreMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?"#fff":C.gold,color:"#1e1b4b",border:0,fontFamily:"inherit",fontSize:17,fontWeight:900,padding:"5px 13px",borderRadius:999,whiteSpace:"nowrap",lineHeight:1.35,boxShadow:"0 1px 3px rgba(0,0,0,0.25)",cursor:"pointer"}}>{L3({en:"State Jobs",hi:"राज्य की नौकरियाँ",te:"రాష్ట్ర ఉద్యోగాలు"},lang)} {stMenu?"▴":"▾"}</button>;
   useEffect(()=>{const back=()=>setPageNow(pageFromPath());window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);},[]);
   const [selectedJob,setSelectedJob]=useState(JOBS[0]);
   const [mobileMenu,setMobileMenu]=useState(false);
@@ -2733,7 +2737,7 @@ function Site(){
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
         @media (max-width:720px){.jgmenu2{display:none!important}.jgstbtn{font-size:16px!important;padding:5px 10px!important}.jgtabst{display:none!important}.jgmobrow{display:flex!important}.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:nowrap!important;overflow-x:auto;gap:2px!important}.jgtabs a{font-size:15px!important;padding:6px 8px!important}.jglogo{flex:1}.jghot{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.jghotload{min-height:38px!important}}
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-        @media(min-width:900px){.jgtwo{display:grid;grid-template-columns:1fr 1fr;align-content:start}.jgtwo>li{grid-column:1/-1}.jgtwo>li.jgrow{grid-column:auto;border-right:1px solid #dde3ec}}.jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}
+        @media(min-width:900px){.jgtwo{display:grid;grid-template-columns:1fr 1fr;align-content:start}.jgtwo>li{grid-column:1/-1}.jgtwo>li.jgrow{grid-column:auto;border-right:1px solid #dde3ec}}.jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}.jgbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 8px}.jgbar-s{flex:1 1 100%;min-width:0;display:flex;gap:8px;align-items:stretch}.jgbar-p,.jgbar-t{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:8px}@media(min-width:900px){.jgbar-s{flex:0 0 auto}.jgbar-s form{flex:0 0 220px!important}.jgbar-p{display:contents}}
         *{box-sizing:border-box}
         .jgtick{display:flex;align-items:stretch;background:#fff;border:1px solid #d5deeb;border-radius:10px;overflow:hidden;margin-bottom:12px;height:36px}
         .jgtick-l{background:#b3122e;color:#fff;font-weight:800;font-size:14.5px;padding:0 12px;display:flex;align-items:center;white-space:nowrap;flex-shrink:0}
@@ -2775,14 +2779,12 @@ function Site(){
               <a href={href} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:14,flexShrink:0}}>
                 {t(id)}
               </a>
-              {/* the one State option, in the first row beside Jobs (owner, 25 Dec 2026) */}
-              {id==="jobs"&&<button type="button" onClick={()=>{setStMenu(o=>!o);setLgMenu(false);setMoreMenu(false);}} aria-expanded={stMenu} style={{background:stMenu?C.gold:"none",color:stMenu?"#1e1b4b":"#dbeafe",border:0,padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",fontWeight:600,fontSize:14,fontFamily:"inherit",flexShrink:0,cursor:"pointer"}}>{L3({en:"State Jobs",hi:"राज्य की नौकरियाँ",te:"రాష్ట్ర ఉద్యోగాలు"},lang)} {stMenu?"▴":"▾"}</button>}
             </Fragment>
             ))}
             {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
               <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
             {/* computers: the two state buttons beside Age Calculator (owner, 27 Dec 2026); phones keep them in the More row */}
-            <span className="jgtabst" style={{display:"inline-flex",gap:6,marginLeft:8,alignItems:"center",flexShrink:0}}>{stateBtns}</span>
+            <span className="jgtabst" style={{display:"inline-flex",gap:6,marginLeft:8,alignItems:"center",flexShrink:0}}>{stateBtns}{allStates}</span>
           </div>
 
           <div style={{display:"flex",alignItems:"center",flexShrink:0}}>
@@ -2800,7 +2802,7 @@ function Site(){
         {/* PHONES: a ☰ More button and Install app; the rest opens in a panel */}
         <div className="jgmobrow" style={{background:"rgba(0,0,0,0.28)",padding:"4px 10px",display:"none",gap:6,alignItems:"center"}}>
           <button onClick={()=>{setMoreMenu(o=>!o);setStMenu(false);setLgMenu(false);}} aria-expanded={moreMenu} style={{background:moreMenu?C.gold:"rgba(255,255,255,0.14)",color:moreMenu?"#1e1b4b":"#fff",border:"none",fontWeight:800,fontSize:14.5,whiteSpace:"nowrap",padding:"7px 12px",borderRadius:5,cursor:"pointer",flexShrink:0}}>☰ {L3({en:"More",hi:"और",te:"మరిన్ని"},lang)}</button>
-          <span style={{marginLeft:"auto",display:"flex",flexWrap:"wrap",justifyContent:"flex-end",gap:6,rowGap:4,alignItems:"center"}}>{stateBtns}<SocialLinks/></span>
+          <span style={{marginLeft:"auto",display:"flex",flexWrap:"wrap",justifyContent:"flex-end",gap:6,rowGap:4,alignItems:"center"}}>{stateBtns}{allStates}<SocialLinks/></span>
         </div>
         {moreMenu&&<div aria-label="More" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:6}}>
