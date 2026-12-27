@@ -924,7 +924,7 @@ const articleToText = (doc) => {
 // Full article text for WhatsApp groups (her sample, Dec 25): the article as plain lines (📢 title, 🔹 facts,
 // 📌 sections, bullet lists, dates) with no bold stars and no other links, then ONE link to our site at the end.
 // COPY_LINK: "home" ends with the home page (her sample); "job" would end with this post's own page.
-const COPY_LINK="home";
+const COPY_LINK="job"; // Dec 27: her ask, both links (top and bottom) open this exact article
 const COPY_MORE={te:"మరిన్ని ఉద్యోగాలు",hi:"और नौकरियाँ",en:"More jobs"};
 const COPY_DETAILS={te:"పూర్తి వివరాలు, దరఖాస్తు లింక్",hi:"पूरी जानकारी और आवेदन लिंक",en:"Full details and apply link"};
 const fullCopyText = (job, iframeDoc, lang="te") => {
@@ -952,7 +952,7 @@ const fullCopyText = (job, iframeDoc, lang="te") => {
   const top=`🔗 ${COPY_DETAILS[lang]||COPY_DETAILS.en}:\n${jobLink(job)}`;
   const ls=text.split("\n"), h=ls.findIndex(l=>l.startsWith("📢"));
   if(h>=0) ls.splice(h+1,0,top,""); else ls.unshift(top,"");
-  const out=`${ls.join("\n").replace(/\n{3,}/g,"\n\n")}\n\n🌐 ${COPY_MORE[lang]||COPY_MORE.en}:\n${link}`;
+  const out=`${ls.join("\n").replace(/\n{3,}/g,"\n\n")}\n\n🌐 ${COPY_LINK==="job"?(COPY_DETAILS[lang]||COPY_DETAILS.en):(COPY_MORE[lang]||COPY_MORE.en)}:\n${link}`;
   return out.replace(/[\u200B\u2060\uFEFF]/g,"").replace(/\u00A0/g," ");
 };
 
