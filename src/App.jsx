@@ -228,11 +228,15 @@ function useGoogleTranslate(){
 function LangSwitch({more}){
   const {lang,setLang}=useLang();
   const t=useT();
+  // quick tap (27 Dec 2026): the tapped button lights up at once, the page's words change just after
+  const [pick,setPick]=useState(null);
+  useEffect(()=>setPick(null),[lang]);
+  const cur=pick||lang;
   return(
     <div role="group" aria-label={t("langLabel")} style={{display:"flex",flexShrink:0,border:`1px solid ${C.gold}`,borderRadius:7,overflow:"hidden"}}>
       {SITE_LANGS.map(l=>(
-        <button key={l.code} type="button" aria-pressed={!gtLang()&&lang===l.code} onClick={()=>{if(gtLang()){setGt("");setLang(l.code);window.location.reload();return;}setLang(l.code);}}
-          style={{background:!gtLang()&&lang===l.code?C.gold:"transparent",color:!gtLang()&&lang===l.code?"#0a1f3d":"#fde68a",border:"none",borderLeft:l.code!=="en"?`1px solid ${C.gold}`:"none",padding:"6px 10px",fontSize:12,fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"}}>
+        <button key={l.code} type="button" aria-pressed={!gtLang()&&cur===l.code} onClick={()=>{if(gtLang()){setGt("");setLang(l.code);window.location.reload();return;}setPick(l.code===lang?null:l.code);setLang(l.code);}}
+          style={{background:!gtLang()&&cur===l.code?C.gold:"transparent",color:!gtLang()&&cur===l.code?"#0a1f3d":"#fde68a",border:"none",borderLeft:l.code!=="en"?`1px solid ${C.gold}`:"none",padding:"6px 10px",fontSize:12,fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"}}>
           {l.label}
         </button>
       ))}
@@ -2538,7 +2542,7 @@ function useMenuCounts(){
 }
 export default function App(){
   const [lang,setLangState]=useState(startLang);
-  const setLang=l=>{ if(!isSiteLang(l)) return; setLangState(l); try{localStorage.setItem("jgw_lang",l);}catch(e){} };
+  const setLang=l=>{ if(!isSiteLang(l)) return; startTransition(()=>setLangState(l)); try{localStorage.setItem("jgw_lang",l);}catch(e){} };
   useEffect(()=>{ document.documentElement.lang=lang; },[lang]);
   // First visit with no language chosen yet (owner, 25 Dec 2026): Telangana and Andhra Pradesh open in Telugu, everyone else
   // in English (owner's change: Hindi only when the visitor picks it). Only for real visitors (never search bots), once; the language buttons still switch it.
@@ -2554,7 +2558,7 @@ export default function App(){
   },[]);
   // A tap on an article's own language buttons switches the whole site too
   useEffect(()=>{
-    const on=e=>{ const l=e.data&&e.data.jgwLang; if(isSiteLang(l)) setLangState(l); };
+    const on=e=>{ const l=e.data&&e.data.jgwLang; if(isSiteLang(l)) startTransition(()=>setLangState(l)); };
     window.addEventListener("message",on);
     return()=>window.removeEventListener("message",on);
   },[]);
