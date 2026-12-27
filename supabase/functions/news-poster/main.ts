@@ -516,6 +516,7 @@ const UPI_ID = /\b[\w.-]{2,}@(ybl|ibl|axl|upi|paytm|okaxis|oksbi|okicici|okhdfcb
 const PAY_TO_PHONE = /\b(to|on) (this )?(mobile|phone|whatsapp) (no|number)|(\+91[\s-]?)?\b[6-9]\d{4}[\s-]?\d{5}\b/i;
 const PAY_MODES = /\b(net ?banking|internet banking|debit card|credit card|debit\/credit|bank qr)/i;
 const SHARE_BUTTON = /^(?:(?:send|share|join|follow)(?: us)?(?: on| our)? (?:whatsapp|telegram)\b.{0,60}|(?:whatsapp|telegram|share)(?: ?\| ?(?:whatsapp|telegram|share))*\s*\|?|share (?:this|on) [\w ]{0,20}|know someone who can apply\?.{0,60}|send them this job\.?)$/i;
+// detail.owner_ok = true: the owner checked this one notice herself and let it through (27 Dec 2026: the Maha Metro notice gives its own SBI UPI ID).
 export const looksFake = (text: string) => text.split("\n").some((line) => {
   const l = line.trim();
   if (!l || SHARE_BUTTON.test(l) || !SCAM.test(l)) return false;
@@ -540,7 +541,7 @@ async function facts(it: any) {
       await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.now() + 2 * 3600_000 }));
       return { status: "ready", notes: "the official website did not answer, asked again in 2 hours", detail: { tries: Number(it.detail.tries || 0) + 1 } };
     }
-    const bad = looksFake(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice" : !it.official_url ? "no official paper found for this change" : f.relevant === false || !f.new_value ? "the change is not clear" : f.change === "more_posts" && !(it.detail.printed || []).includes(String(f.new_value).replace(/(\d),(?=\d)/g, "$1").match(/\d+/)?.[0]) ? "the new number is not printed in the paper: " + f.new_value // 25 Dec 2026: a writer added up a long table wrongly; only a printed number is ever posted
+    const bad = looksFake(sourceText(it)) && it.detail.owner_ok !== true ? "asks for money by UPI or phone: may be a fake notice" : !it.official_url ? "no official paper found for this change" : f.relevant === false || !f.new_value ? "the change is not clear" : f.change === "more_posts" && !(it.detail.printed || []).includes(String(f.new_value).replace(/(\d),(?=\d)/g, "$1").match(/\d+/)?.[0]) ? "the new number is not printed in the paper: " + f.new_value // 25 Dec 2026: a writer added up a long table wrongly; only a printed number is ever posted
       : age !== null && age > 10 ? "old news" : f.change === "last_date" && (!day || daysFrom(day) < 0) ? "the new last date is over or not given" : "";
     if (bad) return { status: "skipped", notes: bad };
     if (f.change === "more_posts") { f.vacancies = String(f.new_value).replace(/(\d),(?=\d)/g, "$1").match(/\d+/)![0]; if (!(it.detail.printed || []).includes(String(f.old_value || "").replace(/(\d),(?=\d)/g, "$1").match(/\d+/)?.[0])) f.old_value = ""; }
@@ -555,7 +556,7 @@ async function facts(it: any) {
   f.fee_payment = rows.fee_payment || ""; f.negative_marking = rows.negative_marking || ""; f.other = [...new Set([...(f.other || []), ...(rows.other || [])])];
   if (!f.syllabus_list.length) delete f.syllabus_list; else delete f.syllabus;
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
-  const bad = looksFake(sourceText(it)) ? "asks for money by UPI or phone: may be a fake notice"
+  const bad = looksFake(sourceText(it)) && it.detail.owner_ok !== true ? "asks for money by UPI or phone: may be a fake notice"
     // owner, 25 Dec 2026: "if the official notification is not released, leave it and go to the next notification"
     : it.kind === "job" && it.region !== "private" && f.not_released === true ? "official notification is not released yet"
     : it.kind === "job" && it.region !== "private" && !last && !it.last_date ? "no last date in the notice"
