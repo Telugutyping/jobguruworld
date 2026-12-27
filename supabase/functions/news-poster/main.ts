@@ -867,6 +867,8 @@ export function stillBlank(html: string) {
   return "";
 }
 const UNKNOWN = /\bas per (the )?[^.<>]{0,60}?\b(rules|norms|schedule)\b|\bto be (announced|notified)( later)?\b|नियमानुसार|नियमों के अनुसार|నిబంధనల ప్రకారం|\b(not|no) [^.]{0,40}(mentioned|specified|stated|provided in the (notice|notification))|\b(check|refer( to)?|see) (the )?((official|detailed) )*(web )?(notification|notice|advertisement)\b|నోటిఫికేషన్ చూడండి|अधिसूचना देखें|పేర్కొనలేదు|పేర్కొనబడలేదు|उल्लेख नहीं/i;
+// owner, 27 Dec 2026: no line that only sends the reader elsewhere or says that something is not given (seen in the Manipur Police post)
+export const POINTER = /\bcandidates (?:must|should|are advised to|are requested to|may) (?:confirm|verify|check|monitor|refer)\b|\bnoted in the records\b|सलाह दी जाती है|की पुष्टि (?:संबंधित|आधिकारिक)|(?:नहीं दिया गया है|नहीं दी गई है|उल्लेख नहीं)|वेबसाइट देखते रह|సలహా ఇవ్వబడ|నిర్ధారించుకోవాలి|పేర్కొనలేదు|ఇవ్వలేదు/;
 export function tidy(a: any, f: any, kind = "job", l = "en") {
   a = oneScript(a, l);
   const none = /^(|-|n\/?a|nil|none|not (mentioned|specified|given|available|stated).*|.*\bas per (the )?(govt\.? |government )?(rules|norms)\b.*|.*\b(check|refer( to)?|see) (the )?((official|detailed) )*(web )?(notification|notice|advertisement)\b.*|.*(పేర్కొనలేదు|వివరాలు లేవు|उल्लेख नहीं|उपलब्ध नहीं|నిబంధనల ప్రకారం|नियमानुसार|नियमों के अनुसार).*)$/i, feeWord = /\bfees?\b|शुल्क|రుసుము|ఫీజు/i;
@@ -891,11 +893,12 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   for (const k of ["title", "h1"]) a[k] = String(a[k] || "").replace(/\s*[:\-–|,]?\s*(direct\s+link|डायरेक्ट\s*लिंक|डायरेक्ट\s*लिंक|డైరెక్ట్\s*లింక్)\s*$/i, "").trim();
   // 27 Dec 2026: everyday English words in a Hindi or Telugu title are put into that language, without AI
   if (l !== "en") for (const k of ["title", "h1"]) for (const [x, te, hi] of [["Admit Card", "హాల్ టికెట్", "एडमिट कार्ड"], ["Recruitment", "ఉద్యోగాలు", "भर्ती"], ["Notification", "నోటిఫికేషన్", "नोटिफिकेशन"], ["Results?", "ఫలితాలు", "रिजल्ट"], ["Vacanc(?:y|ies)", "ఖాళీలు", "पद"], ["Posts?", "పోస్టులు", "पद"]]) a[k] = a[k].replace(new RegExp(`\\b${x}\\b`, "gi"), l === "te" ? te : hi);
-  const vague = new RegExp(UNKNOWN.source + "|" + RIVALS.source, "i");
+  if (l === "hi") for (const k of ["title", "h1"]) a[k] = a[k].replace(/भारती(?=[\s:,]|$)/g, "भर्ती"); // a common misspelling
+  const vague = new RegExp(UNKNOWN.source + "|" + POINTER.source + "|" + RIVALS.source, "i");
   const cut = (h: string) => ("<>" + String(h)).replace(/<tr\b[^>]*>((?:(?!<\/tr>)[\s\S])*)<\/tr>/gi, (t, inner) => vague.test(strip(inner)) ? goodCells(t, vague) : t)
     .replace(/>([^<]+)(?=<|$)/g, (_t, txt) => ">" + txt.split(/(?<=[.!?।])\s+/).filter((x: string) => !vague.test(x)).join(" ")).slice(2).replace(/<(li|p)\b[^>]*>\s*<\/\1>/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "").replace(/(?:<(p|li|strong|b)\b[^>]*>\s*)?[A-Z][\w ]{0,30}:\s*(?:<\/(p|li|strong|b)>\s*)*$/, "").replace(/(^|\.\s)[A-Z][\w ]{0,25}:\s*(?=[A-Z][\w ]{0,25}:)/g, "$1").replace(/(?:<(p|li)\b[^>]*>\s*)+$/, "");
-  const bareLabel = (h: string) => String(h).replace(/<(li|p)\b[^>]*>\s*<span class="lbl">[^<]*<\/span>([^<]+)<\/\1>/gi, (t, _g, x) => strip(x) && x.split(/(?<=[.!?।])\s+/).every((y: string) => !strip(y) || vague.test(y)) ? "" : t);
-  a.intro = cut(a.intro || ""); a.sections = a.sections.map((s: any) => [s[0], cut(bareLabel(s[1]))]).filter((s: any) => strip(s[1]).length > 3);
+  const bareLabel = (h: string) => String(h).replace(/<(li|p)\b[^>]*>\s*<span class="(?:lbl|b)">[^<]*<\/span>([^<]+)<\/\1>/gi, (t, _g, x) => strip(x) && x.split(/(?<=[.!?।])\s+/).every((y: string) => !strip(y) || vague.test(y)) ? "" : t);
+  a.intro = cut(a.intro || ""); a.sections = a.sections.map((s: any) => [s[0], cut(bareLabel(s[1])).replace(/<(li|p)\b[^>]*>\s*<span class="b">[^<?]*:\s*<\/span>\s*<\/\1>(?!\s*<(?:p|ul|ol|table)\b)/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "")]).filter((s: any) => strip(s[1]).length > 3);
   const unknown = UNKNOWN;
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => unknown.test(strip(inner)) && strip(inner).length < 160 ? "" : t)]).filter((s: any) => strip(s[1]).length > 3);
   // the same sentence or point written twice: keep the first one
