@@ -364,9 +364,9 @@ export const GROQ_MODEL = "openai/gpt-oss-120b";
 export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean; headers?: Record<string, string>; trial?: boolean; fit?: number; native?: boolean; one?: boolean }[] = [
   // owner's yes, 27 Dec 2026 ("Yes, build it"): Google's free Gemma models on the same Gemini key go first after Gemini. Their free limit is large
   // per day but small per minute, so their calls go one at a time and a busy minute is waited out.
-  { name: "Gemma", key: "GEMINI_API_KEY", url: "https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent", models: ["gemma-4-31b-it", "gemma-4-26b-a4b-it"], cap: 8192, json: false, native: true, one: true, fit: 24000 },
-  // 27 Dec 2026: Cloudflare's cheaper models, so its free daily allowance writes about three times more (the costly Llama model is gone)
-  { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-20b"], cap: 8000, json: false },
+  { name: "Gemma", key: "GEMINI_API_KEY", url: "https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent", models: ["gemma-4-31b-it", "gemma-4-26b-a4b-it"], cap: 8192, json: false, native: true, one: true, fit: 24000, trial: true }, // private tests only until a test article passes (27 Dec: Google said both were too busy)
+  // 27 Dec 2026: Cloudflare's small model first (good Telugu in seconds in the test, and it costs less of the free daily allowance); the costly Llama model is gone
+  { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-20b", "@cf/openai/gpt-oss-120b"], cap: 8000, json: false },
   // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too (27 Dec 2026: a third one, with its own daily limit)
   { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b", "qwen/qwen3.8-27b"], cap: 3500, json: false, fit: 13000 },
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["openrouter/free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"], cap: 16000, json: true },
@@ -403,8 +403,8 @@ async function chat(b: (typeof BACKUPS)[number], model: string, text: string, ma
   const t = await r.text();
   if (r.status !== 200) throw new Error(`HTTP ${r.status} ${t.slice(0, 600)}`); // long enough to show "tokens per day" or "per minute"
   const out = String(JSON.parse(t).choices?.[0]?.message?.content || "").replace(/^```(json)?\s*|\s*```$/g, "").trim();
-  const a = out.indexOf("{"), z = out.lastIndexOf("}");
-  return JSON.parse(a >= 0 && z > a ? out.slice(a, z + 1) : out);
+  const a = out.indexOf("{"), z = out.lastIndexOf("}"), body = a >= 0 && z > a ? out.slice(a, z + 1) : out;
+  try { return JSON.parse(body); } catch (e) { if (!/control character/i.test(errText(e))) throw e; return JSON.parse(body.replace(/[\u0000-\u001F]+/g, " ")); } // 27 Dec 2026: a raw line break inside the text is read as a space
 }
 // Gemma on Google's own address: no system part and no JSON switch (Gemma takes neither), so the rules go first in the one message.
 // A busy minute is waited out once; a used-up day (a limit whose name says PerDay) is passed on, so the robot moves to the next writer.
