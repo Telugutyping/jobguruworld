@@ -456,7 +456,7 @@ async function sortFree() {
   return n ? `sorted without AI: ${n}` : "";
 }
 async function triage() {
-  if (spent.Gemini && !onlyWriter && (spent.Gemma || !env("GEMINI_API_KEY"))) return await sortFree(); // 27 Dec 2026: while Gemma is free, it sorts too
+  if (spent.Gemini && !onlyWriter && (spent.Gemma || !env("GEMINI_API_KEY") || !BACKUPS.some((b) => b.name === "Gemma" && !b.trial))) return await sortFree(); // 27 Dec 2026: once Gemma writes live and is free, it sorts too; the small backups never sort
   const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date,fails,found_at").eq("status", "new").order("id").limit(20); // 24 Dec 2026: 20 at a time, so the free writer answers for every item
   if (!items?.length) return "";
   // one request sorts up to 20 items, so a few ordinary jobs wait up to an hour for company; results, hall tickets and changes never wait
