@@ -2519,7 +2519,7 @@ const TelegramLink=({small})=>(
 const WA_CHANNEL="";
 const SocialLinks=()=>(<span style={{display:"inline-flex",gap:10,alignItems:"center"}}>
   {WA_CHANNEL&&<a href={WA_CHANNEL} target="_blank" rel="noopener noreferrer" style={{background:"#16a34a",color:"#fff",fontSize:12,fontWeight:800,padding:"4px 10px",borderRadius:999,whiteSpace:"nowrap"}}>Join WhatsApp Channel</a>}
-  <a href={TG_URL} target="_blank" rel="noopener noreferrer" style={{color:"#93c5fd",fontSize:11.5,fontWeight:600,whiteSpace:"nowrap",textDecoration:"underline"}}>Telegram</a>
+  <a href={TG_URL} target="_blank" rel="noopener noreferrer" style={{color:"#93c5fd",fontSize:11.5,fontWeight:600,whiteSpace:"nowrap",textDecoration:"underline"}}>Join Telegram</a>
 </span>);
 
 // How many open posts each menu list has, so an empty list is hidden from the menu instead of showing "(0)" or "coming soon" (fix report, Dec 23). Unknown while loading: everything shows.
