@@ -1358,7 +1358,7 @@ export async function nextItem(kinds: string[]) {
   if (!full) { let pq = notWaiting(db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority")); for (const d of down) pq = pq.neq("site", d); const { data: pr } = await pq.order("id").limit(50);
     // owner, 27 Dec 2026: every big notice (the daily top topics too) goes before any small one, whatever kind it is
     let bq = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").gte("score", 45); for (const d of down) bq = bq.neq("site", d);
-    const { data: all } = await bq.order("score", { ascending: false }).limit(400);
+    const { data: all } = await bq.order("score", { ascending: false }).limit(1000); // the whole line (about 760 today), so a big one with a low sorting score is not missed
     const soon = new Date(ist().getTime() + 2 * 864e5).toISOString().slice(0, 10), open = (x: any) => x.notes === "priority" || x.kind === "news" || !x.last_date || x.last_date >= (["job", "admission", "scholarship"].includes(x.kind) ? soon : today());
     const bigs = [...new Map([...(pr || []), ...(all || [])].map((x: any) => [x.id, x])).values()].filter((x: any) => open(x) && isBig(x)).sort(order);
     if (bigs.length) cands.push(bigs[0]); }
