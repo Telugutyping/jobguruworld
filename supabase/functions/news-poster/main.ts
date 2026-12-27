@@ -280,14 +280,17 @@ const MINUTE_LIMIT = /per.?minute|\bTPM\b|\bRPM\b/i, DAY_WORDS = /per.?day|\bTPD
 export const isDaily = (t: string) => DAILY_LIMIT.test(t) && !(MINUTE_LIMIT.test(t) && !DAY_WORDS.test(t));
 export function resetAt(name: string, now = Date.now()) {
   if (name === "Groq") return now + 3600_000; // Groq counts the last 24 hours, so its free words come back little by little: asked again after an hour // Gemini's free limit resets at midnight Pacific time (08:00 UTC), the others at midnight UTC
-  const d = new Date(now), h = name === "Gemini" ? 8 : 0, t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h);
+  const d = new Date(now), h = name.startsWith("Gemini") ? 8 : 0, t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h);
   return t > now ? t : t + 86400_000;
 }
 async function markSpent(name: string) { spent[name] = resetAt(name); try { await save("np_spent", JSON.stringify(spent)); } catch { /* next run tries again */ } }
 async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void): Promise<any> {
   let last = onlyWriter ? "test: " + onlyWriter + " only" : !onlyWriter && spent.Gemini ? "Gemini used up for today" : "";
   const tryGemini = onlyWriter ? onlyWriter === "gemini" : !spent.Gemini;
-  for (const model of tryGemini ? [...MODELS, MODELS[0]] : []) {
+  // 27 Dec 2026: Gemini's per-minute message also says "quota" and "billing", so a busy minute was taken for a used-up day.
+  // Now the name of the limit is read: a per-minute limit is waited out, and only a per-day limit stops that one model until 1:30 PM
+  for (const model of tryGemini ? [...MODELS, ...MODELS, MODELS[0]] : []) {
+    if (!onlyWriter && spent["Gemini " + model]) continue;
     if (timeLeft() < 20_000) { last = OUT_OF_TIME; break; }
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -295,12 +298,18 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
         body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, maxOutputTokens: max, responseMimeType: "application/json" } }),
       });
       const t = await r.text();
-      if (r.status !== 200) { last = `${model} HTTP ${r.status} ${t.slice(0, 160)}`; if (r.status === 429 || r.status >= 500) await new Promise((x) => setTimeout(x, 3000)); continue; }
+      if (r.status !== 200) {
+        const limits = [...new Set([...t.matchAll(/"quotaId":\s*"([^"]+)"/g)].map((m) => m[1]))];
+        last = `${model} HTTP ${r.status} ${limits.join(", ") || t.slice(0, 160)}`;
+        if (r.status === 429 && limits.some((x) => /PerDay/i.test(x))) { if (!onlyWriter) await markSpent("Gemini " + model); continue; }
+        if (r.status === 429) { const s = Number(t.match(/"retryDelay":\s*"(\d+)/)?.[1] || 8) + 1 + Math.random() * 3; await new Promise((x) => setTimeout(x, Math.max(1000, Math.min(s * 1000, 40_000, timeLeft() - 25_000)))); }
+        else if (r.status >= 500) await new Promise((x) => setTimeout(x, 3000));
+        continue; }
       const out = (JSON.parse(t).candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || "").join("");
       const answer = JSON.parse(out.replace(/^```(json)?\s*|\s*```$/g, "")); wroteBy?.("Gemini"); return answer;
     } catch (e) { last = model + " " + errText(e); }
   }
-  if (tryGemini && !onlyWriter && DAILY_LIMIT.test(last) && /HTTP 429/.test(last)) await markSpent("Gemini");
+  if (tryGemini && !onlyWriter && MODELS.every((m) => spent["Gemini " + m])) { await markSpent("Gemini"); last = "Gemini used up for today"; }
   // Backups outside Google, all free, one after another as each free limit runs out (owner, 24 Dec 2026: "use all free ones,
   // one by one, with no double posting"): Cloudflare Workers AI (best in the 24 Dec test), Groq, OpenRouter's free models, Mistral's free plan, then GitHub Models. Each is used only once
   // the owner has saved its key in Supabase's function secrets. None of them reads PDFs, so a PDF is first turned into text here.
