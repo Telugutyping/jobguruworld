@@ -130,6 +130,8 @@ const statusName = t => { let x = String(t || '').split(/\s*(?::|\s[–-]\s)\s*/
     .replace(/(భర్తీ|నోటిఫికేషన్|ఉద్యోగాలు|ఉద్యోగం|ఉద్యోగ|भर्ती|अधिसूचना|नौकरियाँ|नौकरी)/g, '').replace(/\s+/g, ' ').replace(/[\s,;:\-–]+$/, '').trim();
   return x.length >= 6 ? x : String(t || '').trim(); };
 export function statusText(r, l, url, html) {
+  // the shortest link that still opens this post (/job/191 moves to the full address); "www." makes WhatsApp tap it
+  url = 'www.jobguruworld.com' + (GUIDE_SLUG[r.id] ? pathOf(r, l) : (l === 'en' ? '' : '/' + l) + '/job/' + r.id);
   const title = String(titleOf(r, l)).trim(), n = parseInt(String(r.vacancies || '').replace(/,/g, ''), 10), facts = r.category === 'job' || r.category === 'admission';
   if (!facts) return `🔔 ${title}\n${url}`;
   const posts = n > 0 ? ` – ${n} ${(l === 'en' || !STATUS_POSTS[l]) && n === 1 ? 'Post' : STATUS_POSTS[l] || STATUS_POSTS.en}` : '';

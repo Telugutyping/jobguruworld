@@ -292,14 +292,16 @@ const statusName=t=>{let x=String(t||"").split(/\s*(?::|\s[–-]\s)\s*/)[0];
   x=x.replace(/\b(for\s+)?\d[\d,]*\s+(posts?|vacanc(y|ies))\b/ig,"").replace(/\b(recruitment|notification|vacanc(y|ies)|jobs?|apply online)\b/ig,"").replace(/\b20\d\d\b/g,"")
     .replace(/(భర్తీ|నోటిఫికేషన్|ఉద్యోగాలు|ఉద్యోగం|ఉద్యోగ|भर्ती|अधिसूचना|नौकरियाँ|नौकरी)/g,"").replace(/\s+/g," ").replace(/[\s,;:\-–]+$/,"").trim();
   return x.length>=6?x:String(t||"").trim();};
+// her ask (Dec 27): the shortest link that still opens this exact post (/job/191 moves to the full address); "www." makes WhatsApp tap it
+const statusLink=job=>{const l=linkLang(job),pre=l==="te"||l==="hi"?"/"+l:"";return GUIDE_SLUG[job.id]?`www.jobguruworld.com${jobPath(job,l)}`:`www.jobguruworld.com${pre}/job/${job.id}`;};
 const statusText=(job,lang)=>{
   if(lang==="te"&&!job.teluguTitle&&!job.articleUrl) lang="en";
   const title=titleIn(job,lang).trim(), n=job.posts, facts=job.category==="job"||job.category==="admission";
-  if(!facts) return `🔔 ${title}\n${jobLink(job)}`;
+  if(!facts) return `🔔 ${title}\n${statusLink(job)}`;
   const posts=n>0?` – ${n} ${lang==="en"&&n===1?"Post":L3(STATUS_POSTS,lang)}`:"";
   const q=statusCut(statusQual(job,lang).replace(/\s*\([^)]*\)/g,""),30);
   const parts=[`${statusName(title)}${posts}`,q,job.lastDate&&`⏰ ${job.lastDate}`].filter(Boolean);
-  return `🔔 ${parts.join(" | ")}\n${jobLink(job)}`;
+  return `🔔 ${parts.join(" | ")}\n${statusLink(job)}`;
 };
 function StatusButton({job,lang}){
   const admin=useAdmin();const [done,setDone]=useState(false);const [manual,setManual]=useState("");
