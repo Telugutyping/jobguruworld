@@ -706,7 +706,7 @@ export default async function handler(req, res) {
   const ogTest = h => req.query.og !== 'wide' || typeof h !== 'string' ? h : h.replace(/og-logo-200\.jpg/g, 'og-image-1200x630.jpg').replace(/(og:image:width" content=")200/g, '$11200').replace(/(og:image:height" content=")200/g, '$1630');
   // phones: the font sheet in stored articles no longer holds up the first view; text shows at once, fonts follow (owner's yes, 26 Dec 2026)
   const fontsLate = h => typeof h !== 'string' ? h : h.replace(/<link (?![^>]*\bmedia=)([^>]*href="https:\/\/fonts\.googleapis\.com\/css2[^"]*"[^>]*?)\s*\/?>/g, (m, a) => `<link ${a} media="print" onload="this.media='all'"><noscript>${m}</noscript>`);
-  const html = (code, body, age = 300, swr = 600) => { body = fontsLate(ogTest(body)); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=${swr}` : 'no-store'); res.status(code).send(body); };
+  const html = (code, body, age = 300, swr = 3600) => { body = fontsLate(ogTest(body)); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', code === 200 ? `public, s-maxage=${age}, stale-while-revalidate=${swr}` : 'no-store'); res.status(code).send(body); };
   try {
     if (p === 'sitemap') {
       const x = sitemap(await allRows());
@@ -753,11 +753,19 @@ export default async function handler(req, res) {
     if (p === 'list' && isListPage(req.query.key)) { const list = await allRows(); return html(200, listPage(req.query.key, list, req.query.key === 'no-exam-jobs' ? await noExamIds() : [])); }
     if (p === 'exam' && EXAMS[req.query.key]) { let list = []; try { list = await allRows(); } catch (e) { console.error(e); } return html(200, examPage(req.query.key, list), list.length ? 300 : 30); }
     if (p === 'tab' && TABS[req.query.name]) {
-      const list = await allRows();
+      // speed for WhatsApp links (27 Dec 2026): the same as the topic pages. Everything is asked for at the same time and the app's list rides along
+      const seedRun = rows('select=' + APP_LIST_COLS + '&category=eq.' + TABS[req.query.name].kind + '&order=created_at.desc&limit=1000'); seedRun.catch(() => {});
+      const listRun = allRows(); listRun.catch(() => {});
       await appShell(req);
+      const list = await listRun;
       // if the app's page could not be read, the same list is served as a plain page, so the address never fails
       if (!shellHtml) { const g = TABS[req.query.name]; return html(200, shell(`${g.title(new Date().getFullYear())} | JobGuruWorld`, g.desc, SITE + '/' + req.query.name, tabPage(req.query.name, list, '<div id="root"></div></body>').replace(/^<div id="root">|<\/div><\/body>$/g, '')), 60); }
-      return html(200, tabPage(req.query.name, list, shellHtml));
+      let page = tabPage(req.query.name, list, shellHtml);
+      try {
+        const by = { [TABS[req.query.name].kind]: await seedRun };
+        page = page.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></body>`);
+      } catch (e) { console.error(e); }
+      return html(200, page, 300, 86400);
     }
     if (p === 'topic' && LANDING[req.query.key]) {
       // speed for WhatsApp links (owner, 26 Dec 2026): the page, its list and the app's lists are asked for at the same time;
