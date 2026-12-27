@@ -1870,7 +1870,7 @@ const pickDated=(a,n)=>{const g=j=>isBig(j)||(j.posts||0)>=100;return [...a.filt
 const openStates=()=>window.dispatchEvent(new Event("jgw-states"));
 const PRIV_L={en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"}, POST_L={en:"Post Your Job Here FREE",hi:"अपनी नौकरी यहाँ FREE डालें",te:"మీ ఉద్యోగ ప్రకటన ఇక్కడ FREE గా ఇవ్వండి"};
 function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
-  const T=o=>L3(o,lang), go=x=>inApp(()=>pickState(x));
+  const T=o=>L3(o,lang), go=x=>inApp(()=>pickState(x)), narrow=useNarrow();
   const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:42,padding:"0 15px",display:"inline-flex",alignItems:"center",background:"none",cursor:"pointer",whiteSpace:"nowrap"};
   const sec=k=>TOPICS.sector.find(x=>x[0]===k);
   return(<section style={{background:"#123a7a",color:"#fff"}}><div style={{maxWidth:1200,margin:"0 auto",padding:"16px 14px 16px",display:"flex",flexDirection:"column",gap:12}}>
@@ -1880,17 +1880,20 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
       <h1 style={{position:"absolute",width:1,height:1,margin:-1,padding:0,overflow:"hidden",clipPath:"inset(50%)",whiteSpace:"nowrap"}}>{h.h1}</h1>
       <div className="jgbar-s">
       <form onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{flex:1,minWidth:0,display:"flex",background:"#fff",borderRadius:999,padding:"0 6px",height:42}}>
-        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T({en:"Search jobs",hi:"नौकरी खोजें",te:"ఉద్యోగాలు వెతకండి"})} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:999,padding:"0 10px",fontSize:16,color:C.navy,background:"#fff"}}/>
+        <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T(narrow?{en:"Search",hi:"खोजें",te:"వెతకండి"}:{en:"Search jobs",hi:"नौकरी खोजें",te:"ఉద్యోగాలు వెతకండి"})} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:999,padding:"0 10px",fontSize:16,color:C.navy,background:"#fff"}}/>
       </form>
       {/* owner, 27 Dec 2026: beside the search box, the sections most aspirants use; Central Govt first (open to every state) */}
-      {[TOPICS.state.find(x=>x[0]==="central-govt-jobs")].map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}>{T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})}</a>)}
+      {[TOPICS.state.find(x=>x[0]==="central-govt-jobs")].map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} aria-label={T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})} style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}><span className="jgpc">{T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})}</span><span className="jgph">{T({en:"Central",hi:"केंद्र",te:"కేంద్ర"})}</span></a>)}
+      {/* the one State option on the front page, beside Central Govt (owner, 27 Dec 2026, evening); other pages keep it in the menu */}
+      <a href="/jobs-by-state" onClick={inApp(openStates)} aria-label={T({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"})} style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}><span className="jgpc">{T({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"})} ▾</span><span className="jgph">{T({en:"State",hi:"राज्य",te:"రాష్ట్ర"})} ▾</span></a>
       </div>
     <div className="jgquick jgbar-p">
       {["railway-jobs","bank-jobs"].map(sec).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
       <button type="button" onClick={()=>setSearch("SSC")} style={pill}>SSC</button>
       {[...["police-jobs","teaching-jobs","defence-jobs"].map(sec),...["10th-pass-jobs","12th-pass-jobs","degree-jobs"].map(k=>TOPICS.edu.find(x=>x[0]===k))].map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
       <a href="/private-jobs" style={pill}>{T(PRIV_L)}</a>
-      <a href="/post-a-job" style={pill}>{T(POST_L)}</a>
+      {/* for employers: small, round and green, at the right corner (owner, 27 Dec 2026) */}
+      <a href="/post-a-job" className="jgpost" aria-label={T(POST_L)} style={{...pill,background:"#15803d",border:"1px solid #86efac",fontWeight:800,fontSize:13.5,minHeight:34,padding:"0 6px 0 12px",gap:7}}>{T({en:"Post a Job",hi:"नौकरी डालें",te:"ఉద్యోగ ప్రకటన"})}<b style={{background:"#fde047",color:"#14532d",borderRadius:999,padding:"2px 9px",fontSize:12,fontWeight:900}}>FREE</b></a>
     </div>
     {/* the line keeps its place while the posts load, so the page does not jump */}
     {wait&&!trending.length&&<div className="jgbar-t" style={{height:33}}/>}
@@ -2737,7 +2740,7 @@ function Site(){
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
         @media (max-width:720px){.jgmenu2{display:none!important}.jgstbtn{font-size:16px!important;padding:5px 10px!important}.jgtabst{display:none!important}.jgmobrow{display:flex!important}.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:nowrap!important;overflow-x:auto;gap:2px!important}.jgtabs a{font-size:15px!important;padding:6px 8px!important}.jglogo{flex:1}.jghot{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.jghotload{min-height:38px!important}}
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-        @media(min-width:900px){.jgtwo{display:grid;grid-template-columns:1fr 1fr;align-content:start}.jgtwo>li{grid-column:1/-1}.jgtwo>li.jgrow{grid-column:auto;border-right:1px solid #dde3ec}}.jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}.jgbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 8px}.jgbar-s{flex:1 1 100%;min-width:0;display:flex;gap:8px;align-items:stretch}.jgbar-p,.jgbar-t{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:8px}@media(min-width:900px){.jgbar-s{flex:0 0 auto}.jgbar-s form{flex:0 0 220px!important}.jgbar-p{display:contents}}
+        @media(min-width:900px){.jgtwo{display:grid;grid-template-columns:1fr 1fr;align-content:start}.jgtwo>li{grid-column:1/-1}.jgtwo>li.jgrow{grid-column:auto;border-right:1px solid #dde3ec}}.jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}.jgbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 8px}.jgbar-s{flex:1 1 100%;min-width:0;display:flex;gap:8px;align-items:stretch}.jgbar-s>a{flex:0 0 auto}.jgbrk{display:none}@media(min-width:900px){.jgbrk{display:block;flex:0 0 100%;height:0}}.jgph{display:none}@media(max-width:560px){.jgpc{display:none}.jgph{display:inline}}.jgbar-p,.jgbar-t{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:8px}@media(min-width:900px){.jgbar-s{flex:0 0 auto}.jgbar-s form{flex:0 0 220px!important}.jgbar-p{display:contents}.jgpost{margin-left:auto}}
         *{box-sizing:border-box}
         .jgtick{display:flex;align-items:stretch;background:#fff;border:1px solid #d5deeb;border-radius:10px;overflow:hidden;margin-bottom:12px;height:36px}
         .jgtick-l{background:#b3122e;color:#fff;font-weight:800;font-size:14.5px;padding:0 12px;display:flex;align-items:center;white-space:nowrap;flex-shrink:0}
@@ -2781,10 +2784,12 @@ function Site(){
               </a>
             </Fragment>
             ))}
+            {/* computers: Photo Resizer, Age Calculator and the state buttons start the second row together (owner, 27 Dec 2026) */}
+            <span className="jgbrk" aria-hidden="true"/>
             {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
               <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
             {/* computers: the two state buttons beside Age Calculator (owner, 27 Dec 2026); phones keep them in the More row */}
-            <span className="jgtabst" style={{display:"inline-flex",gap:6,marginLeft:8,alignItems:"center",flexShrink:0}}>{stateBtns}{allStates}</span>
+            <span className="jgtabst" style={{display:"inline-flex",gap:6,marginLeft:8,alignItems:"center",flexShrink:0}}>{stateBtns}{!(page==="home"&&!curTopic)&&allStates}</span>
           </div>
 
           <div style={{display:"flex",alignItems:"center",flexShrink:0}}>
@@ -2802,7 +2807,7 @@ function Site(){
         {/* PHONES: a ☰ More button and Install app; the rest opens in a panel */}
         <div className="jgmobrow" style={{background:"rgba(0,0,0,0.28)",padding:"4px 10px",display:"none",gap:6,alignItems:"center"}}>
           <button onClick={()=>{setMoreMenu(o=>!o);setStMenu(false);setLgMenu(false);}} aria-expanded={moreMenu} style={{background:moreMenu?C.gold:"rgba(255,255,255,0.14)",color:moreMenu?"#1e1b4b":"#fff",border:"none",fontWeight:800,fontSize:14.5,whiteSpace:"nowrap",padding:"7px 12px",borderRadius:5,cursor:"pointer",flexShrink:0}}>☰ {L3({en:"More",hi:"और",te:"మరిన్ని"},lang)}</button>
-          <span style={{marginLeft:"auto",display:"flex",flexWrap:"wrap",justifyContent:"flex-end",gap:6,rowGap:4,alignItems:"center"}}>{stateBtns}{allStates}<SocialLinks/></span>
+          <span style={{marginLeft:"auto",display:"flex",flexWrap:"wrap",justifyContent:"flex-end",gap:6,rowGap:4,alignItems:"center"}}>{stateBtns}{!(page==="home"&&!curTopic)&&allStates}<SocialLinks/></span>
         </div>
         {moreMenu&&<div aria-label="More" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:6}}>
