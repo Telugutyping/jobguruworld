@@ -1192,6 +1192,18 @@ show(saved==="te"||saved==="hi"?saved:"en");
 const isDue = (s: string) => /last date|closing|deadline|exam date|చివరి|పరీక్ష తేదీ|अंतिम|परीक्षा तिथि/i.test(s);
 const niceDate = (d: string) => d ? `${Number(d.slice(8))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : "";
 
+// 27 Dec 2026: the office of a saved post (its short name, the letters in its notice number) against the new notice's office names and title.
+// Common words (commission, board, department ...) never count by themselves; full names also count by their first letters (Delhi High Court = DHC).
+const OFFICE_COMMON = new Set("the of and for in a an public service services commission board department dept government govt state union india indian national limited ltd corporation council office district high court recruitment recruitment, notification notice advt advertisement apply online form result results admit card hall ticket exam posts post jobs job vacancy vacancies 2025 2026 2027 cen no".split(" "));
+const officeWords = (s: string) => String(s || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !OFFICE_COMMON.has(w) && !/^\d+$/.test(w));
+const firstLetters = (s: string) => { const w = String(s || "").toLowerCase().split(/[^a-z]+/).filter((x) => x && !["of", "and", "the", "for", "in"].includes(x)); return w.length >= 2 ? w.map((x) => x[0]).join("") : ""; };
+export function sameOffice(saved: string, no: string, names: any[]): boolean {
+  const mine = new Set<string>(); for (const n of names) { for (const w of officeWords(n)) mine.add(w); const fl = firstLetters(n); if (fl.length >= 3) mine.add(fl); }
+  const theirs = new Set<string>([...officeWords(saved), ...officeWords(no.replace(/\d+/g, " "))]); const fl = firstLetters(saved); if (fl.length >= 3) theirs.add(fl);
+  if (!theirs.size) return true; // nothing to compare: keep the old safe answer (repeat)
+  for (const w of theirs) if (mine.has(w)) return true;
+  return false;
+}
 // 27 Dec 2026: asked as soon as the notice and its facts are known, so nothing is written for a notice that is already on the site
 async function already(it: any, f: any, live = true): Promise<string> {
   if (it.official_url) { let q = db.from("updates").select("id").eq("details_json->>notification_pdf", it.official_url); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return "already saved as " + data[0].id; }
@@ -1201,7 +1213,9 @@ async function already(it: any, f: any, live = true): Promise<string> {
   if (it.kind !== "news") { const org = String(f.org_short || f.org_full || it.organisation || "").trim(), v = String(f.vacancies || "").trim(), ld = niceDate(isoOk(f.last_date)), no = String(f.notice_no || "").trim(), since = new Date(Date.now() - (["admit", "result"].includes(it.kind) ? 10 : 90) * 86400_000).toISOString(); // 27 Dec 2026: compared only with posts of the same kind: a result has the same notice number as its job post
     const like = (x: string) => x.replace(/[%_\\]/g, (c) => "\\" + c);
     if (org && /\d/.test(v) && ld) { let q = db.from("updates").select("id").ilike("organization", like(org)).eq("vacancies", v).eq("last_date", ld).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return "same organisation, posts and last date already saved as " + data[0].id; }
-    if (no.length >= 5) { let q = db.from("updates").select("id").eq("details_json->>notice_no", no).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return "same notice number already saved as " + data[0].id; }
+    // owner, 27 Dec 2026 ("Show me the preview", then her yes): a short number like 07/2026 is used by many offices, so the same number counts as a repeat
+    // only when the office is the same too (NMDC 07/2026 is not CSIR-CBRI 07/2026, MPPSC 15/2026 is not UPSC 15/2026)
+    if (no.length >= 5) { let q = db.from("updates").select("id,organization").eq("details_json->>notice_no", no).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(10); const hit = (data || []).find((r: any) => sameOffice(r.organization, no, [f.org_short, f.org_full, it.organisation, it.title_en, it.title])); if (hit) return "same notice number and office already saved as " + hit.id; }
   }
   return "";
 }
