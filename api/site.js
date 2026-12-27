@@ -113,6 +113,33 @@ const ogDesc = (r, html) => { const f = factsOf(r, html); return [f.qual && `Qua
 // Phones open their own share sheet with the same message; computers (or no share sheet) use the WhatsApp link
 const WA_JS = `<script>(function(){var a=document.querySelector(".jgbar a.wa");if(!a||!navigator.share)return;var m=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||""));if(!m)return;a.addEventListener("click",function(e){e.preventDefault();navigator.share({text:a.getAttribute("data-text")}).catch(function(x){if(!x||x.name!=="AbortError")location.href=a.href;});});})();</script>`;
 
+// Admin "Status" button (her ask, Dec 27): hidden for everyone; shown only in a browser that opened the site once with
+// ?admin=<her code> (only its SHA-256 is kept; App.jsx ADMIN_HASH must match). It copies one line + this post's link.
+const ADMIN_HASH = 'c84508b74613df1e3caca382eb49408e9fe67f48c9b31bbd6b63a6916bffa1ac';
+const STATUS_POSTS = { en: 'Posts', hi: 'पद', te: 'పోస్టులు' }, LAST_L = { en: 'Last date', hi: 'अंतिम तिथि', te: 'చివరి తేదీ' }, QUAL_L = { en: 'Qualification', hi: 'योग्यता', te: 'అర్హత' };
+// qualification from the key-facts box of the page's language (else English, else the stored line); cut like the WhatsApp text
+const statusQual = (r, html, l) => {
+  if (r.details_json?.card_qual) return waCut(r.details_json.card_qual, 50);
+  for (const x of [l, 'en']) { const part = (String(html || '').match(new RegExp(`<article[^>]*id="${x}"[\\s\\S]*?</article>`)) || [])[0] || '';
+    for (const m of part.matchAll(/<small>([\s\S]*?)<\/small>\s*<span>([\s\S]*?)<\/span>/g)) if (/qualif|eligib|అర్హత|योग्यता|पात्रता/i.test(waStrip(m[1]))) { const v = waCut(m[2], 50); if (v) return v; } }
+  return waCut(r.qualification, 50);
+};
+export function statusText(r, l, url, html) {
+  const title = String(titleOf(r, l)).trim(), n = parseInt(String(r.vacancies || '').replace(/,/g, ''), 10), facts = r.category === 'job' || r.category === 'admission';
+  const posts = facts && n > 0 && !new RegExp(`\\b${n}\\b`).test(title.replace(/,/g, '')) ? ` - ${n} ${(l === 'en' || !STATUS_POSTS[l]) && n === 1 ? 'Post' : STATUS_POSTS[l] || STATUS_POSTS.en}` : '';
+  const q = facts ? statusQual(r, html, l) : '', last = facts ? String(r.last_date || '').trim() : '';
+  const parts = [title + posts, q && `${QUAL_L[l] || QUAL_L.en}: ${q}`, last && `${LAST_L[l] || LAST_L.en}: ${last}`].filter(Boolean);
+  return `🔔 ${parts.join(' | ')}\n${url}`;
+}
+const ADMIN_JS = `<script>(function(){var H="${ADMIN_HASH}";function on(){try{return localStorage.getItem("jgw_admin")==="1";}catch(e){return false;}}
+function show(){var b=document.querySelector(".jgbar .jgst");if(b)b.hidden=!on();}
+try{var u=new URL(location.href),q=u.searchParams.get("admin");if(q!==null){u.searchParams.delete("admin");history.replaceState(history.state,"",u.pathname+u.search+u.hash);
+if(q==="off"){localStorage.removeItem("jgw_admin");alert("Status button is off on this phone.");}
+else if(window.crypto&&crypto.subtle)crypto.subtle.digest("SHA-256",new TextEncoder().encode(q)).then(function(d){var h=Array.prototype.map.call(new Uint8Array(d),function(x){return("0"+x.toString(16)).slice(-2);}).join("");if(h===H){localStorage.setItem("jgw_admin","1");show();alert("Status button is on for this phone.");}});}}catch(e){}
+show();var b=document.querySelector(".jgbar .jgst");if(!b)return;b.addEventListener("click",function(){var t=b.getAttribute("data-text"),l=b.textContent;function ok(){b.textContent="✓ Copied";setTimeout(function(){b.textContent=l;},3000);}
+function hand(){var a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);var r=false;try{r=document.execCommand("copy");}catch(e){}document.body.removeChild(a);if(r)ok();else prompt("Copy this:",t);}
+if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,hand);else hand();});})();</script>`;
+
 const CLOSED = { en: 'This job is closed. Applications closed on {d}.', hi: 'यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि {d} थी।', te: 'ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ {d}.' };
 const LATEST = { en: 'See the latest jobs', hi: 'नई नौकरियाँ देखें', te: 'తాజా ఉద్యోగాలు చూడండి' };
 export function jobPage(r, html, l) {
@@ -154,7 +181,7 @@ ${BAR_CSS}${BACK_CSS}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script>
 ${CLARITY}</head>`;
   const msg = waText(r, l, url, html), share = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-  const bar = `<nav class="jgbar" aria-label="Site">${LOGO}${MENU}<a href="/?job=${r.id}">Copy / PDF</a><a class="wa" href="${esc(share)}" data-text="${esc(msg)}" target="_blank" rel="noopener">WhatsApp</a></nav>` + backBar(LANGS.includes(l) ? l : 'en') + BACK_JS + INST_JS + WA_JS
+  const bar = `<nav class="jgbar" aria-label="Site">${LOGO}${MENU}<a href="/?job=${r.id}">Copy / PDF</a><a class="wa" href="${esc(share)}" data-text="${esc(msg)}" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="jgst" hidden data-text="${esc(statusText(r, l, url, html))}" style="background:#25d366;color:#fff;border:none;border-radius:6px;padding:6px 12px;font:800 14px system-ui,sans-serif;cursor:pointer">📲 Status copy</button></nav>` + backBar(LANGS.includes(l) ? l : 'en') + BACK_JS + INST_JS + WA_JS + ADMIN_JS
     // owner, 25 Dec 2026: every post shows when it was checked against its official notice (the robot's last check runs before posting)
     + (r.details_json?.company_listing ? `<p class="jgupd">${l === 'te' ? 'ఈ ఉద్యోగాన్ని కంపెనీ లేదా కార్యాలయం పంపింది. ఉద్యోగం కోసం ఎవరికీ డబ్బు చెల్లించకండి.' : l === 'hi' ? 'यह नौकरी कंपनी या कार्यालय ने भेजी है। नौकरी के लिए किसी को पैसे न दें।' : 'Listed by the company or office. Do not pay anyone for a job.'}</p>` : r.category !== 'guide' && r.created_at ? (dt => `<p class="jgupd">${l === 'te' ? 'అధికారిక నోటిఫికేషన్‌తో సరిచూసిన తేదీ' : l === 'hi' ? 'आधिकारिक अधिसूचना से जाँचा गया' : 'Checked against the official notice on'}${l === 'en' ? '' : ':'} ${esc(dt)}</p>`)(new Date(r.created_at).toLocaleDateString(l === 'te' ? 'te-IN' : l === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })) : '')
     + (r.category === 'guide' && r.details_json?.last_updated ? `<p class="jgupd">${l === 'te' ? 'చివరిసారి నవీకరించబడింది' : l === 'hi' ? 'अंतिम अपडेट' : 'Last updated'}: ${esc(r.details_json.last_updated)}</p>` : '')

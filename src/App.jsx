@@ -256,6 +256,55 @@ const PREVIEW=(()=>{try{
   if(q==="off")localStorage.removeItem("jgw_preview");
   return localStorage.getItem("jgw_preview")==="1";
 }catch(e){return false;}})();
+/* Admin "Status" button (her ask, Dec 27): on every post, a button only she sees, which copies one short line and
+   the post's link for her WhatsApp Status. She opens the site once with ?admin=<her code> (only the code's SHA-256
+   is kept here) and her browser remembers it; ?admin=off hides the button again. api/site.js does the same on the
+   post pages it serves (ADMIN_HASH there must match). The button only copies public text. */
+const ADMIN_HASH="c84508b74613df1e3caca382eb49408e9fe67f48c9b31bbd6b63a6916bffa1ac";
+const isAdmin=()=>{try{return localStorage.getItem("jgw_admin")==="1";}catch(e){return false;}};
+(()=>{try{
+  const u=new URL(window.location.href),q=u.searchParams.get("admin");
+  if(q===null)return;
+  u.searchParams.delete("admin");window.history.replaceState(window.history.state,"",u.pathname+u.search+u.hash);
+  if(q==="off"){localStorage.removeItem("jgw_admin");window.dispatchEvent(new Event("jg-admin"));alert("Status button is off on this phone.");return;}
+  crypto.subtle.digest("SHA-256",new TextEncoder().encode(q)).then(b=>{
+    const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+    if(h!==ADMIN_HASH)return;
+    localStorage.setItem("jgw_admin","1");window.dispatchEvent(new Event("jg-admin"));alert("Status button is on for this phone.");
+  }).catch(()=>{});
+}catch(e){}})();
+function useAdmin(){const [a,setA]=useState(isAdmin);useEffect(()=>{const f=()=>setA(isAdmin());window.addEventListener("jg-admin",f);return()=>window.removeEventListener("jg-admin",f);},[]);return a;}
+const STATUS_POSTS={en:"Posts",hi:"पद",te:"పోస్టులు"}, STATUS_QUAL={en:"Qualification",hi:"योग्यता",te:"అర్హత"};
+// her rule (Dec 24): a short qualification is cut at a whole word, with no "..." and no half-open bracket
+const statusCut=(v,n=50)=>{let x=String(v||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();if(x.length<=n)return x;x=x.slice(0,n+1);x=x.slice(0,Math.max(x.lastIndexOf(" "),1));
+  if((x.match(/\(/g)||[]).length>(x.match(/\)/g)||[]).length)x=x.slice(0,x.lastIndexOf("("));
+  return x.replace(/(\s+(and|or|for|of|in|with|to))+\s*$/i,"").replace(/[\s,;:/(\-–&]+$/,"").trim();};
+// the qualification from the post's own key-facts box in the page's language (else English, else the stored line)
+const statusQual=(job,lang)=>{
+  if(job.cardQual) return statusCut(job.cardQual);
+  try{if(job.articleHtml){const d=new DOMParser().parseFromString(job.articleHtml,"text/html");
+    for(const l of [lang,"en"]){const a=d.querySelector(`article#${l}`)||d.querySelector(`article[lang="${l}"]`);if(!a)continue;
+      for(const x of a.querySelectorAll(".slip > div")){const k=(x.querySelector("small")?.textContent||"");if(/qualif|eligib|అర్హత|योग्यता|पात्रता/i.test(k)){const v=statusCut(x.querySelector("span")?.textContent);if(v)return v;}}}}}catch(e){}
+  return statusCut(job.qual);
+};
+// One line: title (with posts if the title lacks the number), qualification, last date; then this post's own link alone
+const statusText=(job,lang)=>{
+  if(lang==="te"&&!job.teluguTitle&&!job.articleUrl) lang="en";
+  const title=titleIn(job,lang).trim(), n=job.posts;
+  const facts=job.category==="job"||job.category==="admission";
+  const posts=facts&&n>0&&!new RegExp(`\\b${n}\\b`).test(title.replace(/,/g,""))?` - ${n} ${lang==="en"&&n===1?"Post":L3(STATUS_POSTS,lang)}`:"";
+  const q=facts?statusQual(job,lang):"";
+  const parts=[`${title}${posts}`,q&&`${L3(STATUS_QUAL,lang)}: ${q}`,facts&&job.lastDate&&`${L3(LASTDATE,lang)}: ${job.lastDate}`].filter(Boolean);
+  return `🔔 ${parts.join(" | ")}\n${jobLink(job)}`;
+};
+function StatusButton({job,lang}){
+  const admin=useAdmin();const [done,setDone]=useState(false);const [manual,setManual]=useState("");
+  if(!admin)return null;
+  return(<>
+    <button type="button" onClick={()=>{const text=statusText(job,lang);copyText(text).then(ok=>{if(ok){setDone(true);setTimeout(()=>setDone(false),3000);}else setManual(text);});}} style={{background:done?"#1f9e54":"#25d366",color:"#fff",border:"none",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:800,cursor:"pointer"}}>{done?"✓ Copied":"📲 Status copy"}</button>
+    {manual&&<CopyByHand text={manual} lang={lang} onClose={()=>setManual("")}/>}
+  </>);
+}
 // Scholarships stays hidden until it has at least 3 posts (an empty tab looks unfinished)
 const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit","results","prepare"]);
 const canSee=id=>PREVIEW||PUBLIC_PAGES.has(id);
@@ -1075,6 +1124,7 @@ function ArticleView({job,onBack,onOpen}){
         {[["full",fullCopyText,t("copy"),t("copied")]].map(([k,make,label,done])=>(
           <button key={k} onClick={()=>{let d=null;try{d=ref.current&&ref.current.contentDocument;}catch(e){}const text=make(job,d,lang);copyText(text).then(ok=>{if(ok){setCopied(k);setTimeout(()=>setCopied(""),3000);}else setManual(text);});}} style={{background:copied===k?"#1f9e54":"#fff",color:copied===k?"#fff":C.navy,border:`2px solid ${copied===k?"#1f9e54":C.navy}`,borderRadius:6,padding:"6px 12px",fontSize:13,fontWeight:700,cursor:"pointer"}}>{copied===k?done:label}</button>
         ))}
+        <StatusButton job={job} lang={lang}/>
         {manual&&<CopyByHand text={manual} lang={lang} onClose={()=>setManual("")}/>}
       </div>
       {job.category!=="guide"&&jobClosed(job)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}><b style={{display:"inline-block",background:"#c62828",color:"#fff",fontWeight:900,padding:"2px 10px",borderRadius:5,marginRight:6}}>{{en:"CLOSED",hi:"बंद",te:"ముగిసింది"}[lang]||"CLOSED"}</b>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
@@ -1125,6 +1175,7 @@ function ShortLinkPage({job,onBack}){
     <div style={{maxWidth:760,margin:"0 auto",padding:"16px"}}>
       <button className="jgbackbtn" onClick={onBack} style={{background:C.navy,color:"#fff",border:"none",borderRadius:8,padding:"10px 18px",fontWeight:800,fontSize:15,cursor:"pointer"}}>← {L3({en:"Back",hi:"वापस",te:"వెనక్కి"},lang)}</button>
       <h1 style={{fontSize:24,lineHeight:1.3,color:C.navy,margin:"18px 0 6px"}}>{titleIn(job,lang)}</h1>
+      <StatusButton job={job} lang={lang}/>
       {date&&<div style={{fontSize:14,color:C.muted,fontWeight:700}}>{L3(res?{en:"Released",hi:"जारी",te:"విడుదల"}:{en:"Date",hi:"तारीख",te:"తేదీ"},lang)}: {fmtDate(date)}</div>}
       <a href={out} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",background:"#15803d",color:"#fff",fontWeight:900,fontSize:20,padding:"16px 12px",borderRadius:10,margin:"20px 0 12px",textDecoration:"none"}}>{L3(btn,lang)} →</a>
       {job.pdfUrl&&job.pdfUrl!==out&&/^https?:\/\//i.test(job.pdfUrl)&&<a href={job.pdfUrl} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",border:`2px solid ${C.navy}`,color:C.navy,fontWeight:800,fontSize:16,padding:"12px",borderRadius:10,textDecoration:"none"}}>{L3({en:"Official notice (PDF)",hi:"आधिकारिक सूचना (PDF)",te:"అధికారిక నోటీసు (PDF)"},lang)}</a>}
