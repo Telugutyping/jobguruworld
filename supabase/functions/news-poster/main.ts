@@ -537,6 +537,7 @@ async function source(it: any) {
     if (v.same === true && v.facts) { notice = String(v.facts); break; }
   } catch (e) { tried.push("copy: " + errText(e).slice(0, 80)); }
   if (!notice && ref.length < 300) return { status: "skipped", notes: "no readable details", detail: { ...it.detail, tried } };
+  if (pdf) { const d = await already({ ...it, official_url: pdf }, null); if (d) return { status: "skipped", notes: d, official_url: pdf }; }
   return { status: "sourced", official_url: pdf || null, detail: { ...(it.kind === "news" ? { tries: it.detail?.tries || 0, printed: [...new Set((raw + " " + ref + " " + it.title).replace(/(\d),(?=\d)/g, "$1").match(/\d{2,6}/g) || [])].slice(0, 3000) } : {}), tried, notice, ref, hosts, links: [...new Set([pdf, ...direct])].filter(Boolean).slice(0, 30) } };
 }
 // the news article itself: from its headline, without menus, side lists and the end of the page
@@ -619,6 +620,7 @@ async function facts(it: any) {
     await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.parse(f.start_date + "T12:00:00+05:30") }));
     return { status: "ready", notes: "the form opens on " + f.start_date + " and the full notification is not out: waits until then", detail: {} };
   }
+  { const d = it.detail.test ? "" : await already(it, f); if (d) return { status: "skipped", notes: d }; }
   // the long lists are collected in a call of their own, so that no row is dropped; asked for only when the notice is accepted (27 Dec 2026), and not for short posts
   const rows: any = ["admit", "result"].includes(it.kind) ? {} : await gemini([{ text: [sourceText(it), "", `Copy the lists of this ${it.kind} notice (${it.title_en || it.title}) from the text above. Write in English. EVERY row of every table and list, one by one; never join rows, never write "and others", never give only examples or group totals. If a table has 30 rows, give 30 rows. An empty list when the text has none.`,
     'Return JSON {"breakup":[{"post":"each single post, subject, trade or course (never a group total)","count":"","category_wise":"","pay":""}],"places":[{"place":"district or unit","count":""}],"qualification_by_post":[{"post":"","needs":"degree, marks, certificate, registration, experience"}],"physical":["physical or medical standards"],"age_by_post":[{"post":"","age":""}],"relaxation_list":[{"category":"","relaxation":""}],"fee_by_category":[{"category":"","fee":""}],"fee_payment":"","stages":[{"stage":"","details":""}],"exam_papers":[{"paper":"","subjects":"","questions":"","marks":"","time":""}],"negative_marking":"","syllabus_list":[{"paper":"","topics":""}],"exam_centres":[],"other":["every other condition or rule"]}'].join("\n") }], 24000);
@@ -765,9 +767,11 @@ export function wrongScript(a: any, l: string) {
   return lines.length ? "this line is in English: " + lines[0].slice(0, 120) : "";
 }
 async function writeOne(it: any, l: string, extra = "") {
-  const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size > 4500 && ["job", "admission"].includes(it.kind) ? (spent.Gemini || onlyWriter || size > 20000 ? 3 : 2) : 1; // 27 Dec 2026: two pieces; three for a very long notice and for the small backup writers
+  const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size > 4500 && ["job", "admission"].includes(it.kind) ? (spent.Gemini || onlyWriter || size > 20000 || (it.detail.facts?.breakup || []).length > 15 ? 3 : 2) : 1; // 27 Dec 2026: two pieces; three for a very long notice and for the small backup writers
   const kept = extra ? {} : (it.detail.pieces = it.detail.pieces || {}); // a finished piece is never written again when another one fails
-  const numbers = (part: number) => (sectionsOf(secKey(it), part, parts).match(/^\d+/gm) || []).map(Number);
+  // 27 Dec 2026: a job without any exam gets no "exam pattern" section (it only said the selection stages again)
+  const x = it.detail.facts || {}, noExam = it.kind === "job" && !["exam_papers", "syllabus_list", "syllabus", "exam_centres"].some((k) => (x[k] || []).length) && !x.exam_pattern && !x.negative_marking && !/written|cbt|computer|\btests?\b|\bpapers?\b|\bexam\b/i.test(JSON.stringify([x.stages, x.selection]));
+  const numbers = (part: number) => (sectionsOf(secKey(it), part, parts).match(/^\d+/gm) || []).map(Number).filter((n) => !(noExam && n === 7));
   const got = await Promise.allSettled(Array.from({ length: parts }, async (_x, part) => {
     let why = ""; const key = `${l}${part}/${parts}`; if (kept[key]) return kept[key];
     for (let n = 0; n < 2; n++) {
@@ -885,15 +889,21 @@ export function tidy(a: any, f: any, kind = "job", l = "en") {
   // owner, 25 Dec 2026 (strict rule): no other job site is ever named in our articles; a sentence or table row that names one is taken out
   // owner, 25 Dec 2026: no "Direct Link" in a title or headline, whichever writer wrote it
   for (const k of ["title", "h1"]) a[k] = String(a[k] || "").replace(/\s*[:\-–|,]?\s*(direct\s+link|डायरेक्ट\s*लिंक|डायरेक्ट\s*लिंक|డైరెక్ట్\s*లింక్)\s*$/i, "").trim();
+  // 27 Dec 2026: everyday English words in a Hindi or Telugu title are put into that language, without AI
+  if (l !== "en") for (const k of ["title", "h1"]) for (const [x, te, hi] of [["Admit Card", "హాల్ టికెట్", "एडमिट कार्ड"], ["Recruitment", "ఉద్యోగాలు", "भर्ती"], ["Notification", "నోటిఫికేషన్", "नोटिफिकेशन"], ["Results?", "ఫలితాలు", "रिजल्ट"], ["Vacanc(?:y|ies)", "ఖాళీలు", "पद"], ["Posts?", "పోస్టులు", "पद"]]) a[k] = a[k].replace(new RegExp(`\\b${x}\\b`, "gi"), l === "te" ? te : hi);
   const vague = new RegExp(UNKNOWN.source + "|" + RIVALS.source, "i");
   const cut = (h: string) => ("<>" + String(h)).replace(/<tr\b[^>]*>((?:(?!<\/tr>)[\s\S])*)<\/tr>/gi, (t, inner) => vague.test(strip(inner)) ? goodCells(t, vague) : t)
     .replace(/>([^<]+)(?=<|$)/g, (_t, txt) => ">" + txt.split(/(?<=[.!?।])\s+/).filter((x: string) => !vague.test(x)).join(" ")).slice(2).replace(/<(li|p)\b[^>]*>\s*<\/\1>/gi, "").replace(/<(ul|ol)\b[^>]*>\s*<\/\1>/gi, "").replace(/(?:<(p|li|strong|b)\b[^>]*>\s*)?[A-Z][\w ]{0,30}:\s*(?:<\/(p|li|strong|b)>\s*)*$/, "").replace(/(^|\.\s)[A-Z][\w ]{0,25}:\s*(?=[A-Z][\w ]{0,25}:)/g, "$1").replace(/(?:<(p|li)\b[^>]*>\s*)+$/, "");
-  a.intro = cut(a.intro || ""); a.sections = a.sections.map((s: any) => [s[0], cut(s[1])]).filter((s: any) => strip(s[1]).length > 3);
+  const bareLabel = (h: string) => String(h).replace(/<(li|p)\b[^>]*>\s*<span class="lbl">[^<]*<\/span>([^<]+)<\/\1>/gi, (t, _g, x) => strip(x) && x.split(/(?<=[.!?।])\s+/).every((y: string) => !strip(y) || vague.test(y)) ? "" : t);
+  a.intro = cut(a.intro || ""); a.sections = a.sections.map((s: any) => [s[0], cut(bareLabel(s[1]))]).filter((s: any) => strip(s[1]).length > 3);
   const unknown = UNKNOWN;
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => unknown.test(strip(inner)) && strip(inner).length < 160 ? "" : t)]).filter((s: any) => strip(s[1]).length > 3);
   // the same sentence or point written twice: keep the first one
   const said = new Set<string>();
-  a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => { const k = strip(inner).toLowerCase().replace(/[\s.,:;।]+/g, " ").trim(); if (k.length < 25) return t; if (said.has(k)) return ""; said.add(k); return t; })]).filter((s: any) => strip(s[1]).length > 3);
+  // 27 Dec 2026: two posts often need the same degree or experience, so in the qualification, age and fee sections a line is a repeat
+  // only under the same post (label); before this, the second post lost its degree line
+  const once = (html: string, seen: Set<string>) => html.replace(/<(li|p)\b[^>]*>((?:(?!<\/?(?:li|p|ul|ol|table)\b)[\s\S])*)<\/\1>/gi, (t, _g, inner) => { const k = strip(inner).toLowerCase().replace(/[\s.,:;।]+/g, " ").trim(); if (k.length < 25) return t; if (seen.has(k)) return ""; seen.add(k); said.add(k); return t; });
+  a.sections = a.sections.map((s: any) => [s[0], HOME.test(strip(s[0])) ? String(s[1]).split(/(?=<span class="lbl">)/).map((x) => once(x, new Set<string>())).join("") : once(String(s[1]), said)]).filter((s: any) => strip(s[1]).length > 3);
   a.intro = noBlanks(a.intro); a.sections = a.sections.map((s: any) => [s[0], noBlanks(String(s[1]).replace(/<table[\s\S]*?<\/table>/gi, dropEmptyColumns))]).filter((s: any) => strip(s[1]).length > 3);
   // a table whose numbers are all empty becomes a plain list
   a.sections = a.sections.map((s: any) => [s[0], String(s[1]).replace(/<table[\s\S]*?<\/table>/gi, (t) => {
@@ -1117,21 +1127,27 @@ show(saved==="te"||saved==="hi"?saved:"en");
 const isDue = (s: string) => /last date|closing|deadline|exam date|చివరి|పరీక్ష తేదీ|अंतिम|परीक्षा तिथि/i.test(s);
 const niceDate = (d: string) => d ? `${Number(d.slice(8))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : "";
 
+// 27 Dec 2026: asked as soon as the notice and its facts are known, so nothing is written for a notice that is already on the site
+async function already(it: any, f: any, live = true): Promise<string> {
+  if (it.official_url) { let q = db.from("updates").select("id").eq("details_json->>notification_pdf", it.official_url); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return "already saved as " + data[0].id; }
+  if (!f) return "";
+  // owner, 24 Dec 2026 ("we want only one"): the same notice under another title and with no PDF is a repeat too:
+  // same organisation, same number of posts and same last date, or the same notice number, in the last 90 days
+  if (it.kind !== "news") { const org = String(f.org_short || f.org_full || it.organisation || "").trim(), v = String(f.vacancies || "").trim(), ld = niceDate(isoOk(f.last_date)), no = String(f.notice_no || "").trim(), since = new Date(Date.now() - (["admit", "result"].includes(it.kind) ? 10 : 90) * 86400_000).toISOString(); // 27 Dec 2026: compared only with posts of the same kind: a result has the same notice number as its job post
+    const like = (x: string) => x.replace(/[%_\\]/g, (c) => "\\" + c);
+    if (org && /\d/.test(v) && ld) { let q = db.from("updates").select("id").ilike("organization", like(org)).eq("vacancies", v).eq("last_date", ld).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return "same organisation, posts and last date already saved as " + data[0].id; }
+    if (no.length >= 5) { let q = db.from("updates").select("id").eq("details_json->>notice_no", no).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return "same notice number already saved as " + data[0].id; }
+  }
+  return "";
+}
 async function post(it: any, live: boolean) {
   for (const l of ["te", "hi"]) if (it.detail?.art?.[l]) it.detail.art[l] = JSON.parse(cleanWords(JSON.stringify(it.detail.art[l])));
   const f = it.detail.facts, a = it.detail.art;
   if (it.kind === "job" && walkinTooSoon(it, f)) return { status: "skipped", notes: "walk-in interview is less than 3 days away" };
   if (closesSoon(it, f)) return { status: "skipped", notes: "last date is today or tomorrow" };
-  if (it.official_url) { let q = db.from("updates").select("id").eq("details_json->>notification_pdf", it.official_url); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "already saved as " + data[0].id }; }
+  { const d = await already(it, f, live); if (d) return { status: "skipped", notes: d }; }
   // the same notice can come from two addresses: a post with the same English title in the last 30 days is a repeat too
   { const title = strip(a.en.title).slice(0, 300); let q = db.from("updates").select("id").ilike("title_en", title.replace(/[%_\\]/g, (c) => "\\" + c)).gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (title && data?.length) return { status: "skipped", notes: "same title already saved as " + data[0].id }; }
-  // owner, 24 Dec 2026 ("we want only one"): the same notice under another title and with no PDF is a repeat too:
-  // same organisation, same number of posts and same last date, or the same notice number, in the last 90 days
-  if (it.kind !== "news") { const org = String(f.org_short || f.org_full || it.organisation || "").trim(), v = String(f.vacancies || "").trim(), ld = niceDate(isoOk(f.last_date)), no = String(f.notice_no || "").trim(), since = new Date(Date.now() - (["admit", "result"].includes(it.kind) ? 10 : 90) * 86400_000).toISOString(); // 27 Dec 2026: compared only with posts of the same kind: a result has the same notice number as its job post
-    const like = (x: string) => x.replace(/[%_\\]/g, (c) => "\\" + c);
-    if (org && /\d/.test(v) && ld) { let q = db.from("updates").select("id").ilike("organization", like(org)).eq("vacancies", v).eq("last_date", ld).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same organisation, posts and last date already saved as " + data[0].id }; }
-    if (no.length >= 5) { let q = db.from("updates").select("id").eq("details_json->>notice_no", no).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same notice number already saved as " + data[0].id }; }
-  }
   const { data: t } = await db.from("updates").select("details_json").eq("id", 33).single();
   const tpl = t?.details_json?.article_html || ""; if (!tpl.includes("</head>")) throw new Error("design template is missing");
   const LABEL: Record<string, string> = { job: it.region === "telangana" ? "Telangana Govt" : it.region === "andhra" ? "AP Govt" : it.region === "other-state" ? "State Govt" : "Central Govt", admit: "Admit Cards", result: "Results", admission: "Admissions", scholarship: "Scholarships", news: "Job News" };
@@ -1529,7 +1545,7 @@ async function compare(html: string, it: any) {
 export async function auditOne(test?: { id: number; swap: [string, string][] }) {
   const since = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
   let q = db.from("news_finder_items").select("*").eq("status", "posted");
-  q = test ? q.eq("id", test.id) : q.gte("posted_on", since).filter("detail->audit", "is", null).filter("detail->before", "is", null).order("posted_on", { ascending: false }).order("id", { ascending: false });
+  q = test ? q.eq("id", test.id) : q.gte("posted_on", since).filter("detail->audit", "is", null).filter("detail->before", "is", null).not("detail->ref", "is", null).order("posted_on", { ascending: false }).order("id", { ascending: false });
   const { data } = await q.limit(1);
   const it = data?.[0]; if (!it?.posted_id) return "";
   const { data: u } = await db.from("updates").select("details_json,category").eq("id", it.posted_id).single();
