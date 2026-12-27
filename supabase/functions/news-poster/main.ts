@@ -1387,7 +1387,7 @@ export async function nextItem(kinds: string[]) {
   // change news: only a story of the last 7 days can be the same one, because an office can raise the posts again later
   const { data: recent } = best.kind === "news" ? await db.from("updates").select("title_en").eq("category", "news").gte("created_at", new Date(Date.now() - 7 * 86400_000).toISOString()) : { data: [] as any[] };
   const twin = best.kind === "news" ? (recent || []).find((o: any) => sameNews(o.title_en, best.title_en)) : [...(old || []), ...(site || [])].find((o: any) => sameTitle(o.title_en, best.title_en));
-  if (!twin) return best;
+  if (!twin || best.notes === "priority") return best; // the daily top topics are checked against the site later, by notice number (a title like "RRB NTPC Graduate" is not "RRB NTPC Under Graduate")
   await db.from("news_finder_items").update({ status: "skipped", notes: "same as: " + twin.title_en }).eq("id", best.id);
   return nextItem(kinds);
 }
