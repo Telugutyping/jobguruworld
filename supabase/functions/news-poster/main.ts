@@ -356,7 +356,7 @@ export const BACKUPS: { name: string; key: string; need?: string; url: string; m
   // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too
   // owner, 24 Dec 2026: after Gemini, the writer that did best in the test goes first, each until its free limit is used up
   { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"], cap: 8000, json: false },
-  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b"], cap: 3500, json: false, fit: 14000 },
+  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b"], cap: 3500, json: false, fit: 13000 },
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["openrouter/free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"], cap: 16000, json: true },
   { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
   // 25 Dec 2026: GitHub Models answers only the word "OK", never an article, so it is a private-test writer until it works
@@ -408,9 +408,23 @@ const WEIGHT: Record<string, number> = { central: 100, telangana: 70, andhra: 70
 export const score = (region: string, vacancies: number | null, last: string | null) =>
   (WEIGHT[region] ?? 40) + Math.min(40, Math.log2(Math.max(1, vacancies || 2)) * 5) - (vacancies && vacancies < 3 ? 35 : 0) - (last && daysFrom(last) < 2 ? 60 : 0);
 
+// 27 Dec 2026: while Gemini's free limit is over, the most awaited results and hall tickets are sorted by plain rules, without AI;
+// everything else waits for Gemini, so the small backup limits are used for writing only
+async function sortFree() {
+  const { data: items } = await db.from("news_finder_items").select("*").eq("status", "new").in("kind", ["result", "admit"]).order("id").limit(200); let n = 0;
+  for (const it of items || []) {
+    const t = `${it.title || ""} ${it.organisation || ""}`; if (!MASS.test(t) && !BIG.test(t)) continue;
+    const st = stateName(t, ""), region = st === "Telangana" ? "telangana" : st === "Andhra Pradesh" ? "andhra" : st ? "other-state" : it.region || "central";
+    await db.from("news_finder_items").update({ region, title_en: it.title_en || it.title, score: score(region, it.vacancies, it.last_date), status: "ready" }).eq("id", it.id); n++;
+  }
+  return n ? `sorted without AI: ${n}` : "";
+}
 async function triage() {
-  const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date,fails").eq("status", "new").order("id").limit(20); // 24 Dec 2026: 20 at a time, so the free writer answers for every item
+  if (spent.Gemini && !onlyWriter) return await sortFree();
+  const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date,fails,found_at").eq("status", "new").order("id").limit(20); // 24 Dec 2026: 20 at a time, so the free writer answers for every item
   if (!items?.length) return "";
+  // one request sorts up to 20 items, so a few ordinary jobs wait up to an hour for company; results, hall tickets and changes never wait
+  if (items.length < 10 && !items.some((x: any) => x.kind !== "job") && Date.now() - Date.parse(items[0].found_at) < 3600_000) return "";
   const { data: have } = await db.from("updates").select("title_en,organization,category").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).limit(300);
   const { data: queued } = await db.from("news_finder_items").select("title,title_en,kind").in("status", ["ready", "sourced", "facts", "written", "posted", "preview"]).order("id", { ascending: false }).limit(120);
   const a = await gemini([{ text: [
@@ -439,8 +453,39 @@ async function triage() {
 }
 
 // ------------------------------------------------------------ 3. SOURCE
+// owner, 27 Dec 2026: "never waste the free limit". The dates printed on the page are read here without any AI, and a notice that
+// is certainly too late is left out before the first AI request. When the page is not clear, the notice goes on as before.
+const MON = "january february march april may june july august september october november december".split(" ");
+export function datesIn(text: string, now = today()): string[] {
+  const out: string[] = [], t = String(text || ""), y0 = Number(now.slice(0, 4)), pad = (n: number) => String(n).padStart(2, "0");
+  const add = (y: string | undefined, m: number, d: number) => {
+    if (m < 1 || m > 12 || d < 1 || d > 31) return;
+    if (y) { out.push(`${y}-${pad(m)}-${pad(d)}`); return; }
+    out.push([y0 - 1, y0, y0 + 1].map((x) => `${x}-${pad(m)}-${pad(d)}`).sort((a, b) => Math.abs(Date.parse(a) - Date.parse(now)) - Math.abs(Date.parse(b) - Date.parse(now)))[0]); // no year printed: the nearest such day
+  };
+  const mon = (w: string) => MON.findIndex((m) => m.startsWith(w.toLowerCase().slice(0, 3))) + 1, M = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+  for (const m of t.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s*(?:(?:to|and|-|–|&)\\s*(\\d{1,2})(?:st|nd|rd|th)?\\s*)?(?:of\\s+)?${M}\\b\\.?,?\\s*(20\\d\\d)?`, "gi"))) add(m[4], mon(m[3]), Number(m[2] || m[1]));
+  for (const m of t.matchAll(new RegExp(`\\b${M}\\b\\.?\\s+(\\d{1,2})(?!\\d)(?:st|nd|rd|th)?(?:\\s*(?:to|and|-|–|&)\\s*(\\d{1,2})(?!\\d))?,?\\s*(20\\d\\d)?`, "gi"))) add(m[4], mon(m[1]), Number(m[3] || m[2]));
+  for (const m of t.matchAll(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d\d)\b/g)) add(m[3], Number(m[2]), Number(m[1]));
+  for (const m of t.matchAll(/\b(20\d\d)-(\d\d)-(\d\d)\b/g)) add(m[1], Number(m[2]), Number(m[3]));
+  return out;
+}
+export function tooLate(kind: string, title: string, ref: string, now = today()): string {
+  const days = (d: string) => Math.round((Date.parse(d) - Date.parse(now)) / 86400000), top = (a: string[]) => a.length ? [...a].sort().pop()! : "";
+  const text = title + "\n" + String(ref || ""), all = datesIn(text, now); if (!all.length) return "";
+  if (["job", "admission", "scholarship"].includes(kind)) {
+    if (/extend|re-?open|new last date|revised (last )?date/i.test(text)) return "";
+    // every closing date on the page, each read from its own line
+    const close = text.split(/\n|(?<=[a-z)]\.)\s+/).filter((l) => /last date|closing date|deadline|will close|closes|apply (online )?(by|till|until|before|from)|registration (ends|window)|end date/i.test(l)).flatMap((l) => datesIn(l, now));
+    const d = top(close); return d && days(d) <= 1 && days(top(all)) <= 60 ? "last date is over or too near (read without AI)" : "";
+  }
+  if (kind === "admit") return days(top(all)) < 0 ? "exam is over (read without AI)" : "";
+  if (kind === "result") return days(top(all)) < -10 ? "old result (read without AI)" : "";
+  return "";
+}
 class Down extends Error {}
 async function source(it: any) {
+  if (it.notes !== "priority" && closesSoon(it, {})) return { status: "skipped", notes: "last date is over or too near (read without AI)" };
   // owner, 26 Dec 2026: a district notice found on the district's own website is already the official PDF: read it as the source
   if (isPdf(it.url) && isOfficial(it.url) && isDistrict(String(it.page_url || ""))) {
     let p: any; try { p = await get(it.url, 30_000); } catch (e) { throw new Down(errText(e)); }
@@ -464,6 +509,7 @@ async function source(it: any) {
   const list = [...new Map(cand.map((c) => [c.u, c])).values()];
   const item = [it.title_en || it.title, it.vacancies ? it.vacancies + " posts" : "", it.last_date ? "last date " + it.last_date : ""].filter(Boolean).join(", ");
   const ref = articleText(html, it.url);
+  if (it.notes !== "priority") { const late = tooLate(it.kind, String(it.title || ""), ref); if (late) return { status: "skipped", notes: late, detail: { ...it.detail, ref: ref.slice(0, 3000), tried } }; }
   const stage = it.kind === "job" ? "" : it.kind === "news" ? ` The news is that the number of posts, the last date or the exam date CHANGED. The right document is the office's own paper of the change: a corrigendum, an extension notice, or an updated vacancy list (annexure) of this recruitment, also when it is only a table of numbers. Such a paper IS the same (same: true); give in "facts" the date of the paper, the new total and the new dates. The first notification from before the change is NOT the same.` : ` The news is about this stage: "${ref.split("\n")[0].slice(0, 160)}"${/Updated ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(ref.slice(0, 600)) ? " of " + RegExp.$1 : ""}. A notice about an earlier or later stage of the same recruitment (an old exam, an old admit card) is NOT the same.`;
   let pdf = "", notice = "", raw = "";
   if (list.length) {
@@ -549,19 +595,16 @@ async function facts(it: any) {
     for (const k of ["breakup", "places", "selection", "syllabus", "steps", "documents", "files", "other"]) f[k] = [];
     return { status: "facts", region: it.region, detail: { ...it.detail, facts: f } };
   }
-  // the long lists are collected in a call of their own, so that no row is dropped
-  const [f, rows] = await Promise.all([factsOf(it), gemini([{ text: [sourceText(it), "", `Copy the lists of this ${it.kind} notice (${it.title_en || it.title}) from the text above. Write in English. EVERY row of every table and list, one by one; never join rows, never write "and others", never give only examples or group totals. If a table has 30 rows, give 30 rows. An empty list when the text has none.`,
-    'Return JSON {"breakup":[{"post":"each single post, subject, trade or course (never a group total)","count":"","category_wise":"","pay":""}],"places":[{"place":"district or unit","count":""}],"qualification_by_post":[{"post":"","needs":"degree, marks, certificate, registration, experience"}],"physical":["physical or medical standards"],"age_by_post":[{"post":"","age":""}],"relaxation_list":[{"category":"","relaxation":""}],"fee_by_category":[{"category":"","fee":""}],"fee_payment":"","stages":[{"stage":"","details":""}],"exam_papers":[{"paper":"","subjects":"","questions":"","marks":"","time":""}],"negative_marking":"","syllabus_list":[{"paper":"","topics":""}],"exam_centres":[],"other":["every other condition or rule"]}'].join("\n") }], 24000)]);
-  for (const k of ["breakup", "places", "qualification_by_post", "physical", "age_by_post", "relaxation_list", "fee_by_category", "stages", "exam_papers", "syllabus_list", "exam_centres"]) f[k] = Array.isArray(rows[k]) ? rows[k] : f[k] || [];
-  f.fee_payment = rows.fee_payment || ""; f.negative_marking = rows.negative_marking || ""; f.other = [...new Set([...(f.other || []), ...(rows.other || [])])];
-  if (!f.syllabus_list.length) delete f.syllabus_list; else delete f.syllabus;
+  const f = await factsOf(it);
+  // 27 Dec 2026: the form of an exam closed long before its hall ticket or result, so that date never stops them and is not shown
+  if (["admit", "result"].includes(it.kind)) f.last_date = "";
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
   const bad = looksFake(sourceText(it)) && it.detail.owner_ok !== true ? "asks for money by UPI or phone: may be a fake notice"
     // owner, 25 Dec 2026: "if the official notification is not released, leave it and go to the next notification"
     : it.kind === "job" && it.region !== "private" && f.not_released === true ? "official notification is not released yet"
     : it.kind === "job" && it.region !== "private" && !last && !it.last_date ? "no last date in the notice"
     : f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
-    : last && daysFrom(last) < 0 ? "last date is over"
+    : last && daysFrom(last) < 0 && ["job", "admission", "scholarship"].includes(it.kind) ? "last date is over"
     : closesSoon(it, f) ? "last date is today or tomorrow"
     : it.kind === "job" && walkinTooSoon(it, f) ? "walk-in interview is less than 3 days away"
     : ["job", "admission", "scholarship"].includes(it.kind) && it.region !== "private" && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
@@ -575,6 +618,12 @@ async function facts(it: any) {
     await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.parse(f.start_date + "T12:00:00+05:30") }));
     return { status: "ready", notes: "the form opens on " + f.start_date + " and the full notification is not out: waits until then", detail: {} };
   }
+  // the long lists are collected in a call of their own, so that no row is dropped; asked for only when the notice is accepted (27 Dec 2026), and not for short posts
+  const rows: any = ["admit", "result"].includes(it.kind) ? {} : await gemini([{ text: [sourceText(it), "", `Copy the lists of this ${it.kind} notice (${it.title_en || it.title}) from the text above. Write in English. EVERY row of every table and list, one by one; never join rows, never write "and others", never give only examples or group totals. If a table has 30 rows, give 30 rows. An empty list when the text has none.`,
+    'Return JSON {"breakup":[{"post":"each single post, subject, trade or course (never a group total)","count":"","category_wise":"","pay":""}],"places":[{"place":"district or unit","count":""}],"qualification_by_post":[{"post":"","needs":"degree, marks, certificate, registration, experience"}],"physical":["physical or medical standards"],"age_by_post":[{"post":"","age":""}],"relaxation_list":[{"category":"","relaxation":""}],"fee_by_category":[{"category":"","fee":""}],"fee_payment":"","stages":[{"stage":"","details":""}],"exam_papers":[{"paper":"","subjects":"","questions":"","marks":"","time":""}],"negative_marking":"","syllabus_list":[{"paper":"","topics":""}],"exam_centres":[],"other":["every other condition or rule"]}'].join("\n") }], 24000);
+  for (const k of ["breakup", "places", "qualification_by_post", "physical", "age_by_post", "relaxation_list", "fee_by_category", "stages", "exam_papers", "syllabus_list", "exam_centres"]) f[k] = Array.isArray(rows[k]) ? rows[k] : f[k] || [];
+  f.fee_payment = rows.fee_payment || ""; f.negative_marking = rows.negative_marking || ""; f.other = [...new Set([...(f.other || []), ...(rows.other || [])])];
+  if (!f.syllabus_list.length) delete f.syllabus_list; else delete f.syllabus;
   // a state body of another state that was sorted as Telangana or Andhra Pradesh
   const st = String(f.state || "").toLowerCase(), own = /telangana|andhra|all india|^$/.test(st);
   // (owner, 22 Dec 2026: every state is covered, so the region is only corrected; nothing is skipped for being from another state)
@@ -715,18 +764,21 @@ export function wrongScript(a: any, l: string) {
   return lines.length ? "this line is in English: " + lines[0].slice(0, 120) : "";
 }
 async function writeOne(it: any, l: string, extra = "") {
-  const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size > 4500 && ["job", "admission"].includes(it.kind) ? 3 : 1;
+  const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size > 4500 && ["job", "admission"].includes(it.kind) ? (spent.Gemini || onlyWriter || size > 20000 ? 3 : 2) : 1; // 27 Dec 2026: two pieces; three for a very long notice and for the small backup writers
+  const kept = extra ? {} : (it.detail.pieces = it.detail.pieces || {}); // a finished piece is never written again when another one fails
   const numbers = (part: number) => (sectionsOf(secKey(it), part, parts).match(/^\d+/gm) || []).map(Number);
-  const done = await Promise.all(Array.from({ length: parts }, async (_x, part) => {
-    let why = "";
+  const got = await Promise.allSettled(Array.from({ length: parts }, async (_x, part) => {
+    let why = ""; const key = `${l}${part}/${parts}`; if (kept[key]) return kept[key];
     for (let n = 0; n < 2; n++) {
       const a = await gemini([{ text: writePrompt(it, l, part, parts) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 20000, (ai) => { it.detail.ai = [...new Set([...(it.detail.ai || []), ai])]; }); // which AI wrote it, kept with the item
       const t = oneScript({ intro: "", ...a, sections: ownSections(a.sections, numbers(part)) }, l);
       why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part || SHORT_KINDS.includes(it.kind) ? "" : lostRows(t, it.detail.facts) || lostAge(t, it.detail.facts)) || (n ? "" : emptyTable(t));
-      if (!why && !t.sections.length) why = "no sections"; if (!why) return t;
+      if (!why && !t.sections.length) why = "no sections"; if (!why) { kept[key] = t; return t; }
     }
     throw new Error(`${l} article: ${why}`);
   }));
+  const bad = got.find((x) => x.status === "rejected") as PromiseRejectedResult | undefined; if (bad) throw bad.reason;
+  const done = got.map((x: any) => x.value);
   return tidy({ ...done[0], sections: done.flatMap((d: any) => d.sections) }, it.detail.facts, it.kind, l);
 }
 export function ownSections(list: any, allowed: number[]) {
@@ -910,19 +962,11 @@ export function answered(h: string) {
   for (let i = 0; i + 1 < p.length; i++) if (isQ(p[i]) && !isQ(p[i + 1]) && strip(p[i + 1]).length > 1) out.push(p[i], p[i + 1]);
   return out.length >= 6 ? out.join("") : ""; // at least 3 questions, each with its answer
 }
-async function dropRepeats(a: any, l: string) {
-  const i = (a.sections || []).findIndex((x: any) => isQuestions(x[1])); if (i < 0) return dropRepeats1(a, l);
-  const own = answered(a.sections[i][1]), rest = await dropRepeats1({ ...a, sections: a.sections.filter((_x: any, k: number) => k !== i) }, l);
-  return own ? { ...rest, sections: [...rest.sections, [a.sections[i][0], own]] } : rest;
-}
-async function dropRepeats1(a: any, l: string) {
-  const lines = numbered(a); if (lines.length < 6) return a;
-  const tables = (a.sections || []).map((x: any, i: number) => { const t = (String(x[1]).match(/<table[\s\S]*?<\/table>/gi) || []).map(strip).join(" "); return t ? `TABLE in "${strip(x[0])}": ${t.slice(0, 1500)}` : ""; }).filter(Boolean);
-  const v = await gemini([{ text: ["The lines of one article, each with its number and section. Find the lines that a reader would feel are said twice.",
-    'Return JSON {"delete":[{"line":number,"same_as":number}]}. Delete the line in the less fitting place: a point about fees stays in the fee section, about exam marks and negative marking in the exam pattern section, about dates in the dates section, about qualification in its own section; "key points" and "selection" lose the repeat. Also delete a line that gives no fact at all (same_as 0), such as general advice.',
-    "Only a line whose WHOLE content is already in another line or table. A line that adds even one new detail (a date, an amount, a condition, a document, a step) stays. Steps of how to apply or download stay. Document lists stay.",
-    ...lines.map((x, i) => `${i + 1}. [${strip(a.sections[x.s][0])}] ${x.text}`), ...tables].join("\n") }], 3000);
-  return dropLines(a, safeDrops((Array.isArray(v.delete) ? v.delete : []).filter((x: any) => { const n = lines[num(x?.line) - 1]; return n && !HOME.test(strip(a.sections[n.s][0])); }), lines.map((x) => x.text)));
+// 27 Dec 2026: the full check (check) already names every repeat of all languages in one request, so no extra request per language is made
+async function dropRepeats(a: any, _l: string) {
+  const i = (a.sections || []).findIndex((x: any) => isQuestions(x[1])); if (i < 0) return a;
+  const own = answered(a.sections[i][1]);
+  return { ...a, sections: own ? a.sections.map((x: any, k: number) => k === i ? [x[0], own] : x) : a.sections.filter((_x: any, k: number) => k !== i) };
 }
 export function removeWhole(a: any, text: string) {
   const norm = (t: any) => strip(t).replace(/[.।\s]+$/, ""), want = norm(text); if (!want) return null;
@@ -959,7 +1003,7 @@ async function check(it: any) {
   for (const p of v.repeats || []) if (p?.text && art[p.lang]) art[p.lang] = dropPoint(art[p.lang], p.text);
   const problems = (v.problems || []).filter((p: any) => p && p.wrong && p.wrong !== p.right && art[p.lang]);
   const missing = (v.missing || []).filter((p: any) => p?.what && art[p.lang]);
-  if (!problems.length && missing.length && (it.detail.fixes || 0) < 2) {
+  if (!problems.length && missing.length && (it.detail.fixes || 0) < 1) {
     for (const l of [...new Set(missing.map((p: any) => p.lang))] as string[]) art[l] = await writeOne(it, l, "\nTHE LAST VERSION LEFT THESE OUT, PUT THEM IN: " + JSON.stringify(missing.filter((p: any) => p.lang === l).map((p: any) => p.what)));
     return { status: "written", detail: { ...it.detail, art, fixes: (it.detail.fixes || 0) + 1, added: missing } };
   }
@@ -1082,10 +1126,10 @@ async function post(it: any, live: boolean) {
   { const title = strip(a.en.title).slice(0, 300); let q = db.from("updates").select("id").ilike("title_en", title.replace(/[%_\\]/g, (c) => "\\" + c)).gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (title && data?.length) return { status: "skipped", notes: "same title already saved as " + data[0].id }; }
   // owner, 24 Dec 2026 ("we want only one"): the same notice under another title and with no PDF is a repeat too:
   // same organisation, same number of posts and same last date, or the same notice number, in the last 90 days
-  if (it.kind !== "news") { const org = String(f.org_short || f.org_full || it.organisation || "").trim(), v = String(f.vacancies || "").trim(), ld = niceDate(isoOk(f.last_date)), no = String(f.notice_no || "").trim(), since = new Date(Date.now() - 90 * 86400_000).toISOString();
+  if (it.kind !== "news") { const org = String(f.org_short || f.org_full || it.organisation || "").trim(), v = String(f.vacancies || "").trim(), ld = niceDate(isoOk(f.last_date)), no = String(f.notice_no || "").trim(), since = new Date(Date.now() - (["admit", "result"].includes(it.kind) ? 10 : 90) * 86400_000).toISOString(); // 27 Dec 2026: compared only with posts of the same kind: a result has the same notice number as its job post
     const like = (x: string) => x.replace(/[%_\\]/g, (c) => "\\" + c);
-    if (org && /\d/.test(v) && ld) { let q = db.from("updates").select("id").ilike("organization", like(org)).eq("vacancies", v).eq("last_date", ld).gte("created_at", since); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same organisation, posts and last date already saved as " + data[0].id }; }
-    if (no.length >= 5) { let q = db.from("updates").select("id").eq("details_json->>notice_no", no).gte("created_at", since); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same notice number already saved as " + data[0].id }; }
+    if (org && /\d/.test(v) && ld) { let q = db.from("updates").select("id").ilike("organization", like(org)).eq("vacancies", v).eq("last_date", ld).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same organisation, posts and last date already saved as " + data[0].id }; }
+    if (no.length >= 5) { let q = db.from("updates").select("id").eq("details_json->>notice_no", no).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return { status: "skipped", notes: "same notice number already saved as " + data[0].id }; }
   }
   const { data: t } = await db.from("updates").select("details_json").eq("id", 33).single();
   const tpl = t?.details_json?.article_html || ""; if (!tpl.includes("</head>")) throw new Error("design template is missing");
@@ -1117,6 +1161,8 @@ async function post(it: any, live: boolean) {
   { const b = stillBlank(row.details_json.article_html); if (b) return { status: "held", notes: "not posted, something is blank: " + b }; }
   const { data, error } = await db.from("updates").insert(row).select("id").single(); if (error) throw new Error("post: " + error.message);
   if (live) await indexNow(data.id, row.title_en);
+  // the full fact check was made just before posting, so it is not made a second time; its result goes into the owner's report
+  if (live && it.detail.before) { const report = JSON.parse((await setting("np_audit")) || "[]"); report.unshift({ post: data.id, title: row.title_en, ...it.detail.before, left: [] }); await save("np_audit", JSON.stringify(report.slice(0, 60))); }
   if (it.notes === "priority" || it.site === "priority") await db.from("priority_topics").update({ status: live ? "posted" : "preview", posted_id: data.id }).eq("item_id", it.id);
   return { status: live ? "posted" : "preview", posted_id: data.id, posted_on: today(), notes: null, detail: it.detail };
 }
@@ -1158,8 +1204,8 @@ async function step(it: any, live: boolean) {
     case "facts": { // a language already written in an earlier run is kept, so a run cut short by time does not start the article again (25 Dec 2026)
       const art: any = { ...(it.detail.part || {}) }, errs: any[] = [];
       await Promise.all(langsFor(it).filter((l: string) => !art[l]).map(async (l: string) => { try { art[l] = await writeOne(it, l); } catch (e) { errs.push(e); } }));
-      if (errs.length) { if (Object.keys(art).length) await db.from("news_finder_items").update({ detail: { ...it.detail, part: art } }).eq("id", it.id); throw errs[0]; }
-      const d = { ...it.detail, art }; delete d.part; return { status: "written", detail: d }; }
+      if (errs.length) { if (Object.keys(art).length || Object.keys(it.detail.pieces || {}).length) await db.from("news_finder_items").update({ detail: { ...it.detail, part: art } }).eq("id", it.id); throw errs[0]; }
+      const d = { ...it.detail, art }; delete d.part; delete d.pieces; return { status: "written", detail: d }; }
     case "written": return await check(it);
     case "checked": return await post(it, live);
   }
@@ -1259,7 +1305,7 @@ export async function nextItem(kinds: string[]) {
     const urgentOnly = full || (k !== "job" && mine.length >= share(k, h, m));
     if (urgentOnly && !["result", "admit"].includes(k)) continue;
     for (const g of groups) {
-    let q = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").eq("kind", k).gte("score", 45); if (k !== "news") q = q.or(`last_date.is.null,last_date.gte.${today()}`);
+    let q = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").eq("kind", k).gte("score", 45); if (k !== "news") q = q.or(`last_date.is.null,last_date.gte.${["job", "admission", "scholarship"].includes(k) ? new Date(ist().getTime() + 2 * 864e5).toISOString().slice(0, 10) : today()}`);
     for (const d of down) q = q.neq("site", d);
     if (g === "state") q = q.in("region", ["telangana", "andhra", "other-state"]); if (g === "central") q = q.eq("region", "central");
     const { data: list } = await q.order("score", { ascending: false }).limit(200);
@@ -1361,7 +1407,9 @@ async function run(body: any) {
   await Promise.all(dueDist.slice(0, 4).map(async (p) => { seen[p[0]] = Date.now(); try { log.push(await listPage(p)); } catch (e) { log.push("list failed: " + p[0] + " " + errText(e)); } }));
   if (due.length) await save("np_pages", JSON.stringify(seen));
   try { const pq = await queuePriority(); if (pq) log.push(pq); } catch (e) { log.push("priority failed: " + errText(e)); }
-  if (Date.now() - t0 < 40_000) { const t = await triage(); if (t) log.push(t); }
+  if (Date.now() - t0 < 40_000) { try { const t = await triage(); if (t) log.push(t); } catch (e) { log.push("sorting failed, writing goes on: " + errText(e).slice(0, 200)); } }
+  // every free limit is over: nothing is asked in vain; the lists above are still read
+  if (!onlyWriter && spent.Gemini && !BACKUPS.some((b) => !b.trial && env(b.key) && (!b.need || env(b.need)) && !spent[b.name])) { log.push("all free limits are over for now, writing starts again when one is back"); return log; }
   if (dueMain.length > 3) return log; // read all lists before choosing
   while (Date.now() - t0 < 60_000) {
     const it = body.id ? (await db.from("news_finder_items").select("*").eq("id", body.id).single()).data : await nextItem(kinds);
@@ -1384,9 +1432,9 @@ async function run(body: any) {
     if (!up.status || up.status === "failed") break;
   }
   // after posting, Gemini reads one posted article again and puts right what is false
-  if (!body.id && !body.kinds && Date.now() - t0 < 70_000) { try { const a = await auditOne(); if (a) log.push(a); } catch (e) { log.push("audit: " + errText(e).slice(0, 200)); } }
+  if (!body.id && !body.kinds && !spent.Gemini && Date.now() - t0 < 70_000) { try { const a = await auditOne(); if (a) log.push(a); } catch (e) { log.push("audit: " + errText(e).slice(0, 200)); } }
   // the free title agent: day and night, one live title at a time
-  if (!body.id && !body.kinds && Date.now() - t0 < 80_000) { try { const a = await titleOne(); if (a) log.push(a); } catch (e) { log.push("title: " + errText(e).slice(0, 200)); } }
+  if (!body.id && !body.kinds && !spent.Gemini && Date.now() - t0 < 80_000) { try { const a = await titleOne(); if (a) log.push(a); } catch (e) { log.push("title: " + errText(e).slice(0, 200)); } }
   return log;
 }
 
@@ -1412,7 +1460,7 @@ export function titleOk(neu: string, old: string, known: string, kind: string, h
 async function titleOne() {
   const log: any[] = JSON.parse((await setting("np_titles")) || "[]"), done = new Set(log.map((x) => x.id));
   const { data } = await db.from("updates").select("id,title_en,category,organization,vacancies,last_date,last_date_d,apply_url").in("category", ["job", "result", "admit", "admission"])
-    .gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()).order("id", { ascending: false }).limit(300);
+    .gte("created_at", "2026-12-27T05:15:00Z").order("id", { ascending: false }).limit(300); // owner, 27 Dec 2026: old posts keep their titles; only posts from now on
   const u = (data || []).find((x: any) => String(x.title_en || "").length > TITLE_MAX && !done.has(x.id) && !(x.last_date_d && x.last_date_d < today()));
   if (!u) return "";
   const { data: f } = await db.from("news_finder_items").select("title,organisation,detail->facts").eq("posted_id", u.id).limit(1);
@@ -1479,7 +1527,7 @@ async function compare(html: string, it: any) {
 export async function auditOne(test?: { id: number; swap: [string, string][] }) {
   const since = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
   let q = db.from("news_finder_items").select("*").eq("status", "posted");
-  q = test ? q.eq("id", test.id) : q.gte("posted_on", since).filter("detail->audit", "is", null).order("posted_on", { ascending: false }).order("id", { ascending: false });
+  q = test ? q.eq("id", test.id) : q.gte("posted_on", since).filter("detail->audit", "is", null).filter("detail->before", "is", null).order("posted_on", { ascending: false }).order("id", { ascending: false });
   const { data } = await q.limit(1);
   const it = data?.[0]; if (!it?.posted_id) return "";
   const { data: u } = await db.from("updates").select("details_json,category").eq("id", it.posted_id).single();
