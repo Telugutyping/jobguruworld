@@ -787,7 +787,7 @@ export default async function handler(req, res) {
     // /job/151 and /job/151-any-words both open post 151; old or short addresses move to the full readable one
     const gd = String(req.query.guide || ''), asked = gd ? String(GUIDE_ID[gd] || '') : String(req.query.slug || req.query.id || ''), id = (asked.match(/^(\d{1,9})(?:-|$)/) || [])[1];
     // a duplicate post that was removed sends its readers and Google to the post that was kept (her Dec 25 ask: delete duplicates)
-    const MOVED = { 238: 187, 330: 228 };
+    const MOVED = { 238: 187, 330: 228, 35: 259 };
     if (id && MOVED[id]) { const k = (await rows(`select=*&id=eq.${MOVED[id]}`))[0]; if (k) { res.setHeader('Location', pathOf(k, lang)); res.setHeader('Cache-Control', 'public, s-maxage=3600'); return res.status(301).end(); } }
     if (id) allRows().catch(() => {}); // asked for at the same time as the post
     const r = id ? (await rows(`select=*&id=eq.${id}`))[0] : null;
