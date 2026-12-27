@@ -368,7 +368,7 @@ export const BACKUPS: { name: string; key: string; need?: string; url: string; m
   // 27 Dec 2026: Cloudflare's small model first (good Telugu in seconds in the test, and it costs less of the free daily allowance); the costly Llama model is gone
   { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-20b", "@cf/openai/gpt-oss-120b"], cap: 8000, json: false },
   // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too (27 Dec 2026: a third one, with its own daily limit)
-  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b", "qwen/qwen3.8-27b"], cap: 3500, json: false, fit: 13000 },
+  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: ["qwen/qwen3.8-27b", GROQ_MODEL, "openai/gpt-oss-20b"], cap: 3500, json: false, fit: 13000 },
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["openrouter/free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"], cap: 16000, json: true },
   // 27 Dec 2026: Mistral is gone: its key has no free API plan now and refuses every request ("You need a subscription")
   // 25 Dec 2026: GitHub Models answers only the word "OK", never an article, so it is a private-test writer until it works
