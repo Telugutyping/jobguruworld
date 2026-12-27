@@ -2687,6 +2687,7 @@ function Site(){
       if(page==="job-detail"&&selectedJob?.id) u.searchParams.set("job",selectedJob.id);
       else u.searchParams.delete("job");
       u.searchParams.delete("preview");
+      u.searchParams.delete("copy");
       const onTopic=page==="home"&&!!topicFromPath();
       const path=TAB_PATHS[page]||(onTopic?u.pathname:"/");
       const curJob=new URL(window.location.href).searchParams.get("job");
