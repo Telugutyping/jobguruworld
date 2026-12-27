@@ -1064,7 +1064,7 @@ function ArticleView({job,onBack,onOpen}){
     <div style={{maxWidth:760,margin:"0 auto",padding:"12px 0 24px"}}>
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 16px",flexWrap:"wrap"}}>
         <BackButton lang={lang} onClick={()=>goBack(onBack)}/>
-        <button type="button" onClick={()=>shareJob(job)} style={{background:"#1f9e54",color:"#fff",border:"none",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t("shareWa")}</button>
+        {/* Dec 27: her ask, WhatsApp share button hidden on the article page; Telegram and Copy full stay */}
         <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"Download PDF",hi:"PDF डाउनलोड",te:"PDF డౌన్‌లోడ్"}[lang]||"Download PDF"}</a>}
         <InstallApp lang={lang} big/>
