@@ -280,7 +280,7 @@ const MINUTE_LIMIT = /per.?minute|\bTPM\b|\bRPM\b/i, DAY_WORDS = /per.?day|\bTPD
 export const isDaily = (t: string) => DAILY_LIMIT.test(t) && !(MINUTE_LIMIT.test(t) && !DAY_WORDS.test(t));
 export function resetAt(name: string, now = Date.now()) {
   if (name === "Groq") return now + 3600_000; // Groq counts the last 24 hours, so its free words come back little by little: asked again after an hour // Gemini's free limit resets at midnight Pacific time (08:00 UTC), the others at midnight UTC
-  const d = new Date(now), h = name.startsWith("Gemini") ? 8 : 0, t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h);
+  const d = new Date(now), h = /^Gem(ini|ma)/.test(name) ? 8 : 0, t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h);
   return t > now ? t : t + 86400_000;
 }
 async function markSpent(name: string) { spent[name] = resetAt(name); try { await save("np_spent", JSON.stringify(spent)); } catch { /* next run tries again */ } }
@@ -331,7 +331,7 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
       for (const model of b.models) {
         if (timeLeft() < 20_000) { last += " | " + OUT_OF_TIME; break; }
         try { const answer = await chat(b, model, texts.join("\n\n"), max); wroteBy?.(b.name); return answer; }
-        catch (e) { const t = errText(e).replace(/organization `[^`]*`/g, ""); last += ` | ${b.name} ${model} ` + t.slice(0, 220); if (isDaily(t)) used++; }
+        catch (e) { const t = errText(e).replace(/organization `[^`]*`/g, ""); last += ` | ${b.name} ${model} ` + t.slice(0, 220); if (/^HTTP 4\d\d/.test(t) && isDaily(t)) used++; } // 27 Dec 2026: only the server's own refusal counts as a used-up day, never a broken answer whose words happen to say "daily" or "credits"
       }
       if (!onlyWriter && used === b.models.length) await markSpent(b.name);
       if (timeLeft() < 20_000) break;
@@ -360,17 +360,19 @@ export async function pdfText(bytes: Uint8Array): Promise<string> {
 const fromB64 = (s: string) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 export const GROQ_MODEL = "openai/gpt-oss-120b";
 // only free models: Groq's free plan, OpenRouter models marked ":free" (no billing is set up, so a paid model could not run anyway),
-// and Mistral's free "Experiment" plan
-export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean; headers?: Record<string, string>; trial?: boolean; fit?: number }[] = [
-  // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too
-  // owner, 24 Dec 2026: after Gemini, the writer that did best in the test goes first, each until its free limit is used up
-  { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"], cap: 8000, json: false },
-  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b"], cap: 3500, json: false, fit: 13000 },
+// and Google's free Gemma models (27 Dec 2026)
+export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean; headers?: Record<string, string>; trial?: boolean; fit?: number; native?: boolean; one?: boolean }[] = [
+  // owner's yes, 27 Dec 2026 ("Yes, build it"): Google's free Gemma models on the same Gemini key go first after Gemini. Their free limit is large
+  // per day but small per minute, so their calls go one at a time and a busy minute is waited out.
+  { name: "Gemma", key: "GEMINI_API_KEY", url: "https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent", models: ["gemma-4-31b-it", "gemma-4-26b-a4b-it"], cap: 8192, json: false, native: true, one: true, fit: 24000 },
+  // 27 Dec 2026: Cloudflare's cheaper models, so its free daily allowance writes about three times more (the costly Llama model is gone)
+  { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-20b"], cap: 8000, json: false },
+  // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too (27 Dec 2026: a third one, with its own daily limit)
+  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: [GROQ_MODEL, "openai/gpt-oss-20b", "qwen/qwen3.8-27b"], cap: 3500, json: false, fit: 13000 },
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["openrouter/free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"], cap: 16000, json: true },
-  { name: "Mistral", key: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest"], cap: 16000, json: true },
+  // 27 Dec 2026: Mistral is gone: its key has no free API plan now and refuses every request ("You need a subscription")
   // 25 Dec 2026: GitHub Models answers only the word "OK", never an article, so it is a private-test writer until it works
   { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.github.ai/inference/chat/completions", models: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"], cap: 4000, json: true, trial: true, headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } },
-  { name: "GitHub", key: "GITHUB_MODELS_TOKEN", url: "https://models.inference.ai.azure.com/chat/completions", models: ["gpt-4o-mini"], cap: 4000, json: true, trial: true }, // the older GitHub Models address, in case the new one answers only "OK"
 ];
 // a writer with a small per-minute limit (Groq) gets the same prompt with the long news-site part shortened, never the instructions
 export function fitText(text: string, limit: number) {
@@ -384,19 +386,44 @@ export function fitText(text: string, limit: number) {
   }
   return text;
 }
+let oneAtATime: Promise<unknown> = Promise.resolve();
 async function chat(b: (typeof BACKUPS)[number], model: string, text: string, max: number): Promise<any> {
+  if (b.one) { // calls to a writer with a small per-minute limit wait for each other
+    const before = oneAtATime; let done = () => {}; oneAtATime = new Promise<void>((r) => (done = r));
+    try { await before; return await chatNative(b, model, fitText(text, b.fit || text.length), max); } finally { done(); }
+  }
+  if (b.native) return await chatNative(b, model, b.fit ? fitText(text, b.fit) : text, max);
   if (b.fit) text = fitText(text, b.fit);
   const url = b.url.replace(/\{([A-Z_]+)\}/g, (_m, k) => encodeURIComponent(env(k)));
   if (b.name === "OpenRouter" && !/:free$|^openrouter\/free$/.test(model)) throw new Error("not a free model");
   const r = await fetch(url, {
     method: "POST", headers: { "Content-Type": "application/json", ...(b.headers || {}), Authorization: "Bearer " + env(b.key) }, signal: AbortSignal.timeout(callTime()),
-    body: JSON.stringify({ model, temperature: 0.2, max_tokens: Math.min(max, b.cap), ...(b.json ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "system", content: SYSTEM + " Answer with one JSON object only." }, { role: "user", content: text }] }),
+    body: JSON.stringify({ model, temperature: 0.2, max_tokens: Math.min(max, b.cap), ...(b.name === "Groq" && /gpt-oss/.test(model) ? { reasoning_effort: "low" } : {}), ...(b.json ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "system", content: SYSTEM + " Answer with one JSON object only." }, { role: "user", content: text }] }),
   });
   const t = await r.text();
   if (r.status !== 200) throw new Error(`HTTP ${r.status} ${t.slice(0, 600)}`); // long enough to show "tokens per day" or "per minute"
   const out = String(JSON.parse(t).choices?.[0]?.message?.content || "").replace(/^```(json)?\s*|\s*```$/g, "").trim();
   const a = out.indexOf("{"), z = out.lastIndexOf("}");
   return JSON.parse(a >= 0 && z > a ? out.slice(a, z + 1) : out);
+}
+// Gemma on Google's own address: no system part and no JSON switch (Gemma takes neither), so the rules go first in the one message.
+// A busy minute is waited out once; a used-up day (a limit whose name says PerDay) is passed on, so the robot moves to the next writer.
+async function chatNative(b: (typeof BACKUPS)[number], model: string, text: string, max: number): Promise<any> {
+  const url = b.url.replace("{MODEL}", encodeURIComponent(model));
+  for (let n = 0; ; n++) {
+    if (timeLeft() < 20_000) throw new Error(OUT_OF_TIME);
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env(b.key) }, signal: AbortSignal.timeout(callTime()),
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: SYSTEM + " Answer with one JSON object only, with no words before or after it.\n\n" + text }] }], generationConfig: { temperature: 0.2, maxOutputTokens: Math.min(max, b.cap) } }) });
+    const t = await r.text();
+    if (r.status === 200) {
+      const out = (JSON.parse(t).candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || "").join("").replace(/^```(json)?\s*|\s*```$/g, "").trim();
+      const a = out.indexOf("{"), z = out.lastIndexOf("}");
+      return JSON.parse(a >= 0 && z > a ? out.slice(a, z + 1) : out);
+    }
+    const limits = [...new Set([...t.matchAll(/"quotaId":\s*"([^"]+)"/g)].map((m) => m[1]))];
+    if (r.status === 429 && !limits.some((x) => /PerDay/i.test(x)) && n === 0) { const s = Number(t.match(/"retryDelay":\s*"(\d+)/)?.[1] || 20) + 1; await new Promise((x) => setTimeout(x, Math.max(1000, Math.min(s * 1000, 35_000, timeLeft() - 30_000)))); continue; }
+    throw new Error(`HTTP ${r.status} ${limits.join(", ")} ${limits.length ? "" : t.slice(0, 400)}`.trim());
+  }
 }
 const b64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 const num = (v: unknown) => { const m = String(v ?? "").match(/\d+/); return m ? Number(m[0]) : -1; };
@@ -429,7 +456,7 @@ async function sortFree() {
   return n ? `sorted without AI: ${n}` : "";
 }
 async function triage() {
-  if (spent.Gemini && !onlyWriter) return await sortFree();
+  if (spent.Gemini && !onlyWriter && (spent.Gemma || !env("GEMINI_API_KEY"))) return await sortFree(); // 27 Dec 2026: while Gemma is free, it sorts too
   const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date,fails,found_at").eq("status", "new").order("id").limit(20); // 24 Dec 2026: 20 at a time, so the free writer answers for every item
   if (!items?.length) return "";
   // one request sorts up to 20 items, so a few ordinary jobs wait up to an hour for company; results, hall tickets and changes never wait
@@ -1443,6 +1470,12 @@ async function run(body: any) {
   if (body.trywriter && body.id) {
     const { data: it } = await db.from("news_finder_items").select("*").eq("id", Number(body.id)).single(); if (!it?.detail?.facts) return ["item has no facts yet"]; trust(it.detail.hosts);
     onlyWriter = String(body.trywriter).toLowerCase(); it.detail.ai = []; const t0 = Date.now();
+    if (body.langs) { // {"trywriter":"gemma","id":N,"langs":["te"],"check":true}: those languages, then the boss check on them; nothing is saved
+      try { const art: any = {}; for (const l of body.langs) art[l] = await writeOne(it, l); const plainArt = (a: any) => [strip(a.title), strip(a.h1), strip(a.intro), ...(a.sections || []).map((x: any) => strip(x[0]) + ": " + strip(x[1]))].join("\n");
+        const v = body.check ? await check({ ...it, detail: { ...it.detail, art: { ...art }, fixes: 2 } }) : null;
+        return [JSON.stringify({ writer: it.detail.ai, seconds: Math.round((Date.now() - t0) / 1000), check: v ? { status: v.status, notes: v.notes || "", fixed: v.detail?.fixed || [] } : null, text: Object.fromEntries(Object.entries(art).map(([l, a]) => [l, plainArt(a)])) })]; }
+      catch (e) { return ["failed after " + Math.round((Date.now() - t0) / 1000) + "s: " + errText(e)]; } finally { onlyWriter = ""; }
+    }
     try { const art = await writeOne(it, "en"); return [JSON.stringify({ writer: it.detail.ai, seconds: Math.round((Date.now() - t0) / 1000), title: art.title, h1: art.h1, intro: String(art.intro || "").slice(0, 900), sections: (art.sections || []).map((x: any) => [strip(x[0]), strip(x[1]).slice(0, 300)]) })]; }
     catch (e) { return ["failed: " + errText(e)]; } finally { onlyWriter = ""; }
   }
