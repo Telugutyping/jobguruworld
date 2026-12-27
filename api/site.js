@@ -675,8 +675,12 @@ export function homePage(list, base) {
   const open = list.filter(r => shown(r) && !isClosed(r)), Y = new Date().getFullYear();
   const part = (h, a, more) => a.length ? `<h2>${h}</h2><ul>${a.map(li).join('')}</ul><p class="more"><a href="${more}">See all ${h.toLowerCase()} →</a></p>` : '';
   const res = list.filter(r => shown(r) && r.category === 'result').slice(0, 15);
+  // open jobs with 100 or more posts stay listed here until their last date, biggest first, so Google always finds them (27 Dec 2026)
+  const posts = r => parseInt(String(r.vacancies || '').replace(/,/g, ''), 10) || 0;
+  const jobs = open.filter(r => r.category === 'job'), big = jobs.filter(r => posts(r) >= 100).sort((x, y) => posts(y) - posts(x)).slice(0, 30);
   const body = HOME_CSS + `<header class="jgs-top"><a href="/">JobGuru<b>World</b></a></header><main class="jgs"><h1>Latest Government Jobs ${Y}, Results and Hall Tickets</h1><p style="margin:12px 0">Central government and state government jobs from all over India, in English, Hindi and Telugu, with last dates and official links.</p>`
-    + part('Latest jobs', open.filter(r => r.category === 'job').slice(0, 40), '/jobs')
+    + part('Big jobs', big, '/jobs')
+    + part('Latest jobs', jobs.filter(r => !big.includes(r)).slice(0, 40), '/jobs')
     + part('Job news', list.filter(r => r.category === 'news' && r.hide !== 'true' && Date.now() - Date.parse(r.created_at) < 45 * DAY).slice(0, 6), '/job-news')
     + part('Results', res, '/results')
     + part('Hall tickets', open.filter(r => r.category === 'admit').slice(0, 15), '/admit-cards')
