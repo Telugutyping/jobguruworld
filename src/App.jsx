@@ -1065,7 +1065,7 @@ function ArticleView({job,onBack,onOpen}){
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 16px",flexWrap:"wrap"}}>
         <BackButton lang={lang} onClick={()=>goBack(onBack)}/>
         {/* Dec 27: her ask, WhatsApp share button hidden on the article page; Telegram and Copy full stay */}
-        <a href={`https://t.me/share/url?url=${encodeURIComponent(jobLink(job))}&text=${encodeURIComponent(shareText(job,false))}`} target="_blank" rel="noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{t("shareTg")}</a>
+        <a href="https://t.me/jobguruworld" target="_blank" rel="noopener noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>Join Telegram</a>
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"Download PDF",hi:"PDF डाउनलोड",te:"PDF డౌన్‌లోడ్"}[lang]||"Download PDF"}</a>}
         <InstallApp lang={lang} big/>
         {[["full",fullCopyText,t("copy"),t("copied")]].map(([k,make,label,done])=>(
@@ -2511,7 +2511,7 @@ const TG_URL="https://t.me/jobguruworld";
 const TelegramLink=({small})=>(
   <a href={TG_URL} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",gap:5,background:"#0a6fa8",color:"#fff",fontSize:small?11:13,fontWeight:700,padding:small?"3px 10px":"6px 14px",borderRadius:999,textDecoration:"none",whiteSpace:"nowrap"}}>
     <svg width={small?12:14} height={small?12:14} viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.9 4.3 18.6 19.9c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4l-4.9-1.5c-1.1-.3-1.1-1.1.2-1.6l19.2-7.4c.9-.3 1.7.2 1.4 1.4z"/></svg>
-    Join us on Telegram
+    Join Telegram
   </a>
 );
 
