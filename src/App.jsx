@@ -926,6 +926,7 @@ const articleToText = (doc) => {
 // COPY_LINK: "home" ends with the home page (her sample); "job" would end with this post's own page.
 const COPY_LINK="home";
 const COPY_MORE={te:"మరిన్ని ఉద్యోగాలు",hi:"और नौकरियाँ",en:"More jobs"};
+const COPY_DETAILS={te:"పూర్తి వివరాలు, దరఖాస్తు లింక్",hi:"पूरी जानकारी और आवेदन लिंक",en:"Full details and apply link"};
 const fullCopyText = (job, iframeDoc, lang="te") => {
   if(lang==="te"&&!job.teluguTitle&&!job.articleUrl) lang="en"; // no Telugu article on this post
   let body="";
@@ -944,7 +945,15 @@ const fullCopyText = (job, iframeDoc, lang="te") => {
   }
   const text=keep.join("\n").replace(/\n{3,}/g,"\n\n").replace(/(^|\n)📌[^\n]*\n(?=\n|$)/g,"$1").replace(/\n{3,}/g,"\n\n").trim();
   const link=COPY_LINK==="job"?jobLink(job):"https://www.jobguruworld.com/";
-  return `${text}\n\n\n🌐 ${COPY_MORE[lang]||COPY_MORE.en}:\n${link}`;
+  // Dec 27 (her report: the link at the end of the long message stays plain text in WhatsApp): put this post's own
+  // page right under the title, so WhatsApp makes it blue and builds the photo preview from it (WhatsApp uses the
+  // first link). The home page link stays at the end. Invisible spacing characters are taken out; Telugu's own
+  // joining characters (U+200C, U+200D) are kept.
+  const top=`🔗 ${COPY_DETAILS[lang]||COPY_DETAILS.en}:\n${jobLink(job)}`;
+  const ls=text.split("\n"), h=ls.findIndex(l=>l.startsWith("📢"));
+  if(h>=0) ls.splice(h+1,0,top,""); else ls.unshift(top,"");
+  const out=`${ls.join("\n").replace(/\n{3,}/g,"\n\n")}\n\n🌐 ${COPY_MORE[lang]||COPY_MORE.en}:\n${link}`;
+  return out.replace(/[\u200B\u2060\uFEFF]/g,"").replace(/\u00A0/g," ");
 };
 
 // Short copy for WhatsApp and Telegram groups: only the key facts this post has (its length follows the post),
