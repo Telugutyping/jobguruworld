@@ -493,6 +493,28 @@ export function tooLate(kind: string, title: string, ref: string, now = today())
   return "";
 }
 class Down extends Error {}
+// owner, 27 Dec 2026: an official site that does not open for the robot's server is read through Google's own reader (Gemini's free
+// URL reading). Only what Google really opened is used; if it cannot open it either, the robot waits for the site as before.
+async function viaGoogle(it: any) {
+  if (spent.Gemini || (onlyWriter && onlyWriter !== "gemini") || timeLeft() < 45_000) return null;
+  const item = [it.title_en || it.title, it.vacancies ? it.vacancies + " posts" : "", it.last_date ? "last date " + it.last_date : ""].filter(Boolean).join(", ");
+  const ask = `Open this official address and read it fully, and the official PDF it links for this item if you can: ${it.url}\nItem: ${item}\nIs it the official ${it.kind === "result" ? "result notice" : it.kind === "admit" ? "hall ticket notice" : "notice"} for this item? Use only what the official page and its PDF say.\nReturn only JSON {"same":true/false,"what":"one line","facts":"if same: every fact a candidate needs, in plain English lines: organisation, notice number and date, posts with numbers, category-wise vacancies, pay, qualification, experience, age and relaxation, fee, all dates and times, how and where to apply, websites, selection, exam pattern, documents, and every condition; for a result also the stage and the posts. Copy figures exactly. No names or roll numbers of candidates. Else empty","links":["exact official addresses on that page for the notice PDF, the application, the result or the login"]}`;
+  for (const model of MODELS) {
+    if (spent["Gemini " + model]) continue;
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") },
+        signal: AbortSignal.timeout(Math.max(10_000, Math.min(60_000, timeLeft() - 25_000))), body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: ask }] }], tools: [{ url_context: {} }], generationConfig: { temperature: 0.1, maxOutputTokens: 12000 } }) });
+      if (r.status !== 200) continue;
+      const c = (await r.json()).candidates?.[0], meta = c?.url_context_metadata?.url_metadata || c?.urlContextMetadata?.urlMetadata || [];
+      if (!meta.some((m: any) => /SUCCESS/.test(String(m.url_retrieval_status || m.urlRetrievalStatus || "")))) return null;
+      const out = (c.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || "").join(""), a = JSON.parse(out.slice(out.indexOf("{"), out.lastIndexOf("}") + 1));
+      if (a.same !== true || String(a.facts || "").length < 200) return null;
+      const links = (Array.isArray(a.links) ? a.links : []).map(String).filter((u: string) => isOfficial(u)).slice(0, 12);
+      return { status: "sourced", official_url: it.url, detail: { ...(it.detail || {}), tried: ["read through Google: " + it.url], notice: String(a.facts), ref: `${it.title_en || it.title}. Read from the official page ${it.url}.`, hosts: [hostOf(it.url)], links: [...new Set([it.url, ...links])] } };
+    } catch { /* the robot waits for the site as before */ }
+  }
+  return null;
+}
 async function source(it: any) {
   if (it.notes !== "priority" && closesSoon(it, {})) return { status: "skipped", notes: "last date is over or too near (read without AI)" };
   // owner, 26 Dec 2026: a district notice found on the district's own website is already the official PDF: read it as the source
@@ -505,7 +527,8 @@ async function source(it: any) {
     const site = (() => { try { return new URL(String(it.page_url)).origin + "/"; } catch { return ""; } })();
     return { status: "sourced", official_url: it.url, detail: { tried: ["district PDF: " + it.url], notice: String(v.facts), ref: `${it.title}. Listed on the district website ${site}${it.last_date ? ", end date " + it.last_date : ""}.`, hosts: [], links: [it.url, site].filter(Boolean) } };
   }
-  let page = ""; try { page = (await get(it.url, 15_000)).text; } catch (e) { const t = errText(e); if (/HTTP 4\d\d/.test(t) && !/HTTP 4(03|08|29)/.test(t)) return { status: "skipped", notes: "page is gone: " + t }; throw new Down(t); }
+  let page = ""; try { page = (await get(it.url, 15_000)).text; } catch (e) { const t = errText(e); if (/HTTP 4\d\d/.test(t) && !/HTTP 4(03|08|29)/.test(t)) return { status: "skipped", notes: "page is gone: " + t };
+    if (it.notes === "priority" || isOfficial(it.url)) { const g = await viaGoogle(it); if (g) return g; } throw new Down(t); }
   const html = page, { text, links } = readable(html, it.url), tried: string[] = [];
   trust([]); const hosts = officialHosts(text, links, it.url); trust(hosts);
   const label = (src: string, i: number) => { const k = src.indexOf(`[L${i}]`); return src.slice(Math.max(0, k - 120), k).replace(/\s+/g, " ").trim(); };
@@ -1263,9 +1286,14 @@ export const BIG = /\b(constables?|police|sub[- ]?inspector|si|bsf|crpf|cisf|itb
 export function demand(x: any) {
   const t = `${x.title_en || x.title || ""} ${x.organisation || ""}`, left = x.last_date ? daysFrom(x.last_date) : 15;
   const tier = NICHE.test(t) ? 0.5 : MASS.test(t) ? 200 : BIG.test(t) ? 100 : NATIONAL.test(t) || BROAD.test(t) ? 20 : 5;
-  const size = x.vacancies ? 1 + Math.log2(Math.max(1, x.vacancies)) : x.kind === "job" ? 1 : 6; // a result or hall ticket counts like a mid-size notice
+  const size = x.vacancies ? 1 + Math.log2(Math.max(1, x.vacancies)) : x.kind === "job" ? 1 : MASS.test(t) || BIG.test(t) ? 6 : 2; // owner, 27 Dec 2026: a result or hall ticket of a big exam counts like a mid-size notice, a small district one counts as small
   return tier * size * (fresh36(x) > 1 ? 2 : 1) * (left <= 7 ? 1.5 : 1);
 }
+// owner, 27 Dec 2026: "Many students benefit is the most priority." Big notices first, in this order: central government, Telangana,
+// Andhra Pradesh, other states, then big private jobs; when no big one is left, the small ones in the same order. Bigger first inside each.
+export const REGION_RANK: Record<string, number> = { central: 0, telangana: 1, andhra: 2, "other-state": 3, private: 4 };
+export const isBig = (x: any) => { const t = `${x.title_en || x.title || ""} ${x.organisation || ""}`; return x.notes === "priority" || (!NICHE.test(t) && (MASS.test(t) || BIG.test(t) || (Number(x.vacancies) || 0) >= 100)); };
+export const order = (a: any, b: any) => (isBig(b) ? 1 : 0) - (isBig(a) ? 1 : 0) || (REGION_RANK[a.region] ?? 5) - (REGION_RANK[b.region] ?? 5) || demand(b) - demand(a);
 export const fresh36 = (x: any) => x.found_at && Date.now() - Date.parse(x.found_at) < 36 * 3600_000 ? 3 : 1;
 export function biggest(list: any[], seen: Record<string, number> = {}) {
   const left = (x: any) => x.last_date ? daysFrom(x.last_date) : 15;
@@ -1273,14 +1301,14 @@ export function biggest(list: any[], seen: Record<string, number> = {}) {
   // niche notices (MBBS doctors, PhD, research, guest faculty, professors) only when nothing bigger is left
   const t = (x: any) => `${x.title_en || x.title || ""} ${x.organisation || ""}`;
   const w = (x: any) => fresh36(x) * (x.vacancies || 1) * (left(x) <= 7 ? 3 : 1) * (x.region === "central" && NATIONAL.test(t(x)) ? 5 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.1 : 1) / (1 + (seen[stateKey(x)] || 0));
-  return list.filter((x) => left(x) >= 2 && !(x.vacancies >= 1 && x.vacancies <= 2)).sort((a, b) => demand(b) - demand(a) || w(b) - w(a));
+  return list.filter((x) => left(x) >= 2 && !(x.vacancies >= 1 && x.vacancies <= 2)).sort((a, b) => order(a, b) || w(b) - w(a));
 }
 // owner, 22 Dec 2026: "pick the one which will bring more traffic first": results and hall tickets of the big exams
 // that most people search for (all-India recruiters, then large state exams like police, group and teacher tests)
 export function popular(list: any[]) {
   const t = (x: any) => `${x.title_en || x.title || ""} ${x.organisation || ""}`;
   const w = (x: any) => fresh36(x) * (NATIONAL.test(t(x)) ? 5 : 1) * (URGENT.test(t(x)) ? 3 : 1) * (BROAD.test(t(x)) ? 2 : 1) * (NICHE.test(t(x)) ? 0.2 : 1) * (1 + Math.log2(Math.max(1, x.vacancies || 1)) / 10);
-  return list.map((x, i) => [x, i] as [any, number]).sort((a, b) => demand(b[0]) - demand(a[0]) || w(b[0]) - w(a[0]) || a[1] - b[1]).map((p) => p[0]);
+  return list.map((x, i) => [x, i] as [any, number]).sort((a, b) => order(a[0], b[0]) || w(b[0]) - w(a[0]) || a[1] - b[1]).map((p) => p[0]);
 }
 // tells Bing, Yandex and other search engines about a new page at once (IndexNow, free); the key file is on the site
 const INDEXNOW_KEY = "723a090c31bd760fc2ef8530d469cf2d";
@@ -1326,9 +1354,14 @@ export async function nextItem(kinds: string[]) {
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, full = (done || []).length >= pace(h);
   const down = Object.entries(JSON.parse((await setting("np_down")) || "{}")).filter((x: any) => x[1] > Date.now()).map((x) => x[0]);
   // owner, 24 Dec 2026: a site that is not answering is skipped for 30 minutes, priority items too, so one slow site never blocks the rest
+  const cands: any[] = []; // the best of every kind and group; big ones first, then central, Telangana, Andhra Pradesh, other states
   if (!full) { let pq = notWaiting(db.from("news_finder_items").select("*").eq("status", "ready").eq("notes", "priority")); for (const d of down) pq = pq.neq("site", d); const { data: pr } = await pq.order("id").limit(50);
-    const top = [...(pr || [])].sort((a: any, b: any) => demand(b) - demand(a)); if (top.length) return top[0]; } // the daily top topics: most aspirants first too
-  const cands: any[] = []; // the best of every kind and group; the one most aspirants want goes first
+    // owner, 27 Dec 2026: every big notice (the daily top topics too) goes before any small one, whatever kind it is
+    let bq = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").gte("score", 45); for (const d of down) bq = bq.neq("site", d);
+    const { data: all } = await bq.order("score", { ascending: false }).limit(400);
+    const soon = new Date(ist().getTime() + 2 * 864e5).toISOString().slice(0, 10), open = (x: any) => x.notes === "priority" || x.kind === "news" || !x.last_date || x.last_date >= (["job", "admission", "scholarship"].includes(x.kind) ? soon : today());
+    const bigs = [...new Map([...(pr || []), ...(all || [])].map((x: any) => [x.id, x])).values()].filter((x: any) => open(x) && isBig(x)).sort(order);
+    if (bigs.length) cands.push(bigs[0]); }
   const base = Math.floor((done || []).length / 60) + 1; // the mix starts again after every 60 posts; if every kind is at its share, the next round opens
   for (let m = base; m <= base + 3 && !cands.length; m++)
   for (const k of [...new Set(kinds)]) {
@@ -1348,7 +1381,7 @@ export async function nextItem(kinds: string[]) {
     if (data?.length) cands.push(data[0]);
     }
   }
-  const best = cands.sort((a, b) => demand(b) - demand(a))[0]; if (!best) return null;
+  const best = cands.sort(order)[0]; if (!best) return null;
   const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", best.kind).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
   const { data: site } = await db.from("updates").select("title_en").eq("category", best.kind).order("id", { ascending: false }).limit(100);
   // change news: only a story of the last 7 days can be the same one, because an office can raise the posts again later
@@ -1451,6 +1484,10 @@ async function run(body: any) {
     try { up = await step(it, live); up.fails = 0; }
     catch (e) {
       if (e instanceof Down && !body.id) { // the news site is not answering: leave the item as it is and use the other sites for 30 minutes
+        // owner, 27 Dec 2026: an official site that still does not open after 3 tries is set aside, so the robot stops waiting for it
+        const downs = Number(it.detail?.downs || 0) + 1, official = it.notes === "priority" || isOfficial(it.url);
+        if (official && downs >= 3) { await db.from("news_finder_items").update({ status: "skipped", tried_on: today(), notes: "the official site did not open for the robot 3 times: set aside, post by hand", detail: { ...(it.detail || {}), downs } }).eq("id", it.id); log.push(`${it.id} set aside: ${it.site} did not open 3 times`); continue; }
+        if (official) await db.from("news_finder_items").update({ detail: { ...(it.detail || {}), downs } }).eq("id", it.id);
         const down = JSON.parse((await setting("np_down")) || "{}"); down[it.site] = Date.now() + 30 * 60_000; await save("np_down", JSON.stringify(down));
         log.push(`${it.site} is not answering, trying again in 30 minutes`); continue;
       }
