@@ -1893,7 +1893,7 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
       {[...["police-jobs","teaching-jobs","defence-jobs"].map(sec),...["10th-pass-jobs","12th-pass-jobs","degree-jobs"].map(k=>TOPICS.edu.find(x=>x[0]===k))].map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
       <a href="/private-jobs" style={pill}>{T(PRIV_L)}</a>
       {/* for employers: small, round and green, at the right corner (owner, 27 Dec 2026) */}
-      <a href="/post-a-job" className="jgpost" aria-label={T(POST_L)} style={{...pill,background:"#15803d",border:"1px solid #86efac",fontWeight:800,fontSize:13.5,minHeight:34,padding:"0 6px 0 12px",gap:7}}>{T({en:"Post a Job",hi:"नौकरी डालें",te:"ఉద్యోగ ప్రకటన"})}<b style={{background:"#fde047",color:"#14532d",borderRadius:999,padding:"2px 9px",fontSize:12,fontWeight:900}}>FREE</b></a>
+      <a href="/post-a-job" className="jgpost" aria-label={T(POST_L)} style={{...pill,background:"#15803d",border:"1px solid #86efac",fontWeight:800,fontSize:13.5,minHeight:34,padding:"0 6px 0 12px",gap:7}}>{T({en:"Post Your Jobs Here",hi:"अपनी नौकरी यहाँ डालें",te:"మీ ఉద్యోగ ప్రకటన ఇక్కడ ఇవ్వండి"})}<b style={{background:"#fde047",color:"#14532d",borderRadius:999,padding:"2px 9px",fontSize:12,fontWeight:900}}>FREE</b></a>
     </div>
     {/* the line keeps its place while the posts load, so the page does not jump */}
     {wait&&!trending.length&&<div className="jgbar-t" style={{height:33}}/>}
