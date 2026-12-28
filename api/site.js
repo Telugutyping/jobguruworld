@@ -456,7 +456,10 @@ const ROLES = {
 };
 const LIST_NAMES = { 'job-news': 'Job news', 'last-date-jobs': 'Last date soon', 'no-exam-jobs': 'No written exam', 'exam-calendar': 'Exam calendar', 'upcoming-jobs': 'Coming soon' };
 const BROWSE_LISTS = `<p><strong>Quick lists:</strong> ${Object.entries(LIST_NAMES).map(([k, n]) => `<a href="/${k}">${n}</a>`).join(' · ')}</p><p><strong>Job roles:</strong> ${Object.entries(ROLES).map(([k, x]) => `<a href="/${k}">${x[0].replace(/ Jobs$/, '')}</a>`).join(' · ')} · <a href="/teaching-jobs">Teacher</a></p>`;
-export const BROWSE = `<h2>Browse</h2><p><strong>Big exams:</strong> ${Object.entries(EXAMS).map(([k, x]) => `<a href="/${k}">${esc(x.name)}</a>`).join(' · ')}</p>${BROWSE_LISTS}<p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Hall Tickets</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Become</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
+// exam pages that now move to their post (vercel.json): no link to the old address, so a page has one link per name (owner, 28 Dec 2026)
+const EXAM_GONE = ['rrb-group-d'];
+const examLinks = () => Object.entries(EXAMS).filter(([k]) => !EXAM_GONE.includes(k));
+export const BROWSE = `<h2>Browse</h2><p><strong>Big exams:</strong> ${examLinks().map(([k, x]) => `<a href="/${k}">${esc(x.name)}</a>`).join(' · ')}</p>${BROWSE_LISTS}<p><strong>Sections:</strong> <a href="/">Home</a> · <a href="/jobs">Jobs</a> · <a href="/results">Results</a> · <a href="/admit-cards">Hall Tickets</a> · <a href="/answer-keys">Answer Keys</a> · <a href="/admissions">Admissions</a> · <a href="/how-to-prepare">How to Become</a> · <a href="/latest">Latest</a> · <a href="/jobs-by-state">Jobs by State</a> · <a href="/photo-resizer">Photo Resizer</a> · <a href="/age-calculator">Age Calculator</a></p>${Object.entries(GROUPS).map(([g, name]) => `<p><strong>${name}:</strong> ${Object.entries(LANDING).filter(([, x]) => x.group === g).map(([k, x]) => `<a href="/${k}">${esc(x.label)}</a>`).join(' · ')}</p>`).join('')}`;
 const PART = { job: 'Jobs', admit: 'Hall Tickets', result: 'Results', admission: 'Admissions', key: 'Answer Keys' };
 
 // ---- Lists built from the site's own posts (her website study, 25 Dec 2026): last dates, no written exam, exam calendar, job roles.
@@ -551,7 +554,7 @@ export function landingParts(key, list) {
   const g = LANDING[key];
   const open = list.filter(r => shown(r) && g.kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && g.test(r));
   const parts = g.kinds.map(k => [k, open.filter(r => r.category === k).slice(0, k === 'result' ? 30 : 200)]).filter(([, a]) => a.length);
-  const exams = Object.entries(EXAMS).filter(([, x]) => x.topic === key).map(([k, x]) => `<p><a href="/${k}"><strong>${esc(x.h1)}</strong></a></p>`).join('');
+  const exams = examLinks().filter(([, x]) => x.topic === key).map(([k, x]) => `<p><a href="/${k}"><strong>${esc(x.h1)}</strong></a></p>`).join('');
   const fx = topicFacts(key, open), facts = fx ? FACT_CSS + fx : '', nJobs = open.filter(r => r.category === 'job').length;
   const body = `<h1>${esc(g.h1)}</h1><p>${esc(g.intro)}</p>${exams}${parts.length ? parts.map(([k, a]) => `<h2>${PART[k] || 'Posts'}</h2><ul>${a.map(li).join('')}</ul>`).join('')
     : g.group === 'State' && key !== 'central-govt-jobs'
