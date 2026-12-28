@@ -861,6 +861,8 @@ async function writeOne(it: any, l: string, extra = "") {
     for (let n = 0; n < 2; n++) {
       const a = await gemini([{ text: writePrompt(it, l, part, parts) + extra + (why ? `\nYOUR LAST VERSION WAS REFUSED: ${why}. Write every sentence in ${l === "te" ? "Telugu" : l === "hi" ? "Hindi" : "English"}.` : "") }], 20000, (ai) => { it.detail.ai = [...new Set([...(it.detail.ai || []), ai])]; }); // which AI wrote it, kept with the item
       const t = oneScript({ intro: "", ...a, sections: ownSections(a.sections, numbers(part)) }, l);
+      // 28 Dec 2026: a Telugu or Hindi title now starts with English search words; when a writer leaves the h1 (or the title) all in English letters, the other one, in its own script, is used
+      if (!part && l !== "en") { const own = l === "te" ? /[\u0C00-\u0C7F]/ : /[\u0900-\u097F]/, has = (x: any) => own.test(strip(x || "")); if (has(t.title) && !has(t.h1)) t.h1 = t.title; else if (has(t.h1) && !has(t.title)) t.title = t.h1; }
       why = wrongScript(part ? { ...t, intro: "" } : t, l) || (part || SHORT_KINDS.includes(it.kind) ? "" : lostRows(t, it.detail.facts) || lostAge(t, it.detail.facts)) || (n ? "" : emptyTable(t));
       if (!why && !part && ["admission", "scholarship"].includes(it.kind) && /\b(posts?|jobs?|vacanc\w*)\b|పోస్టు|ఉద్యోగ|पदों|\bपद\b|नौकरी|भर्ती/i.test(strip(t.title) + " " + strip(t.h1))) why = "this is an admission or scholarship, not a job: the title and the heading say seats or admission, never posts or jobs"; // 27 Dec 2026: a free writer called 1,680 school seats "posts"
       if (!why && !t.sections.length) why = "no sections"; if (!why) { kept[key] = t; return t; }
