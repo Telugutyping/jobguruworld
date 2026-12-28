@@ -1915,7 +1915,9 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
 function NewsLine({items,open,lang}){
   const [stop,setStop]=useState(false);
   const row=hid=><div className="jgtick-h" aria-hidden={hid||undefined}>{items.map(j=>{const out=linkOf(j),p=out?{href:out,target:"_blank",rel:"noopener nofollow"}:{href:hrefIn(j,lang),onClick:inApp(()=>open(j))};
-    return <a key={j.id} {...p} tabIndex={hid?-1:undefined}>{titleIn(j,lang)}</a>;})}</div>;
+    const tag=j.tag==="job"?L3({en:"New",hi:"नई",te:"కొత్త"},lang):j.tag==="adm"?L3({en:"Hall Ticket",hi:"एडमिट कार्ड",te:"హాల్ టికెట్"},lang):j.tag==="news"?L3({en:"News",hi:"समाचार",te:"వార్త"},lang):"";
+    const txt=j.tag==="job"?[boxName(j,lang),j.posts?`${j.posts.toLocaleString("en-IN")} ${L3({en:j.posts===1?"post":"posts",hi:"पद",te:"పోస్టులు"},lang)}`:"",dayMon(j.lastDate,lang)?`${L3({en:"apply by",hi:"अंतिम तिथि",te:"చివరి తేదీ"},lang)} ${dayMon(j.lastDate,lang)}`:""].filter(Boolean).join(", "):j.tag==="adm"?resName(j,lang):titleIn(j,lang);
+    return <a key={j.id} {...p} tabIndex={hid?-1:undefined}>{tag&&<i>{tag}</i>}{txt}</a>;})}</div>;
   return(<section aria-label="Job news" className={"jgtick"+(stop?" jgstop":"")}>
     <a className="jgtick-l" href="/job-news">{L3({en:"Job news",hi:"नौकरी समाचार",te:"ఉద్యోగ వార్తలు"},lang)}</a>
     <div className="jgtick-w"><div className="jgtick-t" style={{animationDuration:Math.max(22,items.length*8)+"s"}}>{row(false)}{row(true)}</div></div>
@@ -2034,6 +2036,14 @@ function HomePage({setPage,setSelectedJob}){
   // Trending: the biggest all-India recruitments and the newest all-India results, in turn
   const tj=jobs.filter(j=>isBig(j)&&(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts), tr=results.filter(isBig);
   const trending=[tj[0],tr[0],tj[1],tr[1]].filter(Boolean), narrow=useNarrow();
+  // Hot posts in the moving news line (owner, 28 Dec 2026, "Put it live"): the newest big open jobs and new all-India hall tickets,
+  // with the job news; nothing that Trending, Big jobs now or the Hall Tickets box already shows, so no post appears twice
+  const shown=new Set([...trending,...jobs.filter(j=>(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts).slice(0,5),
+    ...pickDated(admits.filter(j=>/^\d{4}-/.test(j.examDate||"")).sort((a,b)=>a.examDate.localeCompare(b.examDate)),6)].map(j=>j.id));
+  const fresh=j=>j.createdAt&&Date.now()-Date.parse(j.createdAt)<7*864e5, newest=(a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""));
+  const hotJobs=jobs.filter(j=>!shown.has(j.id)&&((j.posts||0)>=100||isBig(j))).sort(newest).slice(0,6).map(j=>({...j,tag:"job"}));
+  const hotAdm=admits.filter(j=>!shown.has(j.id)&&isBig(j)&&fresh(j)).sort(newest).slice(0,2).map(j=>({...j,tag:"adm"}));
+  const hotLine=[...hotAdm,...hotJobs,...jobNews.map(j=>({...j,tag:"news"}))].sort(newest).slice(0,10);
   const specialOf=k=>{const R=SPECIAL[k].re,txt=j=>`${j.title||""} ${j.teluguTitle||""} ${j.hindiTitle||""}`;return [...jobs,...(k==="scholar"||k==="intern"?admissions:[])].filter((j,i,a)=>R.test(txt(j))&&a.findIndex(y=>y.id===j.id)===i);};
   // While the first lists load, keep their space so the page does not jump when they arrive.
   // Wait for jobs, results and hall tickets; after 4 seconds show whatever has come, so one slow list never holds the page.
@@ -2048,7 +2058,7 @@ function HomePage({setPage,setSelectedJob}){
   return(
     <>{plain&&<HomeHero lang={lang} h={h} search={search} setSearch={setSearch} pickState={pickState} trending={trending} open={open} wait={loading}/>}
     <div style={{maxWidth:1200,margin:"0 auto",padding:"14px 12px 24px"}}>
-      {plain&&!q&&jobNews.length>0&&<NewsLine items={jobNews} open={open} lang={lang}/>}
+      {plain&&!q&&hotLine.length>0&&<NewsLine items={hotLine} open={open} lang={lang}/>}
       {plain&&!q&&rawNews===null&&<div className="jgtick"/>}
       {/* phones: search, Central and State in one line at the top, as on the front page (owner, 27 Dec 2026) */}
       {!plain&&narrow&&<div style={{display:"flex",gap:8,background:"#123a7a",borderRadius:12,padding:10,marginBottom:10}}>
@@ -2759,6 +2769,7 @@ function Site(){
         .jgtick-t{display:flex;width:max-content;min-width:200%;animation:jgtick 30s linear infinite}
         .jgtick-h{display:flex;flex:1 0 50%;justify-content:space-around}
         .jgtick-h a{color:#14336e;font-weight:700;font-size:15px;line-height:20px;white-space:nowrap;padding:8px 24px;position:relative}
+        .jgtick-h a i{font-style:normal;background:#fde68a;color:#7a2e00;border-radius:4px;font-size:12px;font-weight:800;padding:1px 6px;margin-right:6px}
         .jgtick-h a:before{content:"";position:absolute;left:4px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#f59e0b}
         .jgtick-w:hover .jgtick-t,.jgtick-w:focus-within .jgtick-t,.jgstop .jgtick-t{animation-play-state:paused}
         .jgtick button{border:0;border-left:1px solid #d5deeb;background:#f1f5fb;color:#14336e;width:38px;font-size:12px;cursor:pointer;flex-shrink:0}
