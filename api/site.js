@@ -24,7 +24,10 @@ const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(
 // the words only help readers and Google). App.jsx has the same slugOf, keep both alike.
 export const slugOf = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^\x00-\x7f]/g, '').replace(/&/g, ' and ')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').filter(Boolean).slice(0, 9).join('-').slice(0, 70).replace(/-+$/, '');
-const tail = r => { const s = slugOf(r && r.title_en); return s ? '-' + s : ''; };
+// A fixed short address for a big post, so its address stays the same when its title is changed (28 Dec 2026, Google fixes).
+// App.jsx has the same JOB_SLUG, keep both alike. Older addresses of the post move here by themselves (301).
+export const JOB_SLUG = { 242: 'rrb-group-d-notification-2026' };
+const tail = r => { const s = (r && JOB_SLUG[r.id]) || slugOf(r && r.title_en); return s ? '-' + s : ''; };
 // Guides live at /guide/<words> (fix report, Dec 23): a guide is not a job. App.jsx has the same GUIDE_SLUG, keep both alike.
 export const GUIDE_SLUG = { 203: 'how-to-become-ias-officer' };
 const GUIDE_ID = Object.fromEntries(Object.entries(GUIDE_SLUG).map(([k, v]) => [v, k]));
@@ -135,7 +138,7 @@ export function jobPage(r, html, l) {
   const alt = langs.length > 1 ? langs.map(x => `<link rel="alternate" hreflang="${x}" href="${SITE}${pathOf(r, x)}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${SITE}${pathOf(r, 'en')}">` : '';
   const data = [{
     '@context': 'https://schema.org', '@type': 'Article', headline: cut(title, 110), description: desc, inLanguage: langs.length > 1 ? l : 'te',
-    datePublished: r.created_at, mainEntityOfPage: url, publisher: { '@type': 'Organization', name: 'JobGuruWorld', url: SITE + '/' },
+    datePublished: r.created_at, dateModified: d.updated_at || r.created_at, mainEntityOfPage: url, publisher: { '@type': 'Organization', name: 'JobGuruWorld', url: SITE + '/' },
   }, {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' },
@@ -711,7 +714,9 @@ function mapPosts(open) {
   const guides = keep.filter(r => r.category === 'guide');
   const rest = keep.filter(r => !isBig(r) && r.category !== 'guide').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const tgap = r => /telangana|andhra/i.test(`${r.state || ''} ${r.jreg || ''}`);
-  return [...big, ...guides, ...rest].flatMap(r => r.article_url ? [[r, 'te']] : [[r, 'en'], ...((r.category === 'guide' || tgap(r)) && r.title_te ? [[r, 'te']] : [])]);
+  // very big all-India posts (10,000 or more) are searched in every language: their Telugu and Hindi pages are listed too (28 Dec 2026)
+  const huge = r => r.category !== 'guide' && postsOf(r) >= 10000 && r.title_te && r.title_hi;
+  return [...big, ...guides, ...rest].flatMap(r => r.article_url ? [[r, 'te']] : [[r, 'en'], ...((r.category === 'guide' || tgap(r) || huge(r)) && r.title_te ? [[r, 'te']] : []), ...(huge(r) ? [[r, 'hi']] : [])]);
 }
 export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;

@@ -320,7 +320,9 @@ const slugOf = t => String(t||'').toLowerCase().normalize('NFKD').replace(/[^\x0
   .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').split('-').filter(Boolean).slice(0,9).join('-').slice(0,70).replace(/-+$/,'');
 // guides live at /guide/<words>; api/site.js has the same GUIDE_SLUG
 const GUIDE_SLUG={203:"how-to-become-ias-officer"};
-const jobPath = (job,l="en") => { const pre=l==="te"||l==="hi"?"/"+l:""; if(GUIDE_SLUG[job.id])return `${pre}/guide/${GUIDE_SLUG[job.id]}`; const s=slugOf(job.title); return `${pre}/job/${job.id}${s?"-"+s:""}`; };
+// fixed short address of a big post; api/site.js has the same JOB_SLUG
+const JOB_SLUG={242:"rrb-group-d-notification-2026"};
+const jobPath = (job,l="en") => { const pre=l==="te"||l==="hi"?"/"+l:""; if(GUIDE_SLUG[job.id])return `${pre}/guide/${GUIDE_SLUG[job.id]}`; const s=JOB_SLUG[job.id]||slugOf(job.title); return `${pre}/job/${job.id}${s?"-"+s:""}`; };
 // A real link that Google can follow; a plain click stays inside the app (no page reload)
 // a tap anywhere on a list row (date, place, days left) opens the post, like a tap on its title
 const rowTap = fn => e => { if(e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return; if(e.target.closest&&e.target.closest("a,button,input")) return; try{if(String(window.getSelection())) return;}catch(x){} fn(); };
