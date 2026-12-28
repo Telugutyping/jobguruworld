@@ -699,11 +699,25 @@ export function examPage(key, list) {
   const crumbs = ld({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: LANDING[x.topic].label, item: SITE + '/' + x.topic }, { '@type': 'ListItem', position: 3, name: x.name, item: url }] });
   return shell(x.title, x.desc, url, crumbs + examBody(key, esc, posts), `<meta property="og:title" content="${esc(x.title)}"><meta property="og:description" content="${esc(x.desc)}"><meta property="og:url" content="${url}">`);
 }
+// Short list for Google (owner's yes, 28 Dec 2026): job, admission, scholarship and guide pages only, English, plus Telugu for
+// Telangana and AP posts; results, hall tickets and other language copies stay open on the site but are left out here.
+// Big jobs (1,000 or more posts) come first, biggest first; then the guides; the rest follow, newest first.
+const SM_KINDS = ['job', 'admission', 'scholarship', 'guide'];
+const postsOf = r => +String(r.vacancies ?? '').replace(/[^0-9]/g, '') || 0;
+function mapPosts(open) {
+  const keep = open.filter(r => SM_KINDS.includes(r.category));
+  const isBig = r => r.category !== 'guide' && postsOf(r) >= 1000;
+  const big = keep.filter(isBig).sort((a, b) => postsOf(b) - postsOf(a));
+  const guides = keep.filter(r => r.category === 'guide');
+  const rest = keep.filter(r => !isBig(r) && r.category !== 'guide').sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const tgap = r => /telangana|andhra/i.test(`${r.state || ''} ${r.jreg || ''}`);
+  return [...big, ...guides, ...rest].flatMap(r => r.article_url ? [[r, 'te']] : [[r, 'en'], ...((r.category === 'guide' || tgap(r)) && r.title_te ? [[r, 'te']] : [])]);
+}
 export function sitemap(list) {
   const u = (loc, mod) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`;
   const open = list.filter(r => KIND[r.category] && shown(r) && !isClosed(r)); // drafts (category "preview") are never listed
   const topics = Object.keys(LANDING).filter(k => list.some(r => shown(r) && LANDING[k].kinds.includes(r.category) && (r.category === 'result' || r.category === 'key' || !isClosed(r)) && LANDING[k].test(r)));
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms', 'photo-resizer', 'age-calculator', 'post-a-job', ...(open.filter(r => /^private/i.test(r.sub_category || '')).length >= 3 ? ['private-jobs'] : [])].map(n => u(SITE + '/' + n)).join('')}${Object.keys(EXAMS).map(k => u(SITE + '/' + k, new Date(EXAMS[k].updated + ' UTC').toISOString().slice(0, 10))).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${[...Object.keys(LIST_NAMES), ...Object.keys(ROLES)].filter(k => k === 'no-exam-jobs' || listParts(k, list).n >= 3).map(k => u(SITE + '/' + k)).join('')}${open.flatMap(r => (r.article_url ? ['en'] : LANGS.filter(l => l !== 'te' || r.title_te)).map(l => u(SITE + pathOf(r, r.article_url ? 'te' : l), r.created_at))).join('')}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u(SITE + '/')}${u(SITE + '/jobs-by-state')}${['jobs', 'admissions', 'admit-cards', 'results', 'how-to-prepare', 'about', 'contact', 'privacy', 'disclaimer', 'terms', 'photo-resizer', 'age-calculator', 'post-a-job', ...(open.filter(r => /^private/i.test(r.sub_category || '')).length >= 3 ? ['private-jobs'] : [])].map(n => u(SITE + '/' + n)).join('')}${Object.keys(EXAMS).map(k => u(SITE + '/' + k, new Date(EXAMS[k].updated + ' UTC').toISOString().slice(0, 10))).join('')}${topics.map(k => u(SITE + '/' + k)).join('')}${[...Object.keys(LIST_NAMES), ...Object.keys(ROLES)].filter(k => k === 'no-exam-jobs' || listParts(k, list).n >= 3).map(k => u(SITE + '/' + k)).join('')}${mapPosts(open).map(([r, l]) => u(SITE + pathOf(r, l), r.created_at)).join('')}</urlset>`;
 }
 
 export default async function handler(req, res) {
