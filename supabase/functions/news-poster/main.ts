@@ -478,7 +478,9 @@ async function triage() {
     const x: any = by.get(it.id);
     // an item the writer left out of its answer is tried again on the next run, and only skipped after 3 tries
     if (!x) { const f = (it.fails || 0) + 1; await db.from("news_finder_items").update(f >= 3 ? { status: "skipped", notes: "not sorted", fails: 0 } : { fails: f }).eq("id", it.id); continue; }
-    const region = WEIGHT[x.region] ? x.region : it.region || "central", dup = String(x.same_as || "").trim();
+    const region = WEIGHT[x.region] ? x.region : it.region || "central"; let dup = String(x.same_as || "").trim();
+    if (dup) { const twinItem: any = /^\d+$/.test(dup) ? items.find((y: any) => y.id === num(dup)) : null; // 28 Dec 2026: a "same" of another office is not the same
+      if (!sameTwinOffice(`${x.org || ""} ${it.organisation || ""}`, twinItem ? `${twinItem.title} ${twinItem.organisation || ""}` : dup)) dup = ""; }
     // a change to a recruitment that is already known is a short news item; an extension of one we do not have yet is posted as the job itself
     const change = it.kind === "job" && x.region !== "private" && x.ok !== false && (MORE_POSTS.test(it.title) || (NEW_DATE.test(it.title) && !!dup));
     const ok = x.ok !== false && (!dup || change); if (ok) ready++;
@@ -1297,6 +1299,14 @@ export function sameNews(a: string, b: string) {
   const key = (t: string) => new Set(String(t || "").toLowerCase().replace(/&#?\w+;/g, " ").replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length > 1 && !/\d/.test(w) && !/^(crp|csa|spl|mt|mts|[xvi]+|posts?|vacanc.*|increas.*|updated?|revised|total|last|date|dates|extended|deadline|till|to|on|as|for|of|by|the|and|new|now|up|out|apply|online|recruitment|exam|notification|postponed|january|february|march|april|may|june|july|august|september|october|november|december)$/.test(w)));
   const x = key(a), y = key(b); if (!x.size || !y.size) return false; let n = 0; for (const w of x) if (y.has(w)) n++; return n / Math.max(x.size, y.size) >= 0.75;
 }
+// owner, 28 Dec 2026 ("Yes, fix it"): a notice counts as "same as" another only when the office is the same too
+// (Nalgonda's merit list is not Yadadri's; one university's interview schedule is not another's)
+const GENERIC_OFFICE = /^(district|administration|dept|department|government|govt|office|officer|board|commission|recruitment|india|indian|state|national|mission|health|medical|university|college|institute|limited|ltd|corporation|service|selection|the|of|and|cell|centre|center|society|council|authority|directorate|ministry|exam|examination|result|admit|card)$/;
+const twinOfficeWords = (o: string) => { const raw = String(o || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  const s = new Set(raw.map((w) => w.replace(/s$/, "")).filter((w) => w.length > 1 && !GENERIC_OFFICE.test(w) && !/^\d+$/.test(w)));
+  if (raw.length > 1) s.add(raw.map((w) => w[0]).join("").replace(/s$/, "")); return s; };
+export function sameTwinOffice(org: string, other: string) { const a = twinOfficeWords(org); if (!a.size) return true;
+  const b = new Set(String(other || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").map((w) => w.replace(/s$/, ""))); for (const w of a) if (b.has(w)) return true; return false; }
 export function sameTitle(a: string, b: string) { const x = words(a), y = words(b); if (!x.size || !y.size) return false; let n = 0; for (const w of x) if (y.has(w)) n++; return n >= 2 && n / Math.min(x.size, y.size) >= 0.75; }
 
 // ------------------------------------------------------------ one run
@@ -1453,11 +1463,11 @@ export async function nextItem(kinds: string[]) {
     }
   }
   const best = cands.sort(order)[0]; if (!best) return null;
-  const { data: old } = await db.from("news_finder_items").select("title_en").eq("kind", best.kind).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
-  const { data: site } = await db.from("updates").select("title_en").eq("category", best.kind).order("id", { ascending: false }).limit(100);
+  const { data: old } = await db.from("news_finder_items").select("title_en,organisation").eq("kind", best.kind).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
+  const { data: site } = await db.from("updates").select("title_en,organization").eq("category", best.kind).order("id", { ascending: false }).limit(100);
   // change news: only a story of the last 7 days can be the same one, because an office can raise the posts again later
   const { data: recent } = best.kind === "news" ? await db.from("updates").select("title_en").eq("category", "news").gte("created_at", new Date(Date.now() - 7 * 86400_000).toISOString()) : { data: [] as any[] };
-  const twin = best.kind === "news" ? (recent || []).find((o: any) => sameNews(o.title_en, best.title_en)) : [...(old || []), ...(site || [])].find((o: any) => sameTitle(o.title_en, best.title_en));
+  const twin = best.kind === "news" ? (recent || []).find((o: any) => sameNews(o.title_en, best.title_en)) : [...(old || []), ...(site || [])].find((o: any) => sameTitle(o.title_en, best.title_en) && sameTwinOffice(best.organisation || "", `${o.title_en} ${o.organisation || o.organization || ""}`));
   if (!twin || best.notes === "priority") return best; // the daily top topics are checked against the site later, by notice number (a title like "RRB NTPC Graduate" is not "RRB NTPC Under Graduate")
   await db.from("news_finder_items").update({ status: "skipped", notes: "same as: " + twin.title_en }).eq("id", best.id);
   return nextItem(kinds);
