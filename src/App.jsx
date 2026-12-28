@@ -1069,7 +1069,7 @@ function ArticleView({job,onBack,onOpen}){
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"0 16px",flexWrap:"wrap"}}>
         <BackButton lang={lang} onClick={()=>goBack(onBack)}/>
         {/* Dec 27: her ask, WhatsApp share button hidden on the article page; Telegram and Copy full stay */}
-        <a href="https://t.me/jobguruworld" target="_blank" rel="noopener noreferrer" style={{background:"#229ed9",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>Join Telegram</a>
+        <a href="https://t.me/jobguruworld" target="_blank" rel="noopener noreferrer" style={{background:"#1577ab",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>Join Telegram</a>
         {job.downloadPdf&&<a href={job.downloadPdf} download target="_blank" rel="noreferrer" style={{background:C.red||"#c62828",color:"#fff",borderRadius:6,padding:"8px 14px",fontSize:13,fontWeight:700}}>{{en:"Download PDF",hi:"PDF डाउनलोड",te:"PDF డౌన్‌లోడ్"}[lang]||"Download PDF"}</a>}
         <InstallApp lang={lang} big/>
         {[["full",fullCopyText,t("copy"),t("copied")]].map(([k,make,label,done])=>(
@@ -2844,7 +2844,7 @@ function Site(){
         <div className="jgmobrow" style={{background:"rgba(0,0,0,0.28)",padding:"6px 10px",display:"none",gap:4,alignItems:"stretch"}}>
           <button className="jgm4" onClick={()=>{setMoreMenu(o=>!o);setStMenu(false);setLgMenu(false);}} aria-expanded={moreMenu} style={{background:moreMenu?C.gold:"rgba(255,255,255,0.14)",color:moreMenu?"#1e1b4b":"#fff",border:"none",fontFamily:"inherit",fontWeight:800,cursor:"pointer"}}>☰ {L3({en:"More",hi:"और",te:"మరిన్ని"},lang)}</button>
           {stateBtns}
-          <a className="jgm4 jgtg" href={TG_URL} target="_blank" rel="noopener noreferrer" style={{background:"#229ed9",color:"#fff",fontWeight:800,textDecoration:"none"}}>Telegram</a>
+          <a className="jgm4 jgtg" href={TG_URL} target="_blank" rel="noopener noreferrer" style={{background:"#1577ab",color:"#fff",fontWeight:800,textDecoration:"none"}}>Telegram</a>
         </div>
         {moreMenu&&<div aria-label="More" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:6}}>
