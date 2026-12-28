@@ -659,6 +659,8 @@ async function facts(it: any) {
   const f = it.detail.f0 ? structuredClone(it.detail.f0) : await factsOf(it); it.detail.f0 = structuredClone(f);
   // 27 Dec 2026: the form of an exam closed long before its hall ticket or result, so that date never stops them and is not shown
   if (["admit", "result"].includes(it.kind)) f.last_date = "";
+  if (it.notes === "priority" && !isoOk(f.last_date) && !it.last_date && ["job", "admission", "scholarship"].includes(it.kind)) { const d = await topicDate(it); if (d) f.last_date = d; }
+  if (it.notes === "priority" && it.kind === "admit" && !isoOk(f.exam_date) && await topicDate(it)) f.exam_ahead = true; // the check saw the exam still ahead; no date is printed that the notice does not give
   const last = isoOk(f.last_date), noticeAge = isoOk(f.notice_date) ? -daysFrom(f.notice_date) : null;
   const bad = looksFake(sourceText(it)) && it.detail.owner_ok !== true ? "asks for money by UPI or phone: may be a fake notice"
     // owner, 25 Dec 2026: "if the official notification is not released, leave it and go to the next notification"
@@ -670,7 +672,7 @@ async function facts(it: any) {
     : it.kind === "job" && walkinTooSoon(it, f) ? "walk-in interview is less than 3 days away"
     : ["job", "admission", "scholarship"].includes(it.kind) && it.region !== "private" && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
     : it.kind === "admit" && isoOk(f.exam_date) && daysFrom(f.exam_date) < 0 ? "exam is over"
-    : it.kind === "admit" && !isoOk(f.exam_date) ? "no exam date"
+    : it.kind === "admit" && !isoOk(f.exam_date) && !f.exam_ahead ? "no exam date"
     : it.kind === "result" && isoOk(f.result_date) && daysFrom(f.result_date) < -10 ? "old result"
     : it.kind === "result" && !isoOk(f.result_date) && !(noticeAge !== null && noticeAge <= 10) && !fresh(it.detail.ref) && !it.url.includes("/results_landing/") ? "no result date, so it may be old" : "";
   if (bad) return { status: "skipped", notes: bad };
@@ -1364,6 +1366,24 @@ async function indexNow(id: number, title: string) {
 // owner, 22 Dec 2026: the daily check of the top 10 job sites picks the topic that will bring the most readers and
 // puts it in the table priority_topics; it is written first, from its official page, in the usual article format
 const KINDS = ["job", "result", "admit", "admission", "scholarship", "key", "news"];
+// owner, 28 Dec 2026 ("Make the fixes"): a daily top topic the robot sets aside is marked in priority_topics too, with the reason,
+// so the daily check sees what really happened and never counts it as still waiting
+async function topicDone(it: any, status: string, why: unknown) {
+  if (it.notes !== "priority" && it.site !== "priority") return;
+  try {
+    const { data: t } = await db.from("priority_topics").select("id,note").eq("item_id", it.id).maybeSingle(); if (!t) return;
+    await db.from("priority_topics").update({ status, note: `${t.note || ""} | robot ${today()}: ${String(why || status).slice(0, 200)}`.slice(-2000) }).eq("id", t.id);
+  } catch { /* never stops a run */ }
+}
+// owner, 28 Dec 2026: the daily check reads the official site and writes the dates in its note; when the notice itself gives no
+// last date (or no exam date), that checked date is used, so a top topic is not set aside for a missing date
+async function topicDate(it: any): Promise<string> {
+  if (it.notes !== "priority") return "";
+  const { data: t } = await db.from("priority_topics").select("note").eq("item_id", it.id).maybeSingle();
+  const note = String(t?.note || "").split(" | robot ")[0], now = today(), ahead = (d: string) => (Date.parse(d) - Date.parse(now)) / 86400000;
+  const ok = datesIn(note, now).filter((d) => ahead(d) >= 0 && ahead(d) <= 120).sort();
+  return ok.length ? ok[ok.length - 1] : "";
+}
 async function queuePriority() {
   const { data: rows } = await db.from("priority_topics").select("*").eq("status", "pending").order("id").limit(3);
   for (const r of rows || []) {
@@ -1539,7 +1559,7 @@ async function run(body: any) {
       if (e instanceof Down && !body.id) { // the news site is not answering: leave the item as it is and use the other sites for 30 minutes
         // owner, 27 Dec 2026: an official site that still does not open after 3 tries is set aside, so the robot stops waiting for it
         const downs = Number(it.detail?.downs || 0) + 1, official = it.notes === "priority" || isOfficial(it.url);
-        if (official && downs >= 3) { await db.from("news_finder_items").update({ status: "skipped", tried_on: today(), notes: "the official site did not open for the robot 3 times: set aside, post by hand", detail: { ...(it.detail || {}), downs } }).eq("id", it.id); log.push(`${it.id} set aside: ${it.site} did not open 3 times`); continue; }
+        if (official && downs >= 3) { await db.from("news_finder_items").update({ status: "skipped", tried_on: today(), notes: "the official site did not open for the robot 3 times: set aside, post by hand", detail: { ...(it.detail || {}), downs } }).eq("id", it.id); await topicDone(it, "skipped", "the official site did not open for the robot 3 times"); log.push(`${it.id} set aside: ${it.site} did not open 3 times`); continue; }
         if (official) await db.from("news_finder_items").update({ detail: { ...(it.detail || {}), downs } }).eq("id", it.id);
         const down = JSON.parse((await setting("np_down")) || "{}"); down[it.site] = Date.now() + 30 * 60_000; await save("np_down", JSON.stringify(down));
         log.push(`${it.site} is not answering, trying again in 30 minutes`); continue;
@@ -1550,6 +1570,7 @@ async function run(body: any) {
       up = busy ? { fails: it.fails || 0, notes: errText(e) } : { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) };
       if (it.status === "sourced" && it.detail?.f0) up.detail = it.detail; }
     const { error } = await db.from("news_finder_items").update({ tried_on: today(), ...up }).eq("id", it.id); if (error) throw new Error(error.message);
+    if (["skipped", "failed", "held"].includes(up.status)) await topicDone(it, up.status, up.notes);
     log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
     if (!up.status || up.status === "failed") break;
   }
