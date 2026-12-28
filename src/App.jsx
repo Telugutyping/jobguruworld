@@ -1532,9 +1532,9 @@ const istEnd=d=>{const s=String(d||"").trim();let y,m,dd,a;
 // keep the same as APP_LIST_COLS in api/site.js (the front page sends this list along)
 const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,'+
   'title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,'+
-  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists,close_at:details_json->>close_at,card_pay:details_json->>card_pay,card_qual:details_json->>card_qual,card_title:details_json->>card_title';
-const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,jloc,jreg,hide,close_at,card_pay,card_qual,card_title,...rest}=r;
-  return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,close_at,card_pay,card_qual,card_title,job_schema:jloc?{locality:jloc,region:jreg}:undefined}}; };
+  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists,close_at:details_json->>close_at,card_pay:details_json->>card_pay,card_qual:details_json->>card_qual,card_title:details_json->>card_title,banner_img:details_json->>banner_img';
+const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,jloc,jreg,hide,close_at,card_pay,card_qual,card_title,banner_img,...rest}=r;
+  return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,close_at,card_pay,card_qual,card_title,banner_img,job_schema:jloc?{locality:jloc,region:jreg}:undefined}}; };
 
 // The last list is kept on the visitor's phone, so the next visit shows it at once while fresh data loads.
 const CACHE_KEY=c=>'jg_list_v1_'+c;
@@ -1576,7 +1576,7 @@ const mapJob = db => ({
           salary: db.salary || "As per notification",
           lastDate: db.last_date || null,
           // short card text checked against the notice, when the full pay or qualification line would mislead on a card (fix report, Dec 23)
-          cardPay: db.details_json?.card_pay || null, cardQual: db.details_json?.card_qual || null, cardTitle: db.details_json?.card_title || null,
+          cardPay: db.details_json?.card_pay || null, cardQual: db.details_json?.card_qual || null, cardTitle: db.details_json?.card_title || null, bannerImg: (u=>/^\/images\/[\w.-]+\.(webp|jpe?g|png)$/i.test(u||"")?u:null)(db.details_json?.banner_img),
           closeAt: (t=>isNaN(t)?null:t)(Date.parse(db.details_json?.close_at||"")),
           resultDate: db.details_json?.result_date || null,
           daysLeft: (()=>{const c=Date.parse(db.details_json?.close_at||"");const e=isNaN(c)?istEnd(db.last_date):c;if(e!=null)return Math.max(0,istDaysUntil(e));const t=Date.parse(db.last_date);return isNaN(t)?null:Math.max(0,Math.ceil((t-Date.now())/86400000));})(),
@@ -1962,7 +1962,12 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
       {resRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.results}</h2>{resRows}{more("results","/results",T(HN.allResults))}</section>}
     </div>)}
     {loading&&<div style={{height:104,borderRadius:12,background:C.navy}}/>}
-    {!loading&&b&&<a {...(examPageOf(b)?{href:"/"+examPageOf(b)[0]}:{href:hrefIn(b,lang),onClick:inApp(()=>open(b))})} style={{position:"relative",display:"block",height:104,borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff"}}>
+    {/* owner, 28 Dec 2026 ("Change the banner"): a post with its own banner picture shows that picture here and opens the post itself */}
+    {!loading&&b&&b.bannerImg&&<a href={hrefIn(b,lang)} onClick={inApp(()=>open(b))} className="jgownban" aria-label={`${boxName(b,lang)}: ${posts(b)}`} style={{display:"flex",alignItems:"stretch",borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff",textDecoration:"none"}}>
+      <style>{`.jgownban .t{flex:1 1 auto;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px}.jgownban img{display:block;height:170px;width:auto;flex:0 0 auto}@media(max-width:640px){.jgownban{flex-direction:column}.jgownban img{width:100%;height:auto}.jgownban .t{padding:10px 14px}}`}</style>
+      <span className="t"><strong style={{fontSize:"clamp(17px,2.3vw,23px)",lineHeight:1.2,color:C.gold}}>{boxName(b,lang)}: {posts(b)}</strong><span style={{fontSize:15}}>{T(HN.read)} →</span></span>
+      <img src={b.bannerImg.replace(/\.(webp|jpe?g|png)$/i,"-700.webp")} onError={e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb="1";im.src=b.bannerImg;}}} alt="" width="700" height="368" loading="lazy" decoding="async"/></a>}
+    {!loading&&b&&!b.bannerImg&&<a {...(examPageOf(b)?{href:"/"+examPageOf(b)[0]}:{href:hrefIn(b,lang),onClick:inApp(()=>open(b))})} style={{position:"relative",display:"block",height:104,borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff"}}>
       <img src={`/slides/${slideLook(b).img}.svg`} alt="" width="800" height="300" loading="lazy" style={{position:"absolute",right:0,top:0,width:"58%",height:"100%",objectFit:"cover",objectPosition:"70% 50%"}}/>
       <span style={{position:"absolute",left:0,top:0,bottom:0,width:"66%",background:C.navy,borderRadius:"0 52px 52px 0",padding:"0 18px",display:"flex",flexDirection:"column",justifyContent:"center",gap:3}}>
         <strong style={{fontSize:"clamp(17px,2.3vw,23px)",lineHeight:1.2,color:C.gold}}>{boxName(b,lang)}: {posts(b)}</strong><span style={{fontSize:15}}>{T(HN.read)}</span></span></a>}
