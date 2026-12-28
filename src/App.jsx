@@ -2041,7 +2041,7 @@ function HomePage({setPage,setSelectedJob}){
   const shown=new Set([...trending,...jobs.filter(j=>(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts).slice(0,5),
     ...pickDated(admits.filter(j=>/^\d{4}-/.test(j.examDate||"")).sort((a,b)=>a.examDate.localeCompare(b.examDate)),6)].map(j=>j.id));
   const fresh=j=>j.createdAt&&Date.now()-Date.parse(j.createdAt)<7*864e5, newest=(a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""));
-  const hotJobs=jobs.filter(j=>!shown.has(j.id)&&((j.posts||0)>=100||isBig(j))).sort(newest).slice(0,6).map(j=>({...j,tag:"job"}));
+  const hotJobs=jobs.filter(j=>!shown.has(j.id)&&((j.posts||0)>=100||(isBig(j)&&!j.posts))).sort(newest).slice(0,6).map(j=>({...j,tag:"job"}));
   const hotAdm=admits.filter(j=>!shown.has(j.id)&&isBig(j)&&fresh(j)).sort(newest).slice(0,2).map(j=>({...j,tag:"adm"}));
   const hotLine=[...hotAdm,...hotJobs,...jobNews.map(j=>({...j,tag:"news"}))].sort(newest).slice(0,10);
   const specialOf=k=>{const R=SPECIAL[k].re,txt=j=>`${j.title||""} ${j.teluguTitle||""} ${j.hindiTitle||""}`;return [...jobs,...(k==="scholar"||k==="intern"?admissions:[])].filter((j,i,a)=>R.test(txt(j))&&a.findIndex(y=>y.id===j.id)===i);};
