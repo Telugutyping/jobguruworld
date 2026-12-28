@@ -1,10 +1,22 @@
 {
-  "regions": ["sin1"],
+  "regions": [
+    "sin1"
+  ],
   "ignoreCommand": "git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ':(exclude)supabase'",
   "redirects": [
     {
+      "source": "/rrb-group-d",
+      "destination": "/job/242-rrb-group-d-recruitment-2026-27-short-notice-out",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "jobguruworld.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "jobguruworld.vercel.app"
+        }
+      ],
       "destination": "https://www.jobguruworld.com/:path*",
       "permanent": true
     }
@@ -169,8 +181,14 @@
     {
       "source": "/push-sw.js",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache" },
-        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/javascript; charset=utf-8"
+        }
       ]
     }
   ]
