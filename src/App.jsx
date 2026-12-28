@@ -2607,6 +2607,14 @@ function AlertsBox(){
     finally{ setBusy(false); }
   };
   if(!show) return null;
+  // phones (owner, 28 Dec 2026): one thin line, so the box does not cover the list while people scroll
+  const small=typeof window!=="undefined"&&window.innerWidth<600;
+  if(small) return <div role="dialog" aria-label={x.q} style={{position:"fixed",left:8,right:8,bottom:8,zIndex:900,background:"#fff",color:"#0f172a",border:`2px solid ${C.gold}`,borderRadius:10,padding:"6px 8px 6px 12px",boxShadow:"0 6px 18px rgba(0,0,0,.25)",display:"flex",alignItems:"center",gap:8}}>
+    {done?<div style={{fontWeight:800,fontSize:14,flex:1,textAlign:"center",padding:"6px 0"}}>{x.done}</div>:<>
+      <div style={{fontWeight:800,fontSize:14,lineHeight:1.3,flex:1,minWidth:0}}>{x.q}</div>
+      <button onClick={later} style={{background:"#eef2f8",color:C.navy,border:"none",borderRadius:7,padding:"8px 10px",fontSize:14,fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"}}>{x.no}</button>
+      <button onClick={allow} disabled={busy} style={{background:C.navy,color:"#fff",border:"none",borderRadius:7,padding:"8px 12px",fontSize:14,fontWeight:800,cursor:"pointer",whiteSpace:"nowrap",opacity:busy?0.7:1}}>{x.yes}</button></>}
+  </div>;
   return <div role="dialog" aria-label={x.q} style={{position:"fixed",left:10,right:10,bottom:12,zIndex:900,maxWidth:440,margin:"0 auto",background:"#fff",color:"#0f172a",border:`2px solid ${C.gold}`,borderRadius:12,padding:"12px 14px",boxShadow:"0 10px 30px rgba(0,0,0,.3)",fontSize:15}}>
     {done?<div style={{fontWeight:800,textAlign:"center"}}>{x.done}</div>:<>
       <div style={{fontWeight:800,fontSize:16,lineHeight:1.35}}>{x.q}</div>
