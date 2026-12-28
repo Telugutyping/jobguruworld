@@ -707,7 +707,16 @@ async function facts(it: any) {
   if (!Array.isArray(f.places) || f.places.length < 2) f.places = [];
   f.fee = /not |mention|specif|^\W*$/i.test(f.fee || "") ? "" : f.fee;
   // 27 Dec 2026: a notice without any official link can't be posted, so that is seen here, before anything is written
-  { const t = { ...it, detail: { ...it.detail, facts: f } }; if (!(["result", "admit", "key"].includes(it.kind) ? directLink(t) : "") && !safe(f.apply_url) && !safe(f.download_url) && !safe(f.website) && !safe(it.official_url)) return { status: "skipped", notes: "no official link to apply or read the notice" }; }
+  { const t = { ...it, detail: { ...it.detail, facts: f } }; if (!(["result", "admit", "key"].includes(it.kind) ? directLink(t) : "") && !safe(f.apply_url) && !safe(f.download_url) && !safe(f.website) && !safe(it.official_url)) {
+    // owner, 28 Dec 2026 ("Yes, do it now"): a hall ticket, result or answer key whose official link is not open yet waits and is tried again every 2 hours for 2 days
+    //   setting np_linkwait: item id -> when it first waited; after 2 days it is set aside as before
+    const lw = JSON.parse((await setting("np_linkwait")) || "{}"), first = Number(lw[it.id]) || Date.now();
+    if (["result", "admit", "key"].includes(it.kind) && Date.now() - first < 2 * 86400_000) {
+      await save("np_linkwait", JSON.stringify(Object.fromEntries(Object.entries({ ...lw, [it.id]: first }).filter((x: any) => Date.now() - Number(x[1]) < 3 * 86400_000))));
+      await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.now() + 2 * 3600_000 }));
+      return { status: "ready", notes: it.notes === "priority" ? "priority" : "official link not open yet: tried again in 2 hours" };
+    }
+    return { status: "skipped", notes: "no official link to apply or read the notice" }; } }
   { const d = { ...it.detail, facts: f }; delete d.f0; return { status: "facts", region: it.region, detail: d }; }
 }
 
@@ -1573,6 +1582,7 @@ async function run(body: any) {
     if (["skipped", "failed", "held"].includes(up.status)) await topicDone(it, up.status, up.notes);
     log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
     if (!up.status || up.status === "failed") break;
+    if (body.id && up.status === "ready") break; // one notice asked by hand that waits again is not read twice in one run
   }
   // after posting, Gemini reads one posted article again and puts right what is false
   if (!body.id && !body.kinds && !spent.Gemini && Date.now() - t0 < 70_000) { try { const a = await auditOne(); if (a) log.push(a); } catch (e) { log.push("audit: " + errText(e).slice(0, 200)); } }
