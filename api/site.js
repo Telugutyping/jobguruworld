@@ -822,7 +822,7 @@ export default async function handler(req, res) {
     const r = id ? (await rows(`select=*&id=eq.${id}`))[0] : null;
     if (r && KIND[r.category]) {
       const want = pathOf(r, lang);
-      if ((gd ? '/guide/' + gd : '/job/' + asked) !== want.replace(/^\/(te|hi)/, '')) { res.setHeader('Location', want); res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(301).end(); }
+      if ((gd ? '/guide/' + gd : '/job/' + asked) !== want.replace(/^\/(te|hi)/, '')) { res.setHeader('Location', want); res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400'); /* an old shared address answers at once from the saved copy */ return res.status(301).end(); }
     }
     let art = r?.details_json?.article_html || '';
     if (r && !art && /^\/guides\/[\w-]+\.html$/.test(r.details_json?.article_url || '')) {
@@ -830,18 +830,19 @@ export default async function handler(req, res) {
     }
     if (!art) return html(404, shell('Page not found | JobGuruWorld', '', '', '<h1>This page is not available</h1><p>The notice may have been removed. <a href="/latest">See what is open now</a>.</p>', '<meta name="robots" content="noindex">'));
     // a post written without Telugu (other states' jobs, since 23 Dec 2026) has no Telugu page: /te/ opens the English one
-    if (r && KIND[r.category] && r.category !== 'guide' && lang !== 'en' && !art.includes(`id="${lang}"`)) { res.setHeader('Location', pathOf(r, 'en')); res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(301).end(); }
-    // the article never waits more than 1 second for the related-jobs list; a page saved without it is made again after 30 seconds (27 Dec 2026)
+    if (r && KIND[r.category] && r.category !== 'guide' && lang !== 'en' && !art.includes(`id="${lang}"`)) { res.setHeader('Location', pathOf(r, 'en')); res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400'); return res.status(301).end(); }
+    // the article never waits more than a quarter second for the related-jobs list; a page saved without it is made again after 30 seconds (27 Dec 2026)
     let more = [], late = false;
     if (KIND[r.category] && r.category !== 'guide') {
       let timer;
       try {
-        const list = await Promise.race([allRows(), new Promise(ok => { timer = setTimeout(() => ok(null), 1000); })]);
+        const list = await Promise.race([allRows(), new Promise(ok => { timer = setTimeout(() => ok(null), 250); })]);
         if (list) more = related(r, list); else late = true;
       } catch (e) { late = true; } finally { clearTimeout(timer); }
     }
     if (r.category === 'job') art = withPlace(art, placeOf(r));
     art = readableLinks(art);
+    art = art.replace(/sizes="\(max-width: 720px\) 100vw, 680px"/g, 'sizes="(max-width: 720px) 60vw, 680px"'); // phones take the small picture (26 KB, not 62 KB)
     const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => (r.category === 'guide' ? '' : toolCards(lang)) + langLinks(r, art, lang) + relatedBlock(r, more, lang) + stateLink(r, lang) + m);
     return html(200, page, KIND[r.category] ? (late ? 30 : 300) : 1, KIND[r.category] ? 86400 : 600); // job pages: the saved copy at once, a fresh one made in the background (26 Dec 2026)
   } catch (e) {
