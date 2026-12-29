@@ -370,14 +370,14 @@ const fromB64 = (s: string) => { const b = atob(s), u = new Uint8Array(b.length)
 export const GROQ_MODEL = "openai/gpt-oss-120b";
 // only free models: Groq's free plan, OpenRouter models marked ":free" (no billing is set up, so a paid model could not run anyway),
 // and Google's free Gemma models (27 Dec 2026)
-export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean; headers?: Record<string, string>; trial?: boolean; fit?: number; native?: boolean; one?: boolean }[] = [
+export const BACKUPS: { name: string; key: string; need?: string; url: string; models: string[]; cap: number; json: boolean; headers?: Record<string, string>; trial?: boolean; fit?: number; native?: boolean; one?: boolean; tpm?: number }[] = [
   // owner's yes, 27 Dec 2026 ("Yes, build it"): Google's free Gemma models on the same Gemini key go first after Gemini. Their free limit is large
   // per day but small per minute, so their calls go one at a time and a busy minute is waited out.
   { name: "Gemma", key: "GEMINI_API_KEY", url: "https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent", models: ["gemma-4-31b-it", "gemma-4-26b-a4b-it"], cap: 8192, json: false, native: true, one: true, fit: 24000, trial: true }, // private tests only until a test article passes (27 Dec: Google said both were too busy)
   // 27 Dec 2026: Cloudflare's small model first (good Telugu in seconds in the test, and it costs less of the free daily allowance); the costly Llama model is gone
   { name: "Cloudflare", key: "CLOUDFLARE_API_TOKEN", need: "CLOUDFLARE_ACCOUNT_ID", url: "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions", models: ["@cf/openai/gpt-oss-20b", "@cf/openai/gpt-oss-120b"], cap: 8000, json: false },
   // Groq's free plan allows only a few thousand words a minute per model, so its other free models are tried too (27 Dec 2026: a third one, with its own daily limit)
-  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: ["qwen/qwen3.8-27b", GROQ_MODEL, "openai/gpt-oss-20b"], cap: 3500, json: false, fit: 13000 },
+  { name: "Groq", key: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions", models: ["qwen/qwen3.8-27b", GROQ_MODEL, "openai/gpt-oss-20b"], cap: 3500, json: false, fit: 13000, tpm: 8000 }, // 29 Dec 2026: every request is made to fit Groq's 8,000 words-a-minute limit
   { name: "OpenRouter", key: "OPENROUTER_API_KEY", url: "https://openrouter.ai/api/v1/chat/completions", models: ["openrouter/free", "z-ai/glm-5.3:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"], cap: 16000, json: true },
   // 27 Dec 2026: Mistral is gone: its key has no free API plan now and refuses every request ("You need a subscription")
   // 25 Dec 2026: GitHub Models answers only the word "OK", never an article, so it is a private-test writer until it works
@@ -395,6 +395,8 @@ export function fitText(text: string, limit: number) {
   }
   return text;
 }
+// a safe guess of the words a writer counts: about one for every 3.5 English letters and one for every letter or two of Telugu or Hindi
+export const tokensOf = (s: string) => { let a = 0, o = 0; for (const ch of s) { if (ch.charCodeAt(0) < 128) a++; else o++; } return Math.ceil(a / 3.5 + o / 1.2); };
 let oneAtATime: Promise<unknown> = Promise.resolve();
 async function chat(b: (typeof BACKUPS)[number], model: string, text: string, max: number): Promise<any> {
   if (b.one) { // calls to a writer with a small per-minute limit wait for each other
@@ -403,11 +405,21 @@ async function chat(b: (typeof BACKUPS)[number], model: string, text: string, ma
   }
   if (b.native) return await chatNative(b, model, b.fit ? fitText(text, b.fit) : text, max);
   if (b.fit) text = fitText(text, b.fit);
+  let maxOut = Math.min(max, b.cap);
+  // owner's yes, 29 Dec 2026 ("Yes, fix it"): Groq refuses a request whose text plus answer is over its per-minute limit, so a long notice
+  // failed every time. The text is now shortened until the request fits, and the answer gets the room that is left.
+  if (b.tpm) {
+    for (const lim of [b.fit || 13000, 10000, 8000, 6000, 4500]) {
+      text = fitText(text, lim); const room = b.tpm - 400 - tokensOf(SYSTEM + text);
+      maxOut = Math.min(max, b.cap, room); if (maxOut >= 1800) break;
+    }
+    if (maxOut < 1800) throw new Error("too long for this writer's per-minute limit");
+  }
   const url = b.url.replace(/\{([A-Z_]+)\}/g, (_m, k) => encodeURIComponent(env(k)));
   if (b.name === "OpenRouter" && !/:free$|^openrouter\/free$/.test(model)) throw new Error("not a free model");
   const r = await fetch(url, {
     method: "POST", headers: { "Content-Type": "application/json", ...(b.headers || {}), Authorization: "Bearer " + env(b.key) }, signal: AbortSignal.timeout(callTime()),
-    body: JSON.stringify({ model, temperature: 0.2, max_tokens: Math.min(max, b.cap), ...(b.name === "Groq" && /gpt-oss/.test(model) ? { reasoning_effort: "low" } : {}), ...(b.json ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "system", content: SYSTEM + " Answer with one JSON object only." }, { role: "user", content: text }] }),
+    body: JSON.stringify({ model, temperature: 0.2, max_tokens: maxOut, ...(b.name === "Groq" && /gpt-oss/.test(model) ? { reasoning_effort: "low" } : {}), ...(b.json ? { response_format: { type: "json_object" } } : {}), messages: [{ role: "system", content: SYSTEM + " Answer with one JSON object only." }, { role: "user", content: text }] }),
   });
   const t = await r.text();
   if (r.status !== 200) throw new Error(`HTTP ${r.status} ${t.slice(0, 600)}`); // long enough to show "tokens per day" or "per minute"
