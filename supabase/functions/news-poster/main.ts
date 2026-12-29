@@ -283,13 +283,21 @@ export function resetAt(name: string, now = Date.now()) {
   const d = new Date(now), h = /^Gem(ini|ma)/.test(name) ? 8 : 0, t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h);
   return t > now ? t : t + 86400_000;
 }
+// owner, 29 Dec 2026: "tokens should not be exhausted early with unwanted things; keep them for some like the hall ticket released".
+// Gemini has two free models, each with its own daily limit. The second one is kept for big notices only. Small notices, sorting, re-reading and
+// titles use the first one, then the free backup writers. In the last 3 1/2 hours before the limit starts again (10 AM to 1:30 PM) what is left is open to all.
+export let bigNow = false; export const setBig = (x: boolean) => { bigNow = x; };
+export const lateDay = (now = Date.now()) => resetAt("Gemini", now) - now < 3.5 * 3600_000;
+export const myModels = () => onlyWriter || bigNow || lateDay() ? MODELS : [MODELS[0]];
+export const geminiOver = () => !!spent.Gemini || myModels().every((m) => spent["Gemini " + m]);
+const smallAgainAt = () => { const t = resetAt("Gemini") - 3.5 * 3600_000; return spent.Gemini ? spent.Gemini : t > Date.now() ? t : resetAt("Gemini"); };
 async function markSpent(name: string) { spent[name] = resetAt(name); try { await save("np_spent", JSON.stringify(spent)); } catch { /* next run tries again */ } }
 async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void): Promise<any> {
-  let last = onlyWriter ? "test: " + onlyWriter + " only" : !onlyWriter && spent.Gemini ? "Gemini used up for today" : "";
-  const tryGemini = onlyWriter ? onlyWriter === "gemini" : !spent.Gemini;
+  let last = onlyWriter ? "test: " + onlyWriter + " only" : !onlyWriter && geminiOver() ? "Gemini used up for today" : "";
+  const mine = myModels(), tryGemini = onlyWriter ? onlyWriter === "gemini" : !geminiOver();
   // 27 Dec 2026: Gemini's per-minute message also says "quota" and "billing", so a busy minute was taken for a used-up day.
   // Now the name of the limit is read: a per-minute limit is waited out, and only a per-day limit stops that one model until 1:30 PM
-  for (const model of tryGemini ? [...MODELS, ...MODELS, MODELS[0]] : []) {
+  for (const model of tryGemini ? [...mine, ...mine, mine[0]] : []) {
     if (!onlyWriter && spent["Gemini " + model]) continue;
     if (timeLeft() < 20_000) { last = OUT_OF_TIME; break; }
     try {
@@ -310,6 +318,7 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
     } catch (e) { last = model + " " + errText(e); }
   }
   if (tryGemini && !onlyWriter && MODELS.every((m) => spent["Gemini " + m])) { await markSpent("Gemini"); last = "Gemini used up for today"; }
+  else if (tryGemini && !onlyWriter && geminiOver()) last = "Gemini used up for today"; // a small notice: the kept model is not touched
   // Backups outside Google, all free, one after another as each free limit runs out (owner, 24 Dec 2026: "use all free ones,
   // one by one, with no double posting"): Cloudflare Workers AI (best in the 24 Dec test), Groq, OpenRouter's free models, Mistral's free plan, then GitHub Models. Each is used only once
   // the owner has saved its key in Supabase's function secrets. None of them reads PDFs, so a PDF is first turned into text here.
@@ -456,13 +465,16 @@ async function sortFree() {
   return n ? `sorted without AI: ${n}` : "";
 }
 async function triage() {
-  if (spent.Gemini && !onlyWriter && (spent.Gemma || !env("GEMINI_API_KEY") || !BACKUPS.some((b) => b.name === "Gemma" && !b.trial))) return await sortFree(); // 27 Dec 2026: once Gemma writes live and is free, it sorts too; the small backups never sort
+  if (geminiOver() && !onlyWriter && (spent.Gemma || !env("GEMINI_API_KEY") || !BACKUPS.some((b) => b.name === "Gemma" && !b.trial))) return await sortFree(); // 27 Dec 2026: once Gemma writes live and is free, it sorts too; the small backups never sort
   const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date,fails,found_at").eq("status", "new").order("id").limit(20); // 24 Dec 2026: 20 at a time, so the free writer answers for every item
   if (!items?.length) return "";
   // one request sorts up to 20 items, so a few ordinary jobs wait up to an hour for company; results, hall tickets and changes never wait
   if (items.length < 10 && !items.some((x: any) => x.kind !== "job") && Date.now() - Date.parse(items[0].found_at) < 3600_000) return "";
-  const { data: have } = await db.from("updates").select("title_en,organization,category").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).limit(300);
-  const { data: queued } = await db.from("news_finder_items").select("title,title_en,kind").in("status", ["ready", "sourced", "facts", "written", "posted", "preview"]).order("id", { ascending: false }).limit(120);
+  const { data: have0 } = await db.from("updates").select("title_en,organization,category,created_at").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).limit(300);
+  const newsKind = (k: string) => ["result", "admit", "key"].includes(k), old3 = (d: any) => d && Date.now() - Date.parse(d) > 3 * 864e5; // 29 Dec 2026: an older result or hall ticket is another stage, not the same news
+  const have = (have0 || []).filter((x: any) => !(newsKind(x.category) && old3(x.created_at)));
+  const { data: queued0 } = await db.from("news_finder_items").select("title,title_en,kind,posted_on").in("status", ["ready", "sourced", "facts", "written", "posted", "preview"]).order("id", { ascending: false }).limit(120);
+  const queued = (queued0 || []).filter((x: any) => !(newsKind(x.kind) && old3(x.posted_on)));
   const a = await gemini([{ text: [
     "Today is " + today() + ". Sort these news items for a website read by job seekers and students across all of India: all-India recruitments first, then every state alike.",
     'Return JSON {"items":[{"id":1,"ok":true,"same_as":"","region":"telangana|andhra|central|other-state","org":"short name in English","title":"short English title with organisation, post or exam, without the year if it is not given"}]} with every id once.',
@@ -494,8 +506,11 @@ async function triage() {
 // owner, 27 Dec 2026: "never waste the free limit". The dates printed on the page are read here without any AI, and a notice that
 // is certainly too late is left out before the first AI request. When the page is not clear, the notice goes on as before.
 const MON = "january february march april may june july august september october november december".split(" ");
+// 29 Dec 2026: 57 notices in one day were read by the AI only to find that they are over; Telugu and Hindi dates are now read without AI too
+const LOCAL_MON: [RegExp, string][] = [[/జనవరి|जनवरी/g, "january"], [/ఫిబ్రవరి|फ़?रवरी/g, "february"], [/మార్చి|मार्च/g, "march"], [/ఏప్రిల్|अप्रैल/g, "april"], [/మే(?=\s*\d)|(?<=\d\s*)మే|मई/g, "may"], [/జూన్|जून/g, "june"], [/జు(?:లై|లై)|జూలై|जुलाई/g, "july"], [/ఆగస్టు|ఆగస్ట్|अगस्त/g, "august"], [/సెప్టెంబరు?|సెప్టెంబర్|सितंबर|सितम्बर/g, "september"], [/అక్టోబరు?|అక్టోబర్|अक्टूबर|अक्तूबर/g, "october"], [/నవంబరు?|నవంబర్|नवंबर|नवम्बर/g, "november"], [/డిసెంబరు?|డిసెంబర్|दिसंबर|दिसम्बर/g, "december"]];
+export const plainMonths = (t: string) => LOCAL_MON.reduce((x, [re, w]) => x.replace(re, " " + w + " "), t).replace(/[\u0C4D\u200C](?=\s*\d)/g, " ");
 export function datesIn(text: string, now = today()): string[] {
-  const out: string[] = [], t = String(text || ""), y0 = Number(now.slice(0, 4)), pad = (n: number) => String(n).padStart(2, "0");
+  const out: string[] = [], t = plainMonths(String(text || "")), y0 = Number(now.slice(0, 4)), pad = (n: number) => String(n).padStart(2, "0");
   const add = (y: string | undefined, m: number, d: number) => {
     if (m < 1 || m > 12 || d < 1 || d > 31) return;
     if (y) { out.push(`${y}-${pad(m)}-${pad(d)}`); return; }
@@ -514,7 +529,7 @@ export function tooLate(kind: string, title: string, ref: string, now = today())
   if (["job", "admission", "scholarship"].includes(kind)) {
     if (/extend|re-?open|new last date|revised (last )?date/i.test(text)) return "";
     // every closing date on the page, each read from its own line
-    const close = text.split(/\n|(?<=[a-z)]\.)\s+/).filter((l) => /last date|closing date|deadline|will close|closes|apply (online )?(by|till|until|before|from)|registration (ends|window)|end date/i.test(l)).flatMap((l) => datesIn(l, now));
+    const close = text.split(/\n|(?<=[a-z)]\.)\s+/).filter((l) => /last date|closing date|deadline|will close|closes|apply (online )?(by|till|until|before|from)|registration (ends|window)|end date|చివరి ?తేద|గడువు|अंतिम ?ति|आखिरी ?ता/i.test(l)).flatMap((l) => datesIn(l, now));
     const d = top(close); return d && days(d) <= 1 && days(top(all)) <= 60 ? "last date is over or too near (read without AI)" : "";
   }
   if (kind === "admit") return days(top(all)) < 0 ? "exam is over (read without AI)" : "";
@@ -525,10 +540,10 @@ class Down extends Error {}
 // owner, 27 Dec 2026: an official site that does not open for the robot's server is read through Google's own reader (Gemini's free
 // URL reading). Only what Google really opened is used; if it cannot open it either, the robot waits for the site as before.
 async function viaGoogle(it: any) {
-  if (spent.Gemini || (onlyWriter && onlyWriter !== "gemini") || timeLeft() < 45_000) return null;
+  if (geminiOver() || (onlyWriter && onlyWriter !== "gemini") || timeLeft() < 45_000) return null;
   const item = [it.title_en || it.title, it.vacancies ? it.vacancies + " posts" : "", it.last_date ? "last date " + it.last_date : ""].filter(Boolean).join(", ");
   const ask = `Open this official address and read it fully, and the official PDF it links for this item if you can: ${it.url}\nItem: ${item}\nIs it the official ${it.kind === "result" ? "result notice" : it.kind === "admit" ? "hall ticket notice" : "notice"} for this item? Use only what the official page and its PDF say.\nReturn only JSON {"same":true/false,"what":"one line","facts":"if same: every fact a candidate needs, in plain English lines: organisation, notice number and date, posts with numbers, category-wise vacancies, pay, qualification, experience, age and relaxation, fee, all dates and times, how and where to apply, websites, selection, exam pattern, documents, and every condition; for a result also the stage and the posts. Copy figures exactly. No names or roll numbers of candidates. Else empty","links":["exact official addresses on that page for the notice PDF, the application, the result or the login"]}`;
-  for (const model of MODELS) {
+  for (const model of myModels()) {
     if (spent["Gemini " + model]) continue;
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") },
@@ -544,6 +559,15 @@ async function viaGoogle(it: any) {
   }
   return null;
 }
+// owner, 29 Dec 2026: a big notice is never dropped because its official site does not open for the robot. The same notice in a trusted
+// news report already in the line is read instead (as she allowed on 14 and 16 Dec); the post still links only to official addresses.
+export const twinOk = (it: any, x: any) => x.id !== it.id && x.kind === it.kind && x.notes !== "priority" && !isOfficial(x.url) && !/date is over|exam is over|old result|not an open|fake/i.test(String(x.notes || ""))
+  && sameTitle(x.title_en || x.title, it.title_en || it.title) && !(/under ?graduate|\bug\b/i.test(x.title_en || x.title) !== /under ?graduate|\bug\b/i.test(it.title_en || it.title));
+async function newsTwin(it: any) {
+  const { data } = await db.from("news_finder_items").select("id,kind,title,title_en,organisation,url,site,notes,status").eq("kind", it.kind).in("status", ["ready", "new", "skipped", "held"])
+    .gte("found_at", new Date(Date.now() - (it.kind === "job" ? 20 : 6) * 864e5).toISOString()).order("id", { ascending: false }).limit(1000);
+  return (data || []).find((x: any) => twinOk(it, x)) || null;
+}
 async function source(it: any) {
   if (it.notes !== "priority" && closesSoon(it, {})) return { status: "skipped", notes: "last date is over or too near (read without AI)" };
   // owner, 26 Dec 2026: a district notice found on the district's own website is already the official PDF: read it as the source
@@ -556,7 +580,7 @@ async function source(it: any) {
     const site = (() => { try { return new URL(String(it.page_url)).origin + "/"; } catch { return ""; } })();
     return { status: "sourced", official_url: it.url, detail: { tried: ["district PDF: " + it.url], notice: String(v.facts), ref: `${it.title}. Listed on the district website ${site}${it.last_date ? ", end date " + it.last_date : ""}.`, hosts: [], links: [it.url, site].filter(Boolean) } };
   }
-  let page = ""; try { page = (await get(it.url, 15_000)).text; } catch (e) { const t = errText(e); if (/HTTP 4\d\d/.test(t) && !/HTTP 4(03|08|29)/.test(t)) return { status: "skipped", notes: "page is gone: " + t };
+  let page = ""; try { page = (await get(it.url, 15_000)).text; } catch (e) { const t = errText(e); if (it.notes !== "priority" && /HTTP 4\d\d/.test(t) && !/HTTP 4(03|08|29)/.test(t)) return { status: "skipped", notes: "page is gone: " + t };
     if (it.notes === "priority" || isOfficial(it.url)) { const g = await viaGoogle(it); if (g) return g; } throw new Down(t); }
   const html = page, { text, links } = readable(html, it.url), tried: string[] = [];
   trust([]); const hosts = officialHosts(text, links, it.url); trust(hosts);
@@ -715,8 +739,8 @@ async function facts(it: any) {
     const lw = JSON.parse((await setting("np_linkwait")) || "{}"), first = Number(lw[it.id]) || Date.now();
     if (["result", "admit", "key"].includes(it.kind) && Date.now() - first < 2 * 86400_000) {
       await save("np_linkwait", JSON.stringify(Object.fromEntries(Object.entries({ ...lw, [it.id]: first }).filter((x: any) => Date.now() - Number(x[1]) < 3 * 86400_000))));
-      await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.now() + 2 * 3600_000 }));
-      return { status: "ready", notes: it.notes === "priority" ? "priority" : "official link not open yet: tried again in 2 hours" };
+      await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.now() + (isBig(it) ? 0.5 : 2) * 3600_000 })); // 29 Dec 2026: a big exam is looked at again after 30 minutes
+      return { status: "ready", notes: it.notes === "priority" ? "priority" : "official link not open yet: tried again soon" };
     }
     return { status: "skipped", notes: "no official link to apply or read the notice" }; } }
   { const d = { ...it.detail, facts: f }; delete d.f0; return { status: "facts", region: it.region, detail: d }; }
@@ -841,7 +865,7 @@ export function wrongScript(a: any, l: string) {
   return lines.length ? "this line is in English: " + lines[0].slice(0, 120) : "";
 }
 async function writeOne(it: any, l: string, extra = "") {
-  const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size > 4500 && ["job", "admission"].includes(it.kind) ? (spent.Gemini || onlyWriter || size > 20000 || (it.detail.facts?.breakup || []).length > 15 ? 3 : 2) : 1; // 27 Dec 2026: two pieces; three for a very long notice and for the small backup writers
+  const size = (it.detail.notice || "").length + (it.detail.ref || "").length, parts = size > 4500 && ["job", "admission"].includes(it.kind) ? (geminiOver() || onlyWriter || size > 20000 || (it.detail.facts?.breakup || []).length > 15 ? 3 : 2) : 1; // 27 Dec 2026: two pieces; three for a very long notice and for the small backup writers
   const kept = extra ? {} : (it.detail.pieces = it.detail.pieces || {}); // a finished piece is never written again when another one fails
   // 27 Dec 2026: a job without any exam gets no "exam pattern" section (it only said the selection stages again)
   const x = it.detail.facts || {}, noExam = it.kind === "job" && !["exam_papers", "syllabus_list", "syllabus", "exam_centres"].some((k) => (x[k] || []).length) && !x.exam_pattern && !x.negative_marking && !/written|cbt|computer|\btests?\b|\bpapers?\b|\bexam\b/i.test(JSON.stringify([x.stages, x.selection]));
@@ -1345,7 +1369,7 @@ export function jobGroups(done: any[], m = 1) {
 // lakhs of people apply for (MASS), other national or wide-qualification ones, and the number of posts.
 // MASS: the exams that lakhs of people across India sit; BIG: large state and force exams, school boards and entrance tests
 export const MASS = /\b(ssc|rrb|rrc|railways?|ibps|sbi|rbi|upsc|lic|gds|india post|post office|agniveer|neet|jee|cuet|c-?tet)\b/i;
-export const BIG = /\b(constables?|police|sub[- ]?inspector|si|bsf|crpf|cisf|itbp|ssb|army|navy|air force|tet|dsc|psc|group[- ]?(i|ii|iii|iv|1|2|3|4)|eamcet|eapcet|icet|ecet|polycet|10th|matric|inter(mediate)?|12th|board exams?|university results?|degree results?|neet ?pg)\b/i; // owner, 24 Dec 2026: whatever lakhs wait for, any state or the centre
+export const BIG = /\b(constables?|police|sub[- ]?inspector|si|bsf|crpf|cisf|itbp|ssb|army|navy|air force|[a-z]{0,3}tet|dsc|[a-z]{0,4}psc|group[- ]?(i|ii|iii|iv|1|2|3|4)|kvs|nvs|epfo|dsssb|anganwadi|tgcet|gurukul(am)?|eamcet|eapcet|icet|ecet|polycet|10th|matric|inter(mediate)?|12th|board exams?|university results?|degree results?|neet ?pg)\b/i; // owner, 24 Dec 2026: whatever lakhs wait for, any state or the centre
 export function demand(x: any) {
   const t = `${x.title_en || x.title || ""} ${x.organisation || ""}`, left = x.last_date ? daysFrom(x.last_date) : 15;
   const tier = NICHE.test(t) ? 0.5 : MASS.test(t) ? 200 : BIG.test(t) ? 100 : NATIONAL.test(t) || BROAD.test(t) ? 20 : 5;
@@ -1356,7 +1380,10 @@ export function demand(x: any) {
 // Andhra Pradesh, other states, then big private jobs; when no big one is left, the small ones in the same order. Bigger first inside each.
 export const REGION_RANK: Record<string, number> = { central: 0, telangana: 1, andhra: 2, "other-state": 3, private: 4 };
 export const isBig = (x: any) => { const t = `${x.title_en || x.title || ""} ${x.organisation || ""}`; return x.notes === "priority" || (!NICHE.test(t) && (MASS.test(t) || BIG.test(t) || (Number(x.vacancies) || 0) >= 100)); };
-export const order = (a: any, b: any) => (isBig(b) ? 1 : 0) - (isBig(a) ? 1 : 0) || (REGION_RANK[a.region] ?? 5) - (REGION_RANK[b.region] ?? 5) || demand(b) - demand(a);
+// owner, 29 Dec 2026: "which will give more traffic, first it will post", and the hall ticket of a big exam must never wait: results, hall tickets
+// and answer keys of the big exams found in the last 3 days go before everything else
+export const hot = (x: any) => isBig(x) && ["result", "admit", "key"].includes(x.kind) && !(x.found_at && Date.now() - Date.parse(x.found_at) > 72 * 3600_000);
+export const order = (a: any, b: any) => (hot(b) ? 1 : 0) - (hot(a) ? 1 : 0) || (isBig(b) ? 1 : 0) - (isBig(a) ? 1 : 0) || (REGION_RANK[a.region] ?? 5) - (REGION_RANK[b.region] ?? 5) || demand(b) - demand(a);
 export const fresh36 = (x: any) => x.found_at && Date.now() - Date.parse(x.found_at) < 36 * 3600_000 ? 3 : 1;
 export function biggest(list: any[], seen: Record<string, number> = {}) {
   const left = (x: any) => x.last_date ? daysFrom(x.last_date) : 15;
@@ -1423,8 +1450,8 @@ export const mustWait = (t: string) => quotaOver(t) && /HTTP 413|JSON|no readabl
 async function waiting(): Promise<Record<string, number>> { try { return Object.fromEntries(Object.entries(JSON.parse((await setting("np_wait")) || "{}")).filter((x: any) => x[1] > Date.now())) as Record<string, number>; } catch { return {}; } }
 export async function nextItem(kinds: string[]) {
   const wait = Object.keys(await waiting()).map(Number).filter(Boolean), notWaiting = (q: any) => wait.length ? q.not("id", "in", `(${wait.join(",")})`) : q;
-  const { data: busy } = await notWaiting(db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).is("detail->>test", null)).order("id").limit(1); // a private test item is left alone
-  if (busy?.length) return busy[0];
+  const { data: busy } = await notWaiting(db.from("news_finder_items").select("*").in("status", ["sourced", "facts", "written", "checked"]).is("detail->>test", null)).order("id").limit(30); // a private test item is left alone
+  if (busy?.length) return busy.sort(order)[0]; // the biggest unfinished one first
   const { data: done } = await db.from("news_finder_items").select("kind,status,region,title,title_en").eq("posted_on", today()).in("status", ["posted", "preview"]);
   // state jobs posted this week, so that every state gets its turn
   const week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10), seen: Record<string, number> = {};
@@ -1463,8 +1490,13 @@ export async function nextItem(kinds: string[]) {
     }
   }
   const best = cands.sort(order)[0]; if (!best) return null;
-  const { data: old } = await db.from("news_finder_items").select("title_en,organisation").eq("kind", best.kind).in("status", ["posted", "preview", "held"]).order("id", { ascending: false }).limit(200);
-  const { data: site } = await db.from("updates").select("title_en,organization").eq("category", best.kind).order("id", { ascending: false }).limit(100);
+  // 29 Dec 2026: a new result or hall ticket was taken for the older one of the same exam ("RRB Technician" for last week's railway result),
+  // so for these only posts of the last 3 days count as the same
+  const news3 = ["result", "admit", "key"].includes(best.kind), since3 = new Date(Date.now() - 3 * 864e5).toISOString();
+  let oq = db.from("news_finder_items").select("title_en,organisation").eq("kind", best.kind).in("status", ["posted", "preview", "held"]).neq("id", best.id); if (news3) oq = oq.gte("posted_on", since3.slice(0, 10));
+  let sq = db.from("updates").select("title_en,organization").eq("category", best.kind); if (news3) sq = sq.gte("created_at", since3);
+  const { data: old } = await oq.order("id", { ascending: false }).limit(200);
+  const { data: site } = await sq.order("id", { ascending: false }).limit(100);
   // change news: only a story of the last 7 days can be the same one, because an office can raise the posts again later
   const { data: recent } = best.kind === "news" ? await db.from("updates").select("title_en").eq("category", "news").gte("created_at", new Date(Date.now() - 7 * 86400_000).toISOString()) : { data: [] as any[] };
   const twin = best.kind === "news" ? (recent || []).find((o: any) => sameNews(o.title_en, best.title_en)) : [...(old || []), ...(site || [])].find((o: any) => sameTitle(o.title_en, best.title_en) && sameTwinOffice(best.organisation || "", `${o.title_en} ${o.organisation || o.organization || ""}`));
@@ -1548,7 +1580,7 @@ async function run(body: any) {
     return ["new links on " + it.posted_id];
   }
   const t0 = Date.now(), log: string[] = [], live = (await setting("np_mode")) === "live";
-  deadline = t0 + 120_000;
+  deadline = t0 + 120_000; setBig(false);
   spent = Object.fromEntries(Object.entries(JSON.parse((await setting("np_spent")) || "{}")).filter((x: any) => x[1] > Date.now())) as Record<string, number>;
   onlyWriter = String((await setting("np_writer")) || "").toLowerCase(); // test switch: setting np_writer "groq", "openrouter" or "mistral" skips Gemini and uses only that free writer ("backups": all free writers in turn), so it can be watched
   const h = ist().getUTCHours() + ist().getUTCMinutes() / 60, night = h >= 3 && h < 8;
@@ -1567,17 +1599,33 @@ async function run(body: any) {
   // every free limit is over: nothing is asked in vain; the lists above are still read
   if (!onlyWriter && spent.Gemini && !BACKUPS.some((b) => !b.trial && env(b.key) && (!b.need || env(b.need)) && !spent[b.name])) { log.push("all free limits are over for now, writing starts again when one is back"); return log; }
   if (dueMain.length > 3) return log; // read all lists before choosing
+  let lastBig = false;
   while (Date.now() - t0 < 60_000) {
     const it = body.id ? (await db.from("news_finder_items").select("*").eq("id", body.id).single()).data : await nextItem(kinds);
     if (!it || !["ready", "sourced", "facts", "written", "checked"].includes(it.status)) break;
     if ((it.fails || 0) >= 4) { await db.from("news_finder_items").update({ status: "failed", notes: "stopped four times: " + (it.notes || "") }).eq("id", it.id); continue; }
     if (it.status === "facts" || it.status === "written") { if (Date.now() - t0 > 40_000) break; await db.from("news_finder_items").update({ fails: (it.fails || 0) + 1 }).eq("id", it.id); }
     let up: any;
+    setBig(isBig(it)); if (bigNow) lastBig = true;
     try { up = await step(it, live); up.fails = 0; }
     catch (e) {
       if (e instanceof Down && !body.id) { // the news site is not answering: leave the item as it is and use the other sites for 30 minutes
         // owner, 27 Dec 2026: an official site that still does not open after 3 tries is set aside, so the robot stops waiting for it
         const downs = Number(it.detail?.downs || 0) + 1, official = it.notes === "priority" || isOfficial(it.url);
+        // 29 Dec 2026: before, 3 tries within two hours were the end, often while Gemini (Google's reader) was over for the day
+        if (official && isBig(it)) {
+          const tw = downs >= 2 ? await newsTwin(it) : null;
+          if (tw) {
+            await db.from("news_finder_items").update({ url: tw.url, site: tw.site, tried_on: today(), detail: { ...(it.detail || {}), downs: 0, closed_site: it.url } }).eq("id", it.id);
+            await db.from("news_finder_items").update({ status: "skipped", notes: "same as: " + it.id + " (read for it, its official site is closed to the robot)" }).eq("id", tw.id);
+            log.push(`${it.id}: ${it.site} does not open, read from a news report instead`); continue;
+          }
+          if (downs < 24) {
+            await db.from("news_finder_items").update({ tried_on: today(), detail: { ...(it.detail || {}), downs } }).eq("id", it.id);
+            await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.now() + (downs < 2 ? 0.5 : 2) * 3600_000 }));
+            log.push(`${it.id}: ${it.site} does not open, tried again later (${downs})`); continue;
+          }
+        }
         if (official && downs >= 3) { await db.from("news_finder_items").update({ status: "skipped", tried_on: today(), notes: "the official site did not open for the robot 3 times: set aside, post by hand", detail: { ...(it.detail || {}), downs } }).eq("id", it.id); await topicDone(it, "skipped", "the official site did not open for the robot 3 times"); log.push(`${it.id} set aside: ${it.site} did not open 3 times`); continue; }
         if (official) await db.from("news_finder_items").update({ detail: { ...(it.detail || {}), downs } }).eq("id", it.id);
         const down = JSON.parse((await setting("np_down")) || "{}"); down[it.site] = Date.now() + 30 * 60_000; await save("np_down", JSON.stringify(down));
@@ -1585,7 +1633,9 @@ async function run(body: any) {
       }
       const fails = (it.fails || 0) + 1; // Gemini too busy is nobody's fault: the same item is tried again on the next run
       const busy = quotaOver(errText(e)) || /Gemini:.*(HTTP (429|5\d\d)|timed out|out of time this run)/s.test(errText(e));
-      if (!body.id && mustWait(errText(e))) await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: spent.Gemini || resetAt("Gemini") }));
+      if (!body.id && mustWait(errText(e))) await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: isBig(it) ? spent.Gemini || resetAt("Gemini") : smallAgainAt() }));
+      // a small notice that no free writer can take now steps aside for an hour, so it never blocks a big one
+      else if (!body.id && quotaOver(errText(e)) && !isBig(it)) await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.now() + 3600_000 }));
       up = busy ? { fails: it.fails || 0, notes: errText(e) } : { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) };
       if (it.status === "sourced" && it.detail?.f0) up.detail = it.detail; }
     const { error } = await db.from("news_finder_items").update({ tried_on: today(), ...up }).eq("id", it.id); if (error) throw new Error(error.message);
@@ -1595,9 +1645,11 @@ async function run(body: any) {
     if (body.id && up.status === "ready") break; // one notice asked by hand that waits again is not read twice in one run
   }
   // after posting, Gemini reads one posted article again and puts right what is false
-  if (!body.id && !body.kinds && !spent.Gemini && Date.now() - t0 < 70_000) { try { const a = await auditOne(); if (a) log.push(a); } catch (e) { log.push("audit: " + errText(e).slice(0, 200)); } }
+  // owner, 29 Dec 2026: re-reading follows a big post; small posts are re-read, and long titles shortened, only from what is left of the day's limit
+  setBig(false);
+  if (!body.id && !body.kinds && (lastBig || lateDay()) && !geminiOver() && Date.now() - t0 < 70_000) { try { const a = await auditOne(); if (a) log.push(a); } catch (e) { log.push("audit: " + errText(e).slice(0, 200)); } }
   // the free title agent: day and night, one live title at a time
-  if (!body.id && !body.kinds && !spent.Gemini && Date.now() - t0 < 80_000) { try { const a = await titleOne(); if (a) log.push(a); } catch (e) { log.push("title: " + errText(e).slice(0, 200)); } }
+  if (!body.id && !body.kinds && lateDay() && !geminiOver() && Date.now() - t0 < 80_000) { try { const a = await titleOne(); if (a) log.push(a); } catch (e) { log.push("title: " + errText(e).slice(0, 200)); } }
   return log;
 }
 
