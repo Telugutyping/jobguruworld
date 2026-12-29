@@ -1599,6 +1599,7 @@ async function run(body: any) {
   // every free limit is over: nothing is asked in vain; the lists above are still read
   if (!onlyWriter && spent.Gemini && !BACKUPS.some((b) => !b.trial && env(b.key) && (!b.need || env(b.need)) && !spent[b.name])) { log.push("all free limits are over for now, writing starts again when one is back"); return log; }
   if (dueMain.length > 3) return log; // read all lists before choosing
+  if (!body.id) { const died = Number(await setting("np_now")) || 0; if (died) { await save("np_wait", JSON.stringify({ ...(await waiting()), [died]: Date.now() + 3600_000 })); await save("np_now", ""); log.push(`${died}: the last run stopped on it, set aside for an hour`); } }
   let lastBig = false;
   while (Date.now() - t0 < 60_000) {
     const it = body.id ? (await db.from("news_finder_items").select("*").eq("id", body.id).single()).data : await nextItem(kinds);
@@ -1607,7 +1608,9 @@ async function run(body: any) {
     if (it.status === "facts" || it.status === "written") { if (Date.now() - t0 > 40_000) break; await db.from("news_finder_items").update({ fails: (it.fails || 0) + 1 }).eq("id", it.id); }
     let up: any;
     setBig(isBig(it)); if (bigNow) lastBig = true;
-    try { up = await step(it, live); up.fails = 0; }
+    // 29 Dec 2026: the notice being worked on is noted; when a run dies on it (computing power over), the next run sets it aside for an hour
+    if (!body.id) await save("np_now", String(it.id));
+    try { try { up = await step(it, live); up.fails = 0; } finally { if (!body.id) await save("np_now", ""); } }
     catch (e) {
       if (e instanceof Down && !body.id) { // the news site is not answering: leave the item as it is and use the other sites for 30 minutes
         // owner, 27 Dec 2026: an official site that still does not open after 3 tries is set aside, so the robot stops waiting for it
@@ -1638,9 +1641,12 @@ async function run(body: any) {
       else if (!body.id && quotaOver(errText(e)) && !isBig(it)) await save("np_wait", JSON.stringify({ ...(await waiting()), [it.id]: Date.now() + 3600_000 }));
       up = busy ? { fails: it.fails || 0, notes: errText(e) } : { fails, notes: errText(e), ...(fails >= 3 ? { status: "failed" } : {}) };
       if (it.status === "sourced" && it.detail?.f0) up.detail = it.detail; }
+    // 29 Dec 2026: an error text was written over the mark "priority", so a top topic lost its place in the line; the text now goes beside it
+    const why = up.notes;
+    if (it.notes === "priority" && up.notes && up.notes !== "priority" && !["skipped", "failed", "held", "posted", "preview"].includes(up.status)) { up.detail = { ...(up.detail || it.detail || {}), err: String(up.notes).slice(0, 500) }; up.notes = "priority"; }
     const { error } = await db.from("news_finder_items").update({ tried_on: today(), ...up }).eq("id", it.id); if (error) throw new Error(error.message);
     if (["skipped", "failed", "held"].includes(up.status)) await topicDone(it, up.status, up.notes);
-    log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${up.notes ? ": " + up.notes : ""}`);
+    log.push(`${it.id} ${it.status} -> ${up.status || "retry"}${why ? ": " + why : ""}`);
     if (!up.status || up.status === "failed") break;
     if (body.id && up.status === "ready") break; // one notice asked by hand that waits again is not read twice in one run
   }
