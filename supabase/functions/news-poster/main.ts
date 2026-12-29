@@ -395,8 +395,8 @@ export function fitText(text: string, limit: number) {
   }
   return text;
 }
-// a safe guess of the words a writer counts: about one for every 3.5 English letters and one for every letter or two of Telugu or Hindi
-export const tokensOf = (s: string) => { let a = 0, o = 0; for (const ch of s) { if (ch.charCodeAt(0) < 128) a++; else o++; } return Math.ceil(a / 3.5 + o / 1.2); };
+// a safe guess of the words a writer counts: about one for every 4 English letters and one for every letter or two of Telugu or Hindi
+export const tokensOf = (s: string) => { let a = 0, o = 0; for (const ch of s) { if (ch.charCodeAt(0) < 128) a++; else o++; } return Math.ceil(a / 3.8 + o / 1.2); };
 let oneAtATime: Promise<unknown> = Promise.resolve();
 async function chat(b: (typeof BACKUPS)[number], model: string, text: string, max: number): Promise<any> {
   if (b.one) { // calls to a writer with a small per-minute limit wait for each other
@@ -410,10 +410,10 @@ async function chat(b: (typeof BACKUPS)[number], model: string, text: string, ma
   // failed every time. The text is now shortened until the request fits, and the answer gets the room that is left.
   if (b.tpm) {
     for (const lim of [b.fit || 13000, 10000, 8000, 6000, 4500]) {
-      text = fitText(text, lim); const room = b.tpm - 400 - tokensOf(SYSTEM + text);
-      maxOut = Math.min(max, b.cap, room); if (maxOut >= 1800) break;
+      text = fitText(text, lim); const room = b.tpm - 300 - tokensOf(SYSTEM + text);
+      maxOut = Math.min(max, b.cap, room); if (maxOut >= 1500) break;
     }
-    if (maxOut < 1800) throw new Error("too long for this writer's per-minute limit");
+    if (maxOut < 1500) throw new Error("too long for this writer's per-minute limit");
   }
   const url = b.url.replace(/\{([A-Z_]+)\}/g, (_m, k) => encodeURIComponent(env(k)));
   if (b.name === "OpenRouter" && !/:free$|^openrouter\/free$/.test(model)) throw new Error("not a free model");
