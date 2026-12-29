@@ -340,7 +340,7 @@ async function gemini(parts: any[], max = 8192, wroteBy?: (ai: string) => void):
       for (const model of b.models) {
         if (timeLeft() < 20_000) { last += " | " + OUT_OF_TIME; break; }
         try { const answer = await chat(b, model, texts.join("\n\n"), max); wroteBy?.(b.name); return answer; }
-        catch (e) { const t = errText(e).replace(/organization `[^`]*`/g, ""); last += ` | ${b.name} ${model} ` + t.slice(0, 220); if (/^HTTP 4\d\d/.test(t) && isDaily(t)) used++; } // 27 Dec 2026: only the server's own refusal counts as a used-up day, never a broken answer whose words happen to say "daily" or "credits"
+        catch (e) { const t = errText(e).replace(/organization `[^`]*`/g, ""); last += ` | ${b.name} ${model} ` + t.replace(/Rate limit reached for model `[^`]*` in\s+service tier `[^`]*` on /, "").replace(/\{\\?"error\\?":\{\\?"message\\?":\\?"/, "").slice(0, 220); if (/^HTTP 4\d\d/.test(t) && isDaily(t)) used++; } // 27 Dec 2026: only the server's own refusal counts as a used-up day, never a broken answer whose words happen to say "daily" or "credits"
       }
       if (!onlyWriter && used === b.models.length) await markSpent(b.name);
       if (timeLeft() < 20_000) break;
