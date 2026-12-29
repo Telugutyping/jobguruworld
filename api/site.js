@@ -643,6 +643,7 @@ export const TABS = {
   results: { kind: 'result', title: Y => `Government Exam Results ${Y}: Latest Results and Merit Lists`, h1: 'Latest government exam results', desc: 'Latest results, merit lists and selection lists of government exams, with the date released and the official link.' },
   'admit-cards': { kind: 'admit', title: Y => `Admit Cards ${Y}: Hall Ticket Download Links and Exam Dates`, h1: 'Admit cards and hall tickets', desc: 'Admit cards (hall tickets) of government exams, with the exam date and the official download link.' },
   admissions: { kind: 'admission', title: Y => `Admissions ${Y}: Schools, Gurukul and College Admission Notices`, h1: 'Admissions open now', desc: 'Open admission notices for government schools, gurukuls and colleges, with eligibility, last date and the official link.' },
+  scholarships: { kind: 'scholarship', title: Y => `Scholarships ${Y}: Open Scholarships with Last Dates`, h1: 'Scholarships open now', desc: 'Open scholarships for school, college and university students, with eligibility, amount, last date and the official link.' },
   'how-to-prepare': { kind: 'guide', title: () => 'How to Become: Career Guides, Syllabus and Study Plans', h1: 'How to become a government officer', desc: 'Career guides for government jobs, such as how to become an IAS officer: eligibility, syllabus, exam pattern and study plans.' },
 };
 let shellHtml = null;

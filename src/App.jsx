@@ -257,7 +257,7 @@ const PREVIEW=(()=>{try{
   return localStorage.getItem("jgw_preview")==="1";
 }catch(e){return false;}})();
 // Scholarships stays hidden until it has at least 3 posts (an empty tab looks unfinished)
-const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit","results","prepare"]);
+const PUBLIC_PAGES=new Set(["home","jobs","job-detail","about","contact","admissions","admit","results","prepare","scholarships"]);
 const canSee=id=>PREVIEW||PUBLIC_PAGES.has(id);
 
 const NAV_ITEMS = [
@@ -2664,16 +2664,16 @@ export default function App(){
 }
 
 // Each main tab has its own address, so it can be shared, bookmarked and found by Google
-const TAB_PATHS={jobs:"/jobs",admissions:"/admissions",admit:"/admit-cards",results:"/results",prepare:"/how-to-prepare"};
+const TAB_PATHS={jobs:"/jobs",admissions:"/admissions",admit:"/admit-cards",results:"/results",prepare:"/how-to-prepare",scholarships:"/scholarships"};
 const TAB_PATHS_VALUES=Object.values(TAB_PATHS);
 const HOME_TITLE="JobGuru World: Latest Govt Jobs 2026-27 in Telangana, AP and India, Results, Hall Tickets";
 // same titles as the server's menu pages (api/site.js TABS), keep both alike
 const YR=new Date().getFullYear();
-const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with Last Dates`,results:`Government Exam Results ${YR}: Latest Results and Merit Lists`,admit:`Admit Cards ${YR}: Hall Ticket Download Links and Exam Dates`,admissions:`Admissions ${YR}: Schools, Gurukul and College Admission Notices`,prepare:"How to Become: Career Guides, Syllabus and Study Plans"};
+const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with Last Dates`,results:`Government Exam Results ${YR}: Latest Results and Merit Lists`,admit:`Admit Cards ${YR}: Hall Ticket Download Links and Exam Dates`,admissions:`Admissions ${YR}: Schools, Gurukul and College Admission Notices`,prepare:"How to Become: Career Guides, Syllabus and Study Plans",scholarships:`Scholarships ${YR}: Open Scholarships with Last Dates`};
 // The menu: real links. Answer Keys is a server page (/answer-keys), the rest open inside the app.
 // clear names for the Jobs page filters instead of three plain "All" boxes (her video report, Dec 23)
 const ALL_LBL={Category:{en:"All Sectors",hi:"सभी क्षेत्र",te:"అన్ని రంగాలు"},Type:{en:"Govt and Private",hi:"सरकारी और प्राइवेट",te:"ప్రభుత్వ, ప్రైవేట్"},Education:{en:"All Education",hi:"सभी शिक्षा",te:"అన్ని విద్యార్హతలు"}};
-const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["prepare","/how-to-prepare"]];
+const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["scholarships","/scholarships"],["prepare","/how-to-prepare"]];
 const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};
 
 // a tap on a menu (State, Language, More) redraws only the menu, not the whole page behind it: quicker taps on phones
@@ -2700,7 +2700,7 @@ function Site(){
     const tileSt=on=>({display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",minHeight:40,padding:"6px",background:on?C.gold:"#eef2f8",borderRadius:7,color:C.navy,fontSize:15,fontWeight:700,border:"none",cursor:"pointer"});
     const items=[...[TOPICS.state[0],TOPICS.edu[0],TOPICS.edu[1],TOPICS.edu[4],TOPICS.sector[0],TOPICS.sector[1],TOPICS.sector[2],TOPICS.sector[4]].map(x=>{const on=page==="home"&&curTopic===x[0];
         return <a key={x[0]} href={"/"+x[0]} onClick={inApp(go(()=>chooseState(x)))} aria-current={on?"page":undefined} style={tile?tileSt(on):on?{color:"#1e1b4b",background:C.gold,fontWeight:900,fontSize:14,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4}:{color:"#e2e8f0",fontSize:14,whiteSpace:"nowrap",padding:"6px 6px",borderRadius:3}}>{topicName(x,lang)}</a>;}),
-      ...["intern","apprentice","fresher","scholar"].filter(has).map(k=>{const on=page==="home"&&curTopic===k;
+      ...["intern","apprentice","fresher"].filter(has).map(k=>{const on=page==="home"&&curTopic===k;
         return <button key={k} onClick={go(()=>chooseState(k))} aria-pressed={on} style={tile?tileSt(on):on?{background:C.gold,color:"#1e1b4b",border:"none",fontWeight:900,fontSize:14,whiteSpace:"nowrap",padding:"6px 8px",borderRadius:4,cursor:"pointer",flexShrink:0}:{background:"none",color:"#e2e8f0",border:"none",fontWeight:700,fontSize:14,whiteSpace:"nowrap",padding:"6px 6px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3(SPECIAL[k].name,lang)}</button>;}),
       has("walkin")&&<button key="walkin" onClick={go(()=>chooseState("walkin"))} style={tile?{...tileSt(false),background:"#be185d",color:"#fff"}:{background:"#be185d",color:"#fff",border:"none",fontWeight:800,fontSize:14,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Walk-in Interviews",hi:"वॉक-इन इंटरव्यू",te:"వాక్-ఇన్ ఇంటర్వ్యూలు"},lang)}</button>,
       <a key="private" href="/private-jobs" style={tile?{...tileSt(false),background:"#0f766e",color:"#fff"}:{background:"#0f766e",color:"#fff",border:"none",fontWeight:800,fontSize:14,whiteSpace:"nowrap",padding:"6px 10px",borderRadius:4,cursor:"pointer",flexShrink:0}}>{L3({en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},lang)}</a>];

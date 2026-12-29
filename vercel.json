@@ -23,7 +23,7 @@
   ],
   "rewrites": [
     {
-      "source": "/:name(jobs|results|admit-cards|admissions|how-to-prepare)",
+      "source": "/:name(jobs|results|admit-cards|admissions|how-to-prepare|scholarships)",
       "destination": "/api/site?p=tab&name=:name"
     },
     {
