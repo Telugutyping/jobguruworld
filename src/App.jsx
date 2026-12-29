@@ -949,7 +949,7 @@ const fullCopyText = (job, iframeDoc, lang="te") => {
     l=l.replace(/\s*https?:\/\/\S+/g,"").trimEnd();
     keep.push(l);
   }
-  const text=keep.join("\n").replace(/\n{3,}/g,"\n\n").replace(/(^|\n)📌[^\n]*\n(?=\n|$)/g,"$1").replace(/\n{3,}/g,"\n\n").trim();
+  const text=keep.join("\n").replace(/\n{3,}/g,"\n\n").replace(/(^|\n)📌[^\n]*\n(?=\n|$)/g,"$1").replace(/\n{3,}/g,"\n\n").trim().replace(/\n+📌[^\n]*$/,"").trim(); // a last heading left empty (Official links) goes too (29 Dec 2026)
   const link=COPY_LINK==="job"?jobLink(job):"https://www.jobguruworld.com/";
   // Dec 27 (her report: the link at the end of the long message stays plain text in WhatsApp): put this post's own
   // page right under the title, so WhatsApp makes it blue and builds the photo preview from it (WhatsApp uses the
@@ -1495,10 +1495,13 @@ const PLACE=[[/\b(University of Hyderabad|UoH|EFLU|NIPER Hyderabad|IIT Hyderabad
 // Where the selected person works (same rule as the server's placeOf): the saved place, else the town from the notice, else the state
 const placeOfDb=db=>{const d=db.details_json||{},loc=d.job_schema?.locality,reg=d.job_schema?.region,st=d.state;
   return String(d.place||(loc?(reg&&reg!=="All India"&&reg!==loc?`${loc}, ${reg}`:loc):"")||(st&&st!=="All India"?st:"")).trim()||null;};
+// the place in the article's own language when every part of it is a known name; "Across Telangana" too; any other place stays as saved (29 Dec 2026)
+const PLACE_T={"Anywhere in India":["భారతదేశంలో ఎక్కడైనా","भारत में कहीं भी"],"India":["భారతదేశం","भारत"],"Telangana":["తెలంగాణ","तेलंगाना"],"Andhra Pradesh":["ఆంధ్రప్రదేశ్","आंध्र प्रदेश"],"Delhi":["ఢిల్లీ","दिल्ली"],"New Delhi":["న్యూఢిల్లీ","नई दिल्ली"],"Maharashtra":["మహారాష్ట్ర","महाराष्ट्र"],"Karnataka":["కర్ణాటక","कर्नाटक"],"Tamil Nadu":["తమిళనాడు","तमिलनाडु"],"Kerala":["కేరళ","केरल"],"Uttar Pradesh":["ఉత్తరప్రదేశ్","उत्तर प्रदेश"],"Uttarakhand":["ఉత్తరాఖండ్","उत्तराखंड"],"Madhya Pradesh":["మధ్యప్రదేశ్","मध्य प्रदेश"],"Bihar":["బీహార్","बिहार"],"Jharkhand":["జార్ఖండ్","झारखंड"],"West Bengal":["పశ్చిమ బెంగాల్","पश्चिम बंगाल"],"Odisha":["ఒడిశా","ओडिशा"],"Assam":["అస్సాం","असम"],"Punjab":["పంజాబ్","पंजाब"],"Haryana":["హర్యానా","हरियाणा"],"Rajasthan":["రాజస్థాన్","राजस्थान"],"Gujarat":["గుజరాత్","गुजरात"],"Himachal Pradesh":["హిమాచల్ ప్రదేశ్","हिमाचल प्रदेश"],"Chhattisgarh":["ఛత్తీస్‌గఢ్","छत्तीसगढ़"],"Jammu and Kashmir":["జమ్మూ కశ్మీర్","जम्मू और कश्मीर"],"Hyderabad":["హైదరాబాద్","हैदराबाद"],"Mumbai":["ముంబై","मुंबई"],"Pune":["పుణె","पुणे"],"Chennai":["చెన్నై","चेन्नई"],"Bengaluru":["బెంగళూరు","बेंगलुरु"],"Kolkata":["కోల్‌కతా","कोलकाता"],"Vijayawada":["విజయవాడ","विजयवाड़ा"],"Visakhapatnam":["విశాఖపట్నం","विशाखापत्तनम"],"Lucknow":["లక్నో","लखनऊ"],"Patna":["పాట్నా","पटना"],"Ranchi":["రాంచీ","रांची"],"Prayagraj":["ప్రయాగ్‌రాజ్","प्रयागराज"],"Nagpur":["నాగ్‌పూర్","नागपुर"],"Guwahati":["గువహటి","गुवाहाटी"]};
+const placeIn=(p,l)=>{const i=l==="te"?0:l==="hi"?1:-1;if(i<0)return p;const a=/^(?:Across|All over) (.+)$/i.exec(p);if(a&&PLACE_T[a[1]])return i?`पूरे ${PLACE_T[a[1]][1]} में`:`${PLACE_T[a[1]][0]} అంతటా`;const t=String(p).split(/,\s*/).map(x=>PLACE_T[x]);return t.every(Boolean)?t.map(x=>x[i]).join(", "):p;};
 const PLACE_L={en:"Place of work",hi:"कार्यस्थल",te:"పని చేసే ప్రదేశం"};
 // The same "Place of work" box as the server adds to article pages, for articles opened inside the app
 const withPlace=(html,place)=>{if(!html||!place)return html;const e=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;");
-  const box=l=>`<div class="jgplace" style="margin:10px 20px 0;padding:10px 14px;border:2px solid #14336e;border-radius:8px;color:#14336e;font-weight:700;font-size:16px;line-height:1.5">${PLACE_L[l]||PLACE_L.en}: <span style="color:#1c1c1c">${e(place)}</span></div>`;
+  const box=l=>`<div class="jgplace" style="margin:10px 20px 0;padding:10px 14px;border:2px solid #14336e;border-radius:8px;color:#14336e;font-weight:700;font-size:16px;line-height:1.5">${PLACE_L[l]||PLACE_L.en}: <span style="color:#1c1c1c">${e(placeIn(place,l))}</span></div>`;
   return html.replace(/(<article[^>]*\blang="(\w+)"[^>]*>)([\s\S]*?)(<\/article>)/g,(m,open,l,body,end)=>{if(/class="jgplace"/.test(body))return m;
     const b=/<div class="deadline">[\s\S]*?<\/div>/.test(body)?body.replace(/<div class="deadline">[\s\S]*?<\/div>/,x=>x+box(l)):/<\/header>/.test(body)?body.replace(/<\/header>/,x=>x+box(l)):box(l)+body;return open+b+end;});};
 // Where the job is: "All India" only for central bodies, otherwise the state or district from the data
@@ -1533,8 +1536,8 @@ const istEnd=d=>{const s=String(d||"").trim();let y,m,dd,a;
   return Date.UTC(y,m-1,dd,23,59,59)-5.5*3600000;};
 // keep the same as APP_LIST_COLS in api/site.js (the front page sends this list along)
 const LIST_COLS='id,category,sub_category,title_en,title_te,organization,qualification,vacancies,salary,last_date,is_hot,apply_url,created_at,'+
-  'title_hi:details_json->>title_hi,result_date:details_json->>result_date,notification_pdf:details_json->>notification_pdf,exam_date:details_json->>exam_date,'+
-  'notice_date:details_json->>notice_date,article_url:details_json->>article_url,share_text:details_json->>share_text,download_pdf:details_json->>download_pdf,state:details_json->>state,place:details_json->>place,jloc:details_json->job_schema->>locality,jreg:details_json->job_schema->>region,hide:details_json->>hide_from_lists,close_at:details_json->>close_at,card_pay:details_json->>card_pay,card_qual:details_json->>card_qual,card_title:details_json->>card_title,banner_img:details_json->>banner_img';
+  'title_hi:list_json->>title_hi,result_date:list_json->>result_date,notification_pdf:list_json->>notification_pdf,exam_date:list_json->>exam_date,'+
+  'notice_date:list_json->>notice_date,article_url:list_json->>article_url,share_text:list_json->>share_text,download_pdf:list_json->>download_pdf,state:list_json->>state,place:list_json->>place,jloc:list_json->job_schema->>locality,jreg:list_json->job_schema->>region,hide:list_json->>hide_from_lists,close_at:list_json->>close_at,card_pay:list_json->>card_pay,card_qual:list_json->>card_qual,card_title:list_json->>card_title,banner_img:list_json->>banner_img';
 const listRow = r => { const {title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,jloc,jreg,hide,close_at,card_pay,card_qual,card_title,banner_img,...rest}=r;
   return {...rest, hidden:hide==='true', partial:true, details_json:{title_hi,result_date,notification_pdf,exam_date,notice_date,article_url,share_text,download_pdf,state,place,close_at,card_pay,card_qual,card_title,banner_img,job_schema:jloc?{locality:jloc,region:jreg}:undefined}}; };
 
