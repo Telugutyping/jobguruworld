@@ -757,7 +757,9 @@ export default async function handler(req, res) {
     if (p === 'home') {
       // never fails: without the list or the app page, the front page still opens as before
       // speed (26 Dec 2026): the app page, the list and the app's lists are asked for at the same time, not one after another
-      const seedRun = rows('select=' + APP_LIST_COLS + '&category=in.(job,result,admit,admission)&order=created_at.desc&limit=1000'); seedRun.catch(() => {});
+      // speed (30 Dec 2026): only open jobs and admissions ride along, since the front page shows nothing else; closed posts,
+      // results and hall tickets load on their own tabs. This keeps the front page light on phones.
+      const seedRun = rows('select=' + APP_LIST_COLS + '&category=in.(job,admission)&order=created_at.desc&limit=1000').then(a => a.filter(r => !isClosed(r))); seedRun.catch(() => {});
       const listRun0 = allRows(); listRun0.catch(() => {});
       const base = await appShell(req);
       let list = []; try { list = await listRun0; } catch (e) { console.error(e); if (base) return html(200, base, 60); }
@@ -806,7 +808,7 @@ export default async function handler(req, res) {
     if (p === 'topic' && LANDING[req.query.key]) {
       // speed for WhatsApp links (owner, 26 Dec 2026): the page, its list and the app's lists are asked for at the same time;
       // the app's lists ride along so the jobs show at once, and visitors get the saved copy while a fresh one is made
-      const seedRun = rows('select=' + APP_LIST_COLS + '&category=in.(job,result,admit,admission)&order=created_at.desc&limit=1000'); seedRun.catch(() => {});
+      const seedRun = rows('select=' + APP_LIST_COLS + '&category=in.(job,result,admit,admission)&order=created_at.desc&limit=1000').then(a => a.filter(r => r.category === 'result' || !isClosed(r))); seedRun.catch(() => {});
       const listRun = allRows(); listRun.catch(() => {});
       const base = await appShell(req), list = await listRun;
       // if the app's page could not be read, the plain topic page is served, so the address never fails
