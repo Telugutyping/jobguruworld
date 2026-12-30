@@ -1051,6 +1051,25 @@ function CopyByHand({text,lang,onClose}){
   );
 }
 
+// Dec 30 her ask: a big RRB Group D box on every other article page (jobs, scholarships, results, hall tickets), until applications close
+const RRB_ID=242, RRB_CLOSE=Date.parse("2027-02-03T23:59:00+05:30");
+function RrbGroupDBox({job,lang}){
+  if(!job||job.id===RRB_ID||Date.now()>RRB_CLOSE) return null;
+  const T=o=>L3(o,lang);
+  return(
+    <a href={jobPath({id:RRB_ID},lang)} className="jgrrb" style={{display:"block",margin:"12px 16px 0",borderRadius:14,background:"linear-gradient(135deg,#b71c1c 0%,#e65100 100%)",color:"#fff",textDecoration:"none",padding:"14px 16px 16px",boxShadow:"0 6px 18px rgba(183,28,28,.35)",border:"3px solid #ffca28"}}>
+      <style>{`.jgrrbnew{animation:jgrrbglow 1.6s ease-in-out infinite}@keyframes jgrrbglow{0%,100%{box-shadow:0 0 0 0 rgba(255,202,40,.9);transform:scale(1)}50%{box-shadow:0 0 0 8px rgba(255,202,40,0);transform:scale(1.06)}}.jgrrb:hover .jgrrbbtn{background:#fff8e1}@media (prefers-reduced-motion:reduce){.jgrrbnew{animation:none}}`}</style>
+      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+        <span className="jgrrbnew" style={{background:"#ffca28",color:"#7f1d1d",fontWeight:900,fontSize:13,padding:"3px 10px",borderRadius:999,letterSpacing:".04em"}}>{T({en:"🔥 NEW",hi:"🔥 नई",te:"🔥 కొత్త"})}</span>
+        <span style={{fontSize:13,fontWeight:800,opacity:.95}}>{T({en:"Railway jobs",hi:"रेलवे नौकरियाँ",te:"రైల్వే ఉద్యోగాలు"})}</span>
+      </div>
+      <div style={{fontSize:"clamp(24px,6.5vw,34px)",fontWeight:900,lineHeight:1.12,margin:"8px 0 4px",textShadow:"0 2px 6px rgba(0,0,0,.3)"}}>🚆 RRB Group D 2026</div>
+      <div style={{fontSize:"clamp(17px,4.6vw,22px)",fontWeight:900,lineHeight:1.3}}>{T({en:"35,600 Railway Jobs for 10th Pass",hi:"10वीं पास के लिए रेलवे में 35,600 पद",te:"10వ తరగతితో రైల్వేలో 35,600 ఉద్యోగాలు"})}</div>
+      <div style={{fontSize:14.5,fontWeight:700,margin:"4px 0 12px",opacity:.95}}>{T({en:"Apply online: 5 January to 3 February 2027",hi:"ऑनलाइन आवेदन: 5 जनवरी से 3 फरवरी 2027",te:"ఆన్‌లైన్ దరఖాస్తు: 5 జనవరి నుంచి 3 ఫిబ్రవరి 2027"})}</div>
+      <span className="jgrrbbtn" style={{display:"inline-block",background:"#fff",color:"#b71c1c",fontWeight:900,fontSize:16,padding:"10px 18px",borderRadius:999}}>{T({en:"See full details",hi:"पूरी जानकारी देखें",te:"పూర్తి వివరాలు చూడండి"})} →</span>
+    </a>);
+}
+
 function ArticleView({job,onBack,onOpen}){
   const ref=useRef(null);
   const [h,setH]=useState(1200);
@@ -1081,6 +1100,7 @@ function ArticleView({job,onBack,onOpen}){
       </div>
       {job.category!=="guide"&&jobClosed(job)&&<div role="alert" style={{margin:"12px 16px 0",background:"#fdecea",border:"2px solid #c62828",borderRadius:8,padding:"10px 14px",color:"#8e1c1c",fontSize:14,fontWeight:700,lineHeight:1.5}}><b style={{display:"inline-block",background:"#c62828",color:"#fff",fontWeight:900,padding:"2px 10px",borderRadius:5,marginRight:6}}>{{en:"CLOSED",hi:"बंद",te:"ముగిసింది"}[lang]||"CLOSED"}</b>{{en:`This job is closed. Applications closed on ${job.lastDate}.`,hi:`यह भर्ती बंद हो चुकी है। आवेदन की अंतिम तिथि ${job.lastDate} थी।`,te:`ఈ ఉద్యోగ దరఖాస్తులు ముగిశాయి. చివరి తేదీ ${job.lastDate}.`}[lang]} <a href="/latest" style={{color:C.blue,textDecoration:"underline"}}>{{en:"See the latest jobs",hi:"नई नौकरियाँ देखें",te:"తాజా ఉద్యోగాలు చూడండి"}[lang]}</a></div>}
       {!gtLang()&&needsMt(job,lang)&&<div className="notranslate" style={{margin:"12px 16px 0",background:"#fff8e1",border:"1px solid #f0c36d",borderRadius:8,padding:"8px 12px",fontSize:13,color:"#6b4e00",lineHeight:1.5}}>{lang==="te"?"ఈ గైడ్‌ను Google ఉచిత అనువాదంతో తెలుగులో చూపిస్తున్నాం. కొన్ని పదాలు తప్పుగా ఉండవచ్చు.":"यह गाइड Google के मुफ़्त अनुवाद से हिंदी में दिखाई जा रही है। कुछ शब्द गलत हो सकते हैं।"}</div>}
+      <RrbGroupDBox job={job} lang={lang}/>
       <iframe ref={ref} title={job.title} srcDoc={gtLang()&&job.articleHtml?job.articleHtml.replace(/<\/body>/i,GT_SCRIPT+"</body>"):needsMt(job,lang)?job.articleHtml.replace(/<\/body>/i,gtScriptFor(lang)+"</body>"):job.articleHtml} onLoad={loaded} style={{width:"100%",height:h,border:"none",display:"block"}}/>
       {job.category!=="guide"&&<div style={{padding:"16px 16px 0"}}><ToolPromo lang={lang}/></div>}
       {job.category!=="guide"&&<RelatedJobs job={job} onOpen={onOpen}/>}
@@ -1130,6 +1150,7 @@ function ShortLinkPage({job,onBack}){
       {date&&<div style={{fontSize:14,color:C.muted,fontWeight:700}}>{L3(res?{en:"Released",hi:"जारी",te:"విడుదల"}:{en:"Date",hi:"तारीख",te:"తేదీ"},lang)}: {fmtDate(date)}</div>}
       <a href={out} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",background:"#15803d",color:"#fff",fontWeight:900,fontSize:20,padding:"16px 12px",borderRadius:10,margin:"20px 0 12px",textDecoration:"none"}}>{L3(btn,lang)} →</a>
       {job.pdfUrl&&job.pdfUrl!==out&&/^https?:\/\//i.test(job.pdfUrl)&&<a href={job.pdfUrl} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",border:`2px solid ${C.navy}`,color:C.navy,fontWeight:800,fontSize:16,padding:"12px",borderRadius:10,textDecoration:"none"}}>{L3({en:"Official notice (PDF)",hi:"आधिकारिक सूचना (PDF)",te:"అధికారిక నోటీసు (PDF)"},lang)}</a>}
+      <div style={{margin:"6px -16px 0"}}><RrbGroupDBox job={job} lang={lang}/></div>
       {info&&info.facts.length>0&&<ul style={{listStyle:"none",padding:0,margin:"14px 0 0",fontSize:15,lineHeight:1.5}}>{info.facts.map((f,i)=><li key={i} style={{padding:"6px 0",borderBottom:`1px solid ${C.border}`}}><b>{f[0]}:</b> {f[1]}</li>)}</ul>}
       {info&&info.intro&&<p style={{fontSize:15.5,lineHeight:1.7,color:"#334155",margin:"12px 0 0"}}>{info.intro}</p>}
     </div>);
