@@ -1399,7 +1399,12 @@ export const isBig = (x: any) => { const t = `${x.title_en || x.title || ""} ${x
 // owner, 29 Dec 2026: "which will give more traffic, first it will post", and the hall ticket of a big exam must never wait: results, hall tickets
 // and answer keys of the big exams found in the last 3 days go before everything else
 export const hot = (x: any) => isBig(x) && ["result", "admit", "key"].includes(x.kind) && !(x.found_at && Date.now() - Date.parse(x.found_at) > 72 * 3600_000);
-export const order = (a: any, b: any) => (hot(b) ? 1 : 0) - (hot(a) ? 1 : 0) || (isBig(b) ? 1 : 0) - (isBig(a) ? 1 : 0) || (REGION_RANK[a.region] ?? 5) - (REGION_RANK[b.region] ?? 5) || demand(b) - demand(a);
+// owner, 30 Dec 2026, today only: Telangana first, then Andhra Pradesh, then central, then other states (bigger first inside each).
+// From 31 Dec (IST) the normal order above comes back by itself.
+export const TG_DAY = "2026-12-30";
+export const TG_FIRST: Record<string, number> = { telangana: 0, andhra: 1, central: 2, "other-state": 3, private: 4 };
+export const tgDay = () => today() === TG_DAY;
+export const order = (a: any, b: any) => (tgDay() ? (TG_FIRST[a.region] ?? 5) - (TG_FIRST[b.region] ?? 5) : 0) || (hot(b) ? 1 : 0) - (hot(a) ? 1 : 0) || (isBig(b) ? 1 : 0) - (isBig(a) ? 1 : 0) || (REGION_RANK[a.region] ?? 5) - (REGION_RANK[b.region] ?? 5) || demand(b) - demand(a);
 export const fresh36 = (x: any) => x.found_at && Date.now() - Date.parse(x.found_at) < 36 * 3600_000 ? 3 : 1;
 export function biggest(list: any[], seen: Record<string, number> = {}) {
   const left = (x: any) => x.last_date ? daysFrom(x.last_date) : 15;
@@ -1485,7 +1490,7 @@ export async function nextItem(kinds: string[]) {
     const { data: all } = await bq.order("score", { ascending: false }).limit(1000); // the whole line (about 760 today), so a big one with a low sorting score is not missed
     const soon = new Date(ist().getTime() + 2 * 864e5).toISOString().slice(0, 10), open = (x: any) => x.notes === "priority" || x.kind === "news" || !x.last_date || x.last_date >= (["job", "admission", "scholarship"].includes(x.kind) ? soon : today());
     const bigs = [...new Map([...(pr || []), ...(all || [])].map((x: any) => [x.id, x])).values()].filter((x: any) => open(x) && isBig(x)).sort(order);
-    if (bigs.length) cands.push(bigs[0]); }
+    if (bigs.length && (!tgDay() || ["telangana", "andhra"].includes(bigs[0].region))) cands.push(bigs[0]); } // 30 Dec 2026: today a big notice of another region does not jump the Telangana and AP line
   const base = Math.floor((done || []).length / 60) + 1; // the mix starts again after every 60 posts; if every kind is at its share, the next round opens
   for (let m = base; m <= base + 3 && !cands.length; m++)
   for (const k of [...new Set(kinds)]) {
@@ -1496,8 +1501,13 @@ export async function nextItem(kinds: string[]) {
     let q = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").eq("kind", k).gte("score", 45); if (k !== "news") q = q.or(`last_date.is.null,last_date.gte.${["job", "admission", "scholarship"].includes(k) ? new Date(ist().getTime() + 2 * 864e5).toISOString().slice(0, 10) : today()}`);
     for (const d of down) q = q.neq("site", d);
     if (g === "state") q = q.in("region", ["telangana", "andhra", "other-state"]); if (g === "central") q = q.eq("region", "central");
-    const { data: list } = await q.order("score", { ascending: false }).limit(200);
-    let data = k === "job" ? biggest(list || []) : popular(list || []); // any state alike: most aspirants first
+    const { data: list0 } = await q.order("score", { ascending: false }).limit(200); let list: any[] = list0 || [];
+    if (tgDay() && g !== "central" && g !== "walkin") { // 30 Dec 2026: today Telangana and AP notices are read whatever their sorting score, so the 200 limit never leaves them out
+      let q2 = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").eq("kind", k).gte("score", 45).in("region", ["telangana", "andhra"]); if (k !== "news") q2 = q2.or(`last_date.is.null,last_date.gte.${["job", "admission", "scholarship"].includes(k) ? new Date(ist().getTime() + 2 * 864e5).toISOString().slice(0, 10) : today()}`);
+      for (const d of down) q2 = q2.neq("site", d);
+      const { data: l2 } = await q2.order("id", { ascending: false }).limit(200);
+      list = [...new Map([...(l2 || []), ...list].map((x: any) => [x.id, x])).values()]; }
+    let data = k === "job" ? biggest(list) : popular(list); // any state alike: most aspirants first
     if (g === "walkin") data = data.filter((x: any) => x.region === "private" || WALKIN.test(`${x.title_en || ""} ${x.title || ""}`));
     else if (g === "") data = data.filter((x: any) => x.region !== "private"); // private jobs only in their own 2 a day
     else if (g === "central" || g === "state") data = data.filter((x: any) => !WALKIN.test(`${x.title_en || ""} ${x.title || ""}`));
