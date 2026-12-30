@@ -1057,7 +1057,7 @@ function RrbGroupDBox({job,lang}){
   if(!job||job.id===RRB_ID||Date.now()>RRB_CLOSE) return null;
   const T=o=>L3(o,lang);
   return(
-    <a href={jobPath({id:RRB_ID},lang)} className="jgrrb" style={{display:"block",margin:"12px 16px 0",borderRadius:14,background:"linear-gradient(135deg,#b71c1c 0%,#e65100 100%)",color:"#fff",textDecoration:"none",padding:"14px 16px 16px",boxShadow:"0 6px 18px rgba(183,28,28,.35)",border:"3px solid #ffca28"}}>
+    <a href={jobPath({id:RRB_ID},lang)} className="jgrrb" aria-label="RRB Group D 2026" style={{display:"block",margin:"12px 16px 0",borderRadius:14,background:"linear-gradient(135deg,#b71c1c 0%,#e65100 100%)",color:"#fff",textDecoration:"none",padding:"14px 16px 16px",boxShadow:"0 6px 18px rgba(183,28,28,.35)",border:"3px solid #ffca28"}}>
       <style>{`.jgrrbnew{animation:jgrrbglow 1.6s ease-in-out infinite}@keyframes jgrrbglow{0%,100%{box-shadow:0 0 0 0 rgba(255,202,40,.9);transform:scale(1)}50%{box-shadow:0 0 0 8px rgba(255,202,40,0);transform:scale(1.06)}}.jgrrb:hover .jgrrbbtn{background:#fff8e1}@media (prefers-reduced-motion:reduce){.jgrrbnew{animation:none}}`}</style>
       <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
         <span className="jgrrbnew" style={{background:"#ffca28",color:"#7f1d1d",fontWeight:900,fontSize:13,padding:"3px 10px",borderRadius:999,letterSpacing:".04em"}}>{T({en:"🔥 NEW",hi:"🔥 नई",te:"🔥 కొత్త"})}</span>
