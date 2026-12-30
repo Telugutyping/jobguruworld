@@ -1051,10 +1051,10 @@ function CopyByHand({text,lang,onClose}){
   );
 }
 
-// Dec 30 her ask: a big RRB Group D box on every other article page (jobs, scholarships, results, hall tickets), until applications close
+// Dec 30 her ask: a big RRB Group D box on every page of the site (not on post 242 itself, and not on the front page, whose big banner already shows it), until applications close
 const RRB_ID=242, RRB_CLOSE=Date.parse("2027-02-03T23:59:00+05:30");
 function RrbGroupDBox({job,lang}){
-  if(!job||job.id===RRB_ID||Date.now()>RRB_CLOSE) return null;
+  if(job&&job.id===RRB_ID||Date.now()>RRB_CLOSE) return null;
   const T=o=>L3(o,lang);
   return(
     <a href={jobPath({id:RRB_ID},lang)} className="jgrrb" aria-label="RRB Group D 2026" style={{display:"block",margin:"12px 16px 0",borderRadius:14,background:"linear-gradient(135deg,#b71c1c 0%,#e65100 100%)",color:"#fff",textDecoration:"none",padding:"14px 16px 16px",boxShadow:"0 6px 18px rgba(183,28,28,.35)",border:"3px solid #ffca28"}}>
@@ -2899,6 +2899,7 @@ function Site(){
       {/* PAGE CONTENT */}
       <main key={page} style={{animation:"fadeIn 0.2s ease",minHeight:"100vh"}}>
         {page!=="home"&&page!=="job-detail"&&canSee(page)&&PAGES[page]&&<div className="jgbackwrap" style={{maxWidth:1000,margin:"0 auto",padding:"12px 16px 0"}}><BackButton lang={lang} onClick={()=>goBack(()=>setPage("home"))}/></div>}
+        {canSee(page)&&PAGES[page]&&page!=="job-detail"&&(page!=="home"||curTopic)&&<div style={{maxWidth:1000,margin:"0 auto"}}><RrbGroupDBox lang={lang}/></div>}
         {(canSee(page)&&PAGES[page])||PAGES["home"]}
       </main>
 
