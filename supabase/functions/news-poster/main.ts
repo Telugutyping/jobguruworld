@@ -1261,10 +1261,14 @@ async function already(it: any, f: any, live = true): Promise<string> {
   // same organisation, same number of posts and same last date, or the same notice number, in the last 90 days
   if (it.kind !== "news") { const org = String(f.org_short || f.org_full || it.organisation || "").trim(), v = String(f.vacancies || "").trim(), ld = niceDate(isoOk(f.last_date)), no = String(f.notice_no || "").trim(), since = new Date(Date.now() - (["admit", "result"].includes(it.kind) ? 10 : 90) * 86400_000).toISOString(); // 27 Dec 2026: compared only with posts of the same kind: a result has the same notice number as its job post
     const like = (x: string) => x.replace(/[%_\\]/g, (c) => "\\" + c);
-    if (org && /\d/.test(v) && ld) { let q = db.from("updates").select("id").ilike("organization", like(org)).eq("vacancies", v).eq("last_date", ld).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return "same organisation, posts and last date already saved as " + data[0].id; }
+    // 30 Dec 2026 (Google fixes): older posts write the day as "05 Jan 2027", new ones "5 Jan 2027", so both are looked for; and a short office name
+    // ("NALSAR") also finds the full one ("NALSAR University of Law, Hyderabad") of the same notice
+    const lds = [...new Set([ld, ld.replace(/^(\d) /, "0$1 ")])];
+    if (org && /\d/.test(v) && ld) { let q = db.from("updates").select("id").ilike("organization", org.length >= 4 ? "%" + like(org) + "%" : like(org)).eq("vacancies", v).in("last_date", lds).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(1); if (data?.length) return "same organisation, posts and last date already saved as " + data[0].id; }
+    // 30 Dec 2026: a saved number that starts with a long new one ("179/A/2022-YBG-SRD-2026" for "179/A/2022") is the same notice too
     // owner, 27 Dec 2026 ("Show me the preview", then her yes): a short number like 07/2026 is used by many offices, so the same number counts as a repeat
     // only when the office is the same too (NMDC 07/2026 is not CSIR-CBRI 07/2026, MPPSC 15/2026 is not UPSC 15/2026)
-    if (no.length >= 5) { let q = db.from("updates").select("id,organization").eq("details_json->>notice_no", no).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(10); const hit = (data || []).find((r: any) => sameOffice(r.organization, no, [f.org_short, f.org_full, it.organisation, it.title_en, it.title])); if (hit) return "same notice number and office already saved as " + hit.id; }
+    if (no.length >= 5) { let q = db.from("updates").select("id,organization").ilike("details_json->>notice_no", (no.length >= 8 ? like(no) + "%" : like(no))).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(10); const hit = (data || []).find((r: any) => sameOffice(r.organization, no, [f.org_short, f.org_full, it.organisation, it.title_en, it.title])); if (hit) return "same notice number and office already saved as " + hit.id; }
   }
   return "";
 }
