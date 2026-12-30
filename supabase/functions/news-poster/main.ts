@@ -1490,7 +1490,12 @@ export async function nextItem(kinds: string[]) {
     const { data: all } = await bq.order("score", { ascending: false }).limit(1000); // the whole line (about 760 today), so a big one with a low sorting score is not missed
     const soon = new Date(ist().getTime() + 2 * 864e5).toISOString().slice(0, 10), open = (x: any) => x.notes === "priority" || x.kind === "news" || !x.last_date || x.last_date >= (["job", "admission", "scholarship"].includes(x.kind) ? soon : today());
     const bigs = [...new Map([...(pr || []), ...(all || [])].map((x: any) => [x.id, x])).values()].filter((x: any) => open(x) && isBig(x)).sort(order);
-    if (bigs.length && (!tgDay() || ["telangana", "andhra"].includes(bigs[0].region))) cands.push(bigs[0]); } // 30 Dec 2026: today a big notice of another region does not jump the Telangana and AP line
+    if (bigs.length && (!tgDay() || ["telangana", "andhra"].includes(bigs[0].region))) cands.push(bigs[0]); // 30 Dec 2026: today a big notice of another region does not jump the Telangana and AP line
+    if (tgDay()) { // 30 Dec 2026: today a Telangana or AP notice of any kind goes before the daily mix of kinds (the job share was already used up)
+      let tq = notWaiting(db.from("news_finder_items").select("*")).eq("status", "ready").gte("score", 45).in("region", ["telangana", "andhra"]).in("kind", [...new Set(kinds)]); for (const d of down) tq = tq.neq("site", d);
+      const { data: tl } = await tq.order("id", { ascending: false }).limit(300);
+      const mine = (tl || []).filter((x: any) => open(x) && (x.kind !== "job" || biggest([x]).length > 0));
+      if (mine.length) cands.push(mine.sort(order)[0]); } }
   const base = Math.floor((done || []).length / 60) + 1; // the mix starts again after every 60 posts; if every kind is at its share, the next round opens
   for (let m = base; m <= base + 3 && !cands.length; m++)
   for (const k of [...new Set(kinds)]) {
