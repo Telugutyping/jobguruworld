@@ -2,7 +2,7 @@
   "regions": [
     "sin1"
   ],
-  "ignoreCommand": "git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ':(exclude)supabase'",
+  "ignoreCommand": "if [ \"$VERCEL_ENV\" != production ]; then exit 1; fi; git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ':(exclude)supabase'",
   "redirects": [
     {
       "source": "/rrb-group-d",
