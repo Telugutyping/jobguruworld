@@ -1915,12 +1915,12 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
       <form onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{flex:1,minWidth:0,display:"flex",background:"#fff",borderRadius:999,padding:"0 6px",height:42}}>
         <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T(narrow?{en:"Search",hi:"खोजें",te:"వెతకండి"}:{en:"Search jobs",hi:"नौकरी खोजें",te:"ఉద్యోగాలు వెతకండి"})} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:999,padding:"0 10px",fontSize:16,color:C.navy,background:"#fff"}}/>
       </form>
-      {/* tablets only (owner, 31 Dec 2026): search, Telangana, Andhra Pradesh, Central, State in one line */}
+      {/* every screen (owner, 31 Dec 2026): search, Telangana, Andhra Pradesh, Central, State in one line */}
       {["telangana-govt-jobs","andhra-pradesh-govt-jobs"].map(k=>TOPICS.state.find(x=>x[0]===k)).filter(Boolean).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} className="jgtabh" style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:900,fontSize:16}}>{x[2]}</a>)}
       {/* owner, 27 Dec 2026: beside the search box, the sections most aspirants use; Central Govt first (open to every state) */}
-      {[TOPICS.state.find(x=>x[0]==="central-govt-jobs")].map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} aria-label={T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})} style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}><span className="jgpc">{T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})}</span><span className="jgph">{T({en:"Central",hi:"केंद्र",te:"కేంద్ర"})}</span></a>)}
+      {[TOPICS.state.find(x=>x[0]==="central-govt-jobs")].map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} className="jgcsh" aria-label={T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})} style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}><span className="jgpc">{T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})}</span><span className="jgph">{T({en:"Central",hi:"केंद्र",te:"కేంద్ర"})}</span></a>)}
       {/* the one State option on the front page, beside Central Govt (owner, 27 Dec 2026, evening); other pages keep it in the menu */}
-      <a href="/jobs-by-state" onClick={inApp(openStates)} aria-label={T({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"})} style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}><span className="jgpc">{T({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"})} ▾</span><span className="jgph">{T({en:"State",hi:"राज्य",te:"రాష్ట్ర"})} ▾</span></a>
+      <a href="/jobs-by-state" className="jgcsh" onClick={inApp(openStates)} aria-label={T({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"})} style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}><span className="jgpc">{T({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"})} ▾</span><span className="jgph">{T({en:"State",hi:"राज्य",te:"రాష్ట్ర"})} ▾</span></a>
       </div>
     <div className="jgquick jgbar-p">
       {["railway-jobs","bank-jobs"].map(sec).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} style={pill}>{topicName(x,lang)}</a>)}
@@ -1947,6 +1947,17 @@ function TrendLine({items,open,lang}){
     <button type="button" onClick={()=>setStop(x=>!x)} aria-label={stop?"Start the moving trending line":"Stop the moving trending line"}>{stop?"▶":"❚❚"}</button>
   </section>);
 }
+// Big jobs in one large moving line under the poster, about three times as tall as Job news (owner, 31 Dec 2026)
+function BigLine({items,open,lang}){
+  const [stop,setStop]=useState(false), T=o=>L3(o,lang);
+  const row=hid=><div className="jgtick-h" aria-hidden={hid||undefined}>{items.map(j=><a key={j.id} href={hrefIn(j,lang)} onClick={inApp(()=>open(j))} tabIndex={hid?-1:undefined}>
+    <strong>{boxName(j,lang)}</strong><b>{j.posts.toLocaleString("en-IN")} {T(POSTS)}</b>{j.lastDate&&<small>{T(LASTDATE)}: {dayMon(j.lastDate,lang)||j.lastDate}</small>}</a>)}</div>;
+  return(<section aria-label={T(HN.big)} className={"jgbigl"+(stop?" jgstop":"")}>
+    <h2>{T(HN.big)}</h2>
+    <div className="jgtick-w"><div className="jgtick-t" style={{animationDuration:Math.max(20,items.length*6)+"s"}}>{row(false)}{row(true)}</div></div>
+    <button type="button" onClick={()=>setStop(x=>!x)} aria-label={stop?"Start the moving big jobs":"Stop the moving big jobs"}>{stop?"▶":"❚❚"}</button>
+  </section>);
+}
 // Job news in one moving line, like the news line on TV (owner, 25 Dec 2026). It stops under the mouse or with the button,
 // and does not move for people who turned animations off on their device.
 function NewsLine({items,open,lang}){
@@ -1967,7 +1978,7 @@ const resName=(j,lang)=>{const own=lang==="te"?j.teluguTitle:lang==="hi"?j.hindi
 function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walkins,loading,open,setPage,pickState}){
   const T=o=>L3(o,lang), narrow=useNarrow();
   const [edu,setEdu]=useState(null);
-  const big=jobs.filter(j=>(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts).slice(0,5);
+  const big=jobs.filter(j=>(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts).slice(0,10);
   const today=toISTDateKey(Date.now());
   const examsAll=[...admits,...jobs.filter(j=>(j.posts||0)>=100),...admissions].filter(j=>/^\d{4}-\d\d-\d\d/.test(j.examDate||"")&&j.examDate.slice(0,10)>=today&&!NOT_EXAM.test(j.title||"")).sort((a,b)=>a.examDate.localeCompare(b.examDate)).filter((j,i,a)=>a.findIndex(x=>examName(x,"en")===examName(j,"en"))===i);
   const perDay={}, exams=pickDated([...examsAll.filter(isBig),...examsAll.filter(j=>!isBig(j))].filter(j=>(perDay[j.examDate]=(perDay[j.examDate]||0)+1)<=2),narrow?5:4); // at most two exams of one day, all-India ones first
@@ -1976,9 +1987,8 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
   // big recruitments first, each group newest first, so a 10-post notice does not hide an all-India one
   const eduTopic=edu?TOPICS.edu.find(x=>x[0]===edu):null;
   const rank=[...latest.filter(j=>(j.posts||0)>=100||isBig(j)),...latest.filter(j=>!((j.posts||0)>=100||isBig(j)))];
-  const list=(eduTopic?rank.filter(j=>inTopic(eduTopic,j)):rank).slice(0,10);
+  const list=(eduTopic?rank.filter(j=>inTopic(eduTopic,j)):rank).slice(0,narrow?10:14);
   const posts=j=>`${j.posts.toLocaleString("en-IN")} ${T(POSTS)}`;
-  const bigRows=big.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={boxName(j,lang)} sub={j.lastDate?`${T(LASTDATE)}: ${dayMon(j.lastDate,lang)||j.lastDate}`:null} right={posts(j)}/>);
   const examRows=exams.map(j=>{const p=dateParts(j.examDate,lang);return <LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} left={<span style={{width:lang==="en"?54:72,flexShrink:0,textAlign:"center",background:"#e4ecf8",color:"#123a7a",borderRadius:8,padding:"4px 2px",lineHeight:1.15}}><strong style={{fontSize:19,display:"block"}}>{p.day}</strong><span style={{fontSize:lang==="en"?13:12,fontWeight:700}}>{p.mon}</span></span>}/>;});
   const resRows=res.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={resName(j,lang)}/>);
   const ticketRows=tickets.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} right={dayMon(j.examDate,lang)}/>);
@@ -1986,22 +1996,15 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
   const b=big[0];
   const tab=on=>({border:`1px solid ${on?"#123a7a":"#9fb2d0"}`,background:on?"#123a7a":"#fff",color:on?"#fff":"#123a7a",borderRadius:999,minHeight:42,padding:"0 15px",fontSize:14.5,fontWeight:700,cursor:"pointer"});
   return(<div style={{display:"flex",flexDirection:"column",gap:14}}>
-    <style>{`.jgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.jgmain{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}.jglow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}.jgline:hover{text-decoration:underline}
-      @media(max-width:980px){.jgmain{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){.jgedu{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%}}`}</style>
-    {loading?<div style={{...FCARD,minHeight:narrow?388:346,order:1}}/>:narrow?(bigRows.length>0&&<section style={{...FCARD,padding:"10px 12px 12px",order:1}}>
-      {/* phones (owner, 31 Dec 2026): Big jobs only; Results, Hall Tickets and Exam Calendar are in the top row */}
-      <h2 style={FH}>{T(HN.bigShort)}</h2>{bigRows}{more("jobs","/jobs",T(HN.allJobs))}
-    </section>):(<div className="jgcards" style={{order:1}}>
-      {bigRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.big)}</h2>{bigRows}</section>}
-      {examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}<a href="/exam-calendar" style={FMORE}>{L3({en:"Full calendar",hi:"पूरा कैलेंडर",te:"పూర్తి క్యాలెండర్"},lang)} →</a></section>}
-      {resRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.results}</h2>{resRows}{more("results","/results",T(HN.allResults))}</section>}
-    </div>)}
-    {loading&&<div style={{height:104,borderRadius:12,background:C.navy}}/>}
+    <style>{`.jgmain{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}.jglow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}.jgline:hover{text-decoration:underline}
+      @media(max-width:980px){.jgmain{grid-template-columns:minmax(0,1fr) 270px}}@media(max-width:760px){.jgmain{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){.jgedu{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%}}`}</style>
+    {loading?<div style={{...FCARD,minHeight:124,order:1}}/>:big.length>0&&<div style={{order:1,minWidth:0}}><BigLine items={big} open={open} lang={lang}/></div>}
+    {loading&&<div style={{height:narrow?300:480,borderRadius:12,background:C.navy}}/>}
     {/* owner, 28 Dec 2026 ("Change the banner"): a post with its own banner picture shows that picture here and opens the post itself */}
-    {!loading&&b&&b.bannerImg&&<a href={hrefIn(b,lang)} onClick={inApp(()=>open(b))} className="jgownban" aria-label={`${boxName(b,lang)}: ${posts(b)}`} style={{display:"flex",alignItems:"stretch",borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff",textDecoration:"none"}}>
-      <style>{`.jgownban .t{flex:1 1 auto;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px}.jgownban img{display:block;height:170px;width:auto;flex:0 0 auto}@media(max-width:640px){.jgownban{flex-direction:column}.jgownban img{width:100%;height:auto}.jgownban .t{padding:10px 14px}}`}</style>
+    {!loading&&b&&b.bannerImg&&<a href={hrefIn(b,lang)} onClick={inApp(()=>open(b))} className="jgownban" aria-label={`${boxName(b,lang)}: ${posts(b)}`} style={{display:"flex",flexDirection:"column",borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff",textDecoration:"none"}}>
+      <style>{`.jgownban .t{padding:12px 16px;display:flex;flex-direction:column;gap:3px}.jgownban img{display:block;width:100%;height:auto}@media(min-width:721px){.jgownban .t{flex-direction:row;justify-content:center;align-items:baseline;gap:16px;padding:14px 18px}.jgownban img{max-width:860px;margin:0 auto}}`}</style>
       <span className="t"><strong style={{fontSize:"clamp(17px,2.3vw,23px)",lineHeight:1.2,color:C.gold}}>{boxName(b,lang)}: {posts(b)}</strong><span style={{fontSize:15}}>{T(HN.read)} →</span></span>
-      <img src={b.bannerImg.replace(/\.(webp|jpe?g|png)$/i,"-700.webp")} onError={e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb="1";im.src=b.bannerImg;}}} alt="" width="700" height="368" loading="lazy" decoding="async"/></a>}
+      <img src={narrow?b.bannerImg.replace(/\.(webp|jpe?g|png)$/i,"-700.webp"):b.bannerImg} onError={e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb="1";im.src=b.bannerImg;}}} alt="" width="700" height="368" loading="lazy" decoding="async"/></a>}
     {!loading&&b&&!b.bannerImg&&<a {...(examPageOf(b)?{href:"/"+examPageOf(b)[0]}:{href:hrefIn(b,lang),onClick:inApp(()=>open(b))})} style={{position:"relative",display:"block",height:104,borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff"}}>
       <img src={`/slides/${slideLook(b).img}.svg`} alt="" width="800" height="300" loading="lazy" style={{position:"absolute",right:0,top:0,width:"58%",height:"100%",objectFit:"cover",objectPosition:"70% 50%"}}/>
       <span style={{position:"absolute",left:0,top:0,bottom:0,width:"66%",background:C.navy,borderRadius:"0 52px 52px 0",padding:"0 18px",display:"flex",flexDirection:"column",justifyContent:"center",gap:3}}>
@@ -2023,6 +2026,9 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
         {!narrow&&ticketRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.admit}</h2>{ticketRows}{more("admit","/admit-cards",T(HN.allTickets))}</section>}
         {keys.length>0&&<section style={FCARD}><h2 style={FH}>{h.keys}</h2>{keys.slice(0,5).map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={resName(j,lang)}/>)}<a href="/answer-keys" style={FMORE}>{h.keys} →</a></section>}
         {soon.length>0&&<section style={{...FCARD,background:"#fff4e0",border:"1px solid #f0cf94"}}><h2 style={FH}>{h.soon}</h2>{soon.slice(0,8).map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={boxName(j,lang)} right={dayMon(j.lastDate,lang)}/>)}</section>}
+        {/* tablets and computers (owner, 31 Dec 2026): after Last date soon, Results, then Exam calendar */}
+        {!narrow&&resRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.results}</h2>{resRows}{more("results","/results",T(HN.allResults))}</section>}
+        {!narrow&&examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}<a href="/exam-calendar" style={FMORE}>{L3({en:"Full calendar",hi:"पूरा कैलेंडर",te:"పూర్తి క్యాలెండర్"},lang)} →</a></section>}
         {admissions.length>0&&<section style={FCARD}><h2 style={FH}>{h.admissions}</h2>{admissions.slice(0,5).map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} sub={j.lastDate?`${T(LASTDATE)}: ${dayMon(j.lastDate,lang)||j.lastDate}`:null}/>)}{more("admissions","/admissions",h.all)}</section>}
       </div>
     </div>
@@ -2822,6 +2828,14 @@ function Site(){
         .jgtick-w:hover .jgtick-t,.jgtick-w:focus-within .jgtick-t,.jgstop .jgtick-t{animation-play-state:paused}
         .jgtick button{border:0;border-left:1px solid #d5deeb;background:#f1f5fb;color:#14336e;width:38px;font-size:12px;cursor:pointer;flex-shrink:0}
         .jgtrw .jgtick-h{gap:8px;padding-right:8px}.jgtrw .jgtick-h a{background:#fff;color:#123a7a;border-radius:7px;font-size:14.5px;padding:7px 11px;line-height:1.3}.jgtrw .jgtick-h a:before{display:none}.jgtrw button{border:1px solid #7f9ccb;border-radius:7px;background:none;color:#fff;width:34px;height:33px;font-size:11px;cursor:pointer;flex-shrink:0}
+        .jgbigl{display:flex;align-items:center;background:linear-gradient(90deg,#fbbf24,#fde68a 55%,#fbbf24);border-radius:22px;overflow:hidden;height:124px;box-shadow:0 3px 10px rgba(146,64,14,.22)}
+        .jgbigl h2{margin:0;align-self:stretch;background:#0b2040;color:#fde047;font-size:21px;line-height:1.3;font-weight:900;padding:0 20px;display:flex;align-items:center;flex:none;max-width:160px;text-align:center;border-radius:22px 60px 60px 22px}
+        .jgbigl .jgtick-w{align-self:stretch}.jgbigl .jgtick-h{align-items:center}
+        .jgbigl .jgtick-h a{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;height:100px;padding:0 20px;margin:0 7px;border-radius:18px;color:#fff;background:#1d4ed8;box-shadow:0 2px 5px rgba(0,0,0,.25)}
+        .jgbigl .jgtick-h a:nth-child(5n+2){background:#b3122e}.jgbigl .jgtick-h a:nth-child(5n+3){background:#166534}.jgbigl .jgtick-h a:nth-child(5n+4){background:#6d28d9}.jgbigl .jgtick-h a:nth-child(5n){background:#0f5f73}
+        .jgbigl .jgtick-h a:before{display:none}.jgbigl .jgtick-h strong{font-size:18px;line-height:1.3;color:#fff}.jgbigl .jgtick-h b{font-size:16px;line-height:1.3;font-weight:900;color:#1e1b4b;background:#fde047;border-radius:999px;padding:2px 12px}.jgbigl .jgtick-h small{font-size:14px;line-height:1.35;font-weight:700;color:#fff}
+        .jgbigl button{border:0;background:#0b2040;color:#fff;width:34px;height:34px;border-radius:50%;margin:0 12px 0 8px;font-size:11px;cursor:pointer;flex:none}
+        @media(max-width:600px){.jgbigl h2{font-size:16px;padding:0 12px 0 10px;max-width:98px;border-radius:22px 44px 44px 22px}.jgbigl .jgtick-h a{padding:0 16px}.jgbigl button{width:30px;height:30px;margin:0 8px 0 6px}}
         @keyframes jgtick{to{transform:translateX(-50%)}}
         @media(prefers-reduced-motion:reduce){.jgtick-t{animation:none;min-width:0}.jgtick-h[aria-hidden]{display:none}.jgtick-w{overflow-x:auto}}
         @media(max-width:600px){.jgtick-l{padding:0 9px;font-size:13.5px}}
@@ -2832,8 +2846,8 @@ function Site(){
         a{text-decoration:none}
         /* tablets and computers (wider than 720px): the top menu goes onto a second line when it does not fit, so Photo Resizer and Age Calculator
            are never hidden behind the language buttons (owner, 25 Dec 2026); phones keep the sliding row */
-        .jgtabh{display:none!important}@media(min-width:721px) and (max-width:899px){.jgtabh{display:inline-flex!important}.jgtabst-home{display:none!important}}
-        @media(min-width:721px){.jgphnav{display:none}.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
+        @media(min-width:721px){.jgtabst-home{display:none!important}}@media(max-width:720px){.jgcsh{display:none!important}.jgtabh{padding:0 12px!important;font-size:15px!important}}
+        @media(min-width:721px){.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
       `}</style>
 
       {/* NAVIGATION */}
@@ -2851,7 +2865,7 @@ function Site(){
           {/* DESKTOP NAV */}
           <div className="jgtabs" style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
             {MAIN_NAV.filter(([id])=>id!=="answer-keys"||!menuCounts||menuCounts.keys==null||menuCounts.keys>0).map(([id,href])=>(<Fragment key={id}>
-              <a href={href} className={id==="exam-calendar"?"jgphnav":undefined} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:14,flexShrink:0}}>
+              <a href={href} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:14,flexShrink:0}}>
                 {t(id)}
               </a>
             </Fragment>
@@ -2880,7 +2894,10 @@ function Site(){
         {/* only these four on phones, in one line, on every page (owner, 27 Dec 2026) */}
         <div className="jgmobrow" style={{background:"rgba(0,0,0,0.28)",padding:"6px 10px",display:"none",gap:4,alignItems:"stretch"}}>
           <button className="jgm4" onClick={()=>{setMoreMenu(o=>!o);setStMenu(false);setLgMenu(false);}} aria-expanded={moreMenu} style={{background:moreMenu?C.gold:"rgba(255,255,255,0.14)",color:moreMenu?"#1e1b4b":"#fff",border:"none",fontFamily:"inherit",fontWeight:800,cursor:"pointer"}}>☰ {L3({en:"More",hi:"और",te:"మరిన్ని"},lang)}</button>
-          {stateBtns}
+          {/* front page (owner, 31 Dec 2026): Telangana and Andhra Pradesh are beside the search box, so Central and State take their place here */}
+          {page==="home"&&!curTopic?<>
+            <a className="jgstbtn" href="/central-govt-jobs" onClick={inApp(()=>chooseState(TOPICS.state.find(x=>x[0]==="central-govt-jobs")))} aria-label={L3({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"},lang)} style={{background:C.gold,color:"#1e1b4b",fontWeight:900,textDecoration:"none"}}>{L3({en:"Central",hi:"केंद्र",te:"కేంద్ర"},lang)}</a>
+            <a className="jgstbtn" href="/jobs-by-state" onClick={inApp(openStates)} aria-label={L3({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"},lang)} style={{background:C.gold,color:"#1e1b4b",fontWeight:900,textDecoration:"none"}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్ర"},lang)} ▾</a></>:stateBtns}
           <a className="jgm4 jgtg" href={TG_URL} target="_blank" rel="noopener noreferrer" style={{background:"#1577ab",color:"#fff",fontWeight:800,textDecoration:"none"}}>Telegram</a>
         </div>
         {moreMenu&&<div aria-label="More" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
