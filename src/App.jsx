@@ -2877,13 +2877,18 @@ function Site(){
         a{text-decoration:none}
         /* tablets and computers (wider than 720px): the top menu goes onto a second line when it does not fit, so Photo Resizer and Age Calculator
            are never hidden behind the language buttons (owner, 25 Dec 2026); phones keep the sliding row */
-        @media(min-width:721px){.jgtabst-home{display:none!important}}@media(max-width:720px){.jgcsh{display:none!important}.jgtabh{padding:0 12px!important;font-size:15px!important}}
+        @media(min-width:721px){.jgtabst-home{display:none!important}}@media(min-width:721px){.jgtabs-home a{padding:6px 6px!important;font-size:13.5px!important}.jgtabs-home a[href="/photo-resizer"],.jgtabs-home a[href="/age-calculator"]{padding:4px 8px!important;font-size:12.5px!important;margin-left:2px!important}}
+        /* phones (owner, 31 Dec 2026): every menu name is visible in two small rows, no sliding */
+        @media(max-width:720px){.jgtabs{flex-wrap:wrap!important;overflow-x:visible!important;gap:2px 0!important;justify-content:space-between}.jgtabs .jgbrk{display:none}.jgtabs a{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:30px;font-size:clamp(10.8px,3.05vw,15px)!important;padding:2px 3px!important;margin-left:0!important;letter-spacing:-.01em}.jgtabs a[href="/photo-resizer"],.jgtabs a[href="/age-calculator"]{border:0!important;background:none!important;font-size:clamp(10.8px,3.05vw,15px)!important}}
+        /* tablets, front page (owner, 31 Dec 2026): logo and languages on top, then the whole menu in one line of its own, nothing hidden */
+        @media(min-width:721px) and (max-width:1239px){.jgnavhome{flex-wrap:wrap}.jgnavhome .jglogo{flex:1}.jgnavhome .jgtabs{order:3;flex:1 1 100%!important;justify-content:space-between}}
+        @media(min-width:721px) and (max-width:900px){.jgtabs-home{gap:0!important}.jgtabs-home a{padding:6px 3px!important;font-size:12.5px!important}.jgtabs-home a[href="/photo-resizer"],.jgtabs-home a[href="/age-calculator"]{padding:4px 7px!important;font-size:12px!important}}@media(max-width:720px){.jgcsh{display:none!important}.jgtabh{padding:0 12px!important;font-size:15px!important}}
         @media(min-width:721px){.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
       `}</style>
 
       {/* NAVIGATION */}
       <nav style={{background:C.navy,borderBottom:`3px solid ${C.gold}`,position:"sticky",top:0,zIndex:100}}>
-        <div className="jgnavbar" style={{maxWidth:1280,margin:"0 auto",padding:"0 12px",display:"flex",alignItems:"center",height:52,gap:6}}>
+        <div className={"jgnavbar"+(page==="home"&&!curTopic?" jgnavhome":"")} style={{maxWidth:1280,margin:"0 auto",padding:"0 12px",display:"flex",alignItems:"center",height:52,gap:6}}>
           {/* LOGO */}
           <a href="/" className="jglogo" onClick={inApp(()=>chooseState(null))} style={{display:"flex",alignItems:"center",gap:7,cursor:"pointer",marginRight:8,flexShrink:0}}>
             <div style={{width:32,height:32,background:C.gold,borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:900,color:C.navy}}>JG</div>
@@ -2894,7 +2899,7 @@ function Site(){
           </a>
 
           {/* DESKTOP NAV */}
-          <div className="jgtabs" style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
+          <div className={"jgtabs"+(page==="home"&&!curTopic?" jgtabs-home":"")} style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
             {MAIN_NAV.filter(([id])=>id!=="answer-keys"||!menuCounts||menuCounts.keys==null||menuCounts.keys>0).map(([id,href])=>(<Fragment key={id}>
               <a href={href} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:14,flexShrink:0}}>
                 {t(id)}
@@ -2902,7 +2907,8 @@ function Site(){
             </Fragment>
             ))}
             {/* computers: Photo Resizer, Age Calculator and the state buttons start the second row together (owner, 27 Dec 2026) */}
-            <span className="jgbrk" aria-hidden="true"/>
+            {/* front page (owner, 31 Dec 2026): all in the first row, as the state buttons are beside the search box there */}
+            {!(page==="home"&&!curTopic)&&<span className="jgbrk" aria-hidden="true"/>}
             {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
               <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
             {/* computers: the two state buttons beside Age Calculator (owner, 27 Dec 2026); phones keep them in the More row */}
