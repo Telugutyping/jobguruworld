@@ -1902,6 +1902,15 @@ function CentralState({lang,goCentral,on}){
   return(<><a href="/central-govt-jobs" className="jgcs" onClick={goCentral} aria-current={on?"page":undefined} aria-label={L3({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"},lang)} style={on?{...b,background:"#fff"}:b}>{L3({en:"Central",hi:"केंद्र",te:"కేంద్ర"},lang)}</a>
     <a href="/jobs-by-state" className="jgcs" onClick={inApp(openStates)} aria-label={L3({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"},lang)} style={b}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్ర"},lang)} ▾</a></>);}
 const PRIV_L={en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"}, POST_L={en:"Post Your Job Here FREE",hi:"अपनी नौकरी यहाँ FREE डालें",te:"మీ ఉద్యోగ ప్రకటన ఇక్కడ FREE గా ఇవ్వండి"};
+// phones, front page (owner, 31 Dec 2026): the search box sits between More and Telegram; it shares its words with the front page's own search
+function HeadSearch({lang}){
+  const [v,setV]=useState("");
+  useEffect(()=>{const f=e=>setV(e.detail);window.addEventListener("jgw-found",f);return()=>window.removeEventListener("jgw-found",f);},[]);
+  const put=x=>{setV(x);window.dispatchEvent(new CustomEvent("jgw-find",{detail:x}));};
+  return(<form className="jgfind" role="search" onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{background:"#fff",minWidth:0}}>
+    <input type="search" value={v} onChange={e=>put(e.target.value)} placeholder={L3({en:"Search jobs",hi:"नौकरी खोजें",te:"ఉద్యోగాలు వెతకండి"},lang)} aria-label="Search" style={{flex:1,width:"100%",minWidth:0,border:0,outline:"none",borderRadius:999,padding:"0 8px",fontSize:16,color:C.navy,background:"#fff"}}/>
+  </form>);
+}
 function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
   const T=o=>L3(o,lang), go=x=>inApp(()=>pickState(x)), narrow=useNarrow();
   const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:42,padding:"0 15px",display:"inline-flex",alignItems:"center",background:"none",cursor:"pointer",whiteSpace:"nowrap"};
@@ -2086,6 +2095,8 @@ function HomePage({setPage,setSelectedJob}){
     else if(window.location.pathname==="/"){c.href="https://www.jobguruworld.com/";document.title=HOME_TITLE;}
   }catch(e){}},[st]);
   useEffect(()=>{const f=e=>{startTransition(()=>{setSt(e.detail);setSearch("");});window.__jgwState=null;};window.addEventListener("jgw-state",f);return()=>window.removeEventListener("jgw-state",f);},[]);
+  useEffect(()=>{const f=e=>setSearch(e.detail);window.addEventListener("jgw-find",f);return()=>window.removeEventListener("jgw-find",f);},[]);
+  useEffect(()=>{window.dispatchEvent(new CustomEvent("jgw-found",{detail:search}));},[search]);
   const pickState=x=>{startTransition(()=>{setSt(x);setSearch("");});try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){}};
   const jobs=useLiveJobs();
   const rawRes=useLiveCategory("result",false);
@@ -2882,7 +2893,7 @@ function Site(){
         @media(max-width:720px){.jgtabs{flex-wrap:wrap!important;overflow-x:visible!important;gap:5px 4px!important;justify-content:space-between}.jgtabs .jgbrk{display:none}.jgtabs a{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:32px;font-size:clamp(11.5px,3.2vw,15px)!important;padding:2px 8px!important;margin-left:0!important}}
         /* tablets, front page (owner, 31 Dec 2026): logo and languages on top, then the whole menu in one line of its own, nothing hidden */
         @media(min-width:721px) and (max-width:1239px){.jgnavhome{flex-wrap:wrap}.jgnavhome .jglogo{flex:1}.jgnavhome .jgtabs{order:3;flex:1 1 100%!important;justify-content:space-between}}
-        @media(min-width:721px) and (max-width:900px){.jgtabs-home{gap:3px 2px!important}.jgtabs-home a,.jgtabs-home a[href="/photo-resizer"],.jgtabs-home a[href="/age-calculator"]{padding:5px 5px!important;font-size:11.8px!important;margin-left:0!important;letter-spacing:-.01em}}@media(max-width:720px){.jgcsh{display:none!important}.jgtabh{padding:0 12px!important;font-size:15px!important}}
+        @media(min-width:721px) and (max-width:900px){.jgtabs-home{gap:3px 2px!important}.jgtabs-home a,.jgtabs-home a[href="/photo-resizer"],.jgtabs-home a[href="/age-calculator"]{padding:5px 5px!important;font-size:11.8px!important;margin-left:0!important;letter-spacing:-.01em}}@media(max-width:720px){.jgbar-s form{display:none!important}.jgbar-s{gap:5px!important}.jgbar-s>a{flex:1 1 auto!important;justify-content:center;padding:0 5px!important;font-size:clamp(12.5px,3.9vw,18px)!important;font-weight:900!important}.jgbar-s .jgpc{display:none}.jgbar-s .jgph{display:inline}.jgmobrow>.jgfind{flex:30 1 0!important;padding:0 4px!important}.jgmobrow>.jgm4:first-child{padding:0 10px!important}.jgtabs a[href="/exam-calendar"]{order:1}.jgtabs a[href="/photo-resizer"],.jgtabs a[href="/age-calculator"]{order:3}.jgtabs-2l::before{content:"";order:2;flex:0 0 100%;height:0}.jgtabs-2l a[href="/photo-resizer"],.jgtabs-2l a[href="/age-calculator"]{margin-top:-5px}.jgnavhome .jglogo{flex:1 1 0!important;min-width:0}}
         @media(min-width:721px){.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
       `}</style>
 
@@ -2899,7 +2910,7 @@ function Site(){
           </a>
 
           {/* DESKTOP NAV */}
-          <div className={"jgtabs"+(page==="home"&&!curTopic?" jgtabs-home":"")} style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
+          <div className={"jgtabs"+(page==="home"&&!curTopic?" jgtabs-home":"")+(lang!=="en"?" jgtabs-2l":"")} style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
             {MAIN_NAV.filter(([id])=>id!=="answer-keys"||!menuCounts||menuCounts.keys==null||menuCounts.keys>0).map(([id,href])=>(<Fragment key={id}>
               <a href={href} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:14,flexShrink:0}}>
                 {t(id)}
@@ -2933,10 +2944,8 @@ function Site(){
         {/* only these four on phones, in one line, on every page (owner, 27 Dec 2026) */}
         <div className="jgmobrow" style={{background:"rgba(0,0,0,0.28)",padding:"6px 10px",display:"none",gap:4,alignItems:"stretch"}}>
           <button className="jgm4" onClick={()=>{setMoreMenu(o=>!o);setStMenu(false);setLgMenu(false);}} aria-expanded={moreMenu} style={{background:moreMenu?C.gold:"rgba(255,255,255,0.14)",color:moreMenu?"#1e1b4b":"#fff",border:"none",fontFamily:"inherit",fontWeight:800,cursor:"pointer"}}>☰ {L3({en:"More",hi:"और",te:"మరిన్ని"},lang)}</button>
-          {/* front page (owner, 31 Dec 2026): Telangana and Andhra Pradesh are beside the search box, so Central and State take their place here */}
-          {page==="home"&&!curTopic?<>
-            <a className="jgstbtn" href="/central-govt-jobs" onClick={inApp(()=>chooseState(TOPICS.state.find(x=>x[0]==="central-govt-jobs")))} aria-label={L3({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"},lang)} style={{background:C.gold,color:"#1e1b4b",fontWeight:900,textDecoration:"none"}}>{L3({en:"Central",hi:"केंद्र",te:"కేంద్ర"},lang)}</a>
-            <a className="jgstbtn" href="/jobs-by-state" onClick={inApp(openStates)} aria-label={L3({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"},lang)} style={{background:C.gold,color:"#1e1b4b",fontWeight:900,textDecoration:"none"}}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్ర"},lang)} ▾</a></>:stateBtns}
+          {/* front page (owner, 31 Dec 2026): the search box here; Telangana, Andhra Pradesh, Central and State are in one line below */}
+          {page==="home"&&!curTopic?<HeadSearch lang={lang}/>:stateBtns}
           <a className="jgm4 jgtg" href={TG_URL} target="_blank" rel="noopener noreferrer" style={{background:"#1577ab",color:"#fff",fontWeight:800,textDecoration:"none"}}>Telegram</a>
         </div>
         {moreMenu&&<div aria-label="More" style={{background:"#fff",borderTop:`1px solid ${C.border}`,maxHeight:"70vh",overflowY:"auto",boxShadow:"0 8px 18px rgba(0,0,0,0.18)",padding:"10px 10px 12px"}}>
