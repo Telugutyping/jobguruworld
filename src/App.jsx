@@ -1960,7 +1960,7 @@ const resName=(j,lang)=>{const own=lang==="te"?j.teluguTitle:lang==="hi"?j.hindi
 function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walkins,loading,open,setPage,pickState}){
   const T=o=>L3(o,lang), narrow=useNarrow();
   const [edu,setEdu]=useState(null), [box,setBox]=useState("big");
-  const big=jobs.filter(j=>(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts).slice(0,5);
+  const bigAll=jobs.filter(j=>(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts), big=bigAll.slice(0,5);
   const today=toISTDateKey(Date.now());
   const examsAll=[...admits,...jobs.filter(j=>(j.posts||0)>=100),...admissions].filter(j=>/^\d{4}-\d\d-\d\d/.test(j.examDate||"")&&j.examDate.slice(0,10)>=today&&!NOT_EXAM.test(j.title||"")).sort((a,b)=>a.examDate.localeCompare(b.examDate)).filter((j,i,a)=>a.findIndex(x=>examName(x,"en")===examName(j,"en"))===i);
   const perDay={}, exams=pickDated([...examsAll.filter(isBig),...examsAll.filter(j=>!isBig(j))].filter(j=>(perDay[j.examDate]=(perDay[j.examDate]||0)+1)<=2),narrow?5:4); // at most two exams of one day, all-India ones first
@@ -1972,6 +1972,11 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
   const list=(eduTopic?rank.filter(j=>inTopic(eduTopic,j)):rank).slice(0,10);
   const posts=j=>`${j.posts.toLocaleString("en-IN")} ${T(POSTS)}`;
   const bigRows=big.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={boxName(j,lang)} sub={j.lastDate?`${T(LASTDATE)}: ${dayMon(j.lastDate,lang)||j.lastDate}`:null} right={posts(j)}/>);
+  // tablets and computers (owner, 31 Dec 2026): Big jobs as big cards in one line that slides sideways
+  const bigCards=bigAll.slice(0,10).map(j=><a key={j.id} href={hrefIn(j,lang)} onClick={inApp(()=>open(j))} className="jgbigc">
+    <span style={{fontSize:17,fontWeight:800,color:"#1e40af",lineHeight:1.3}}>{boxName(j,lang)}</span>
+    <strong style={{fontSize:26,fontWeight:900,color:"#b3122e",lineHeight:1.1}}>{posts(j)}</strong>
+    {j.lastDate&&<span style={{fontSize:14.5,fontWeight:700,color:"#334155"}}>{T(LASTDATE)}: {dayMon(j.lastDate,lang)||j.lastDate}</span>}</a>);
   const examRows=exams.map(j=>{const p=dateParts(j.examDate,lang);return <LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} left={<span style={{width:lang==="en"?54:72,flexShrink:0,textAlign:"center",background:"#e4ecf8",color:"#123a7a",borderRadius:8,padding:"4px 2px",lineHeight:1.15}}><strong style={{fontSize:19,display:"block"}}>{p.day}</strong><span style={{fontSize:lang==="en"?13:12,fontWeight:700}}>{p.mon}</span></span>}/>;});
   const resRows=res.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={resName(j,lang)}/>);
   const ticketRows=tickets.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} right={dayMon(j.examDate,lang)}/>);
@@ -1981,22 +1986,19 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
   const cur=boxes.find(x=>x[0]===box)||boxes[0];
   const tab=on=>({border:`1px solid ${on?"#123a7a":"#9fb2d0"}`,background:on?"#123a7a":"#fff",color:on?"#fff":"#123a7a",borderRadius:999,minHeight:42,padding:"0 15px",fontSize:14.5,fontWeight:700,cursor:"pointer"});
   return(<div style={{display:"flex",flexDirection:"column",gap:14}}>
-    <style>{`.jgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.jgmain{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}.jglow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}.jgline:hover{text-decoration:underline}
-      @media(max-width:980px){.jgmain{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){.jgedu{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%}}`}</style>
+    <style>{`.jgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.jgmain{display:grid;gap:14px;align-items:start}.jglow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}.jgline:hover{text-decoration:underline}
+      .jgbigs{display:flex;gap:12px;overflow-x:auto;padding:2px 16px 10px;scroll-snap-type:x mandatory}.jgbigc{flex:0 0 240px;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:140px;padding:14px 16px;border:2px solid #f0cf94;border-radius:12px;background:#fff8ec}.jgbigc:hover{border-color:#f59e0b}
+      .jgmain{grid-template-columns:minmax(0,1fr) minmax(280px,36%)}@media(max-width:760px){.jgmain{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){.jgedu{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%}}`}</style>
     {loading?<div style={{...FCARD,minHeight:narrow?388:346}}/>:narrow?(cur&&<section style={{...FCARD,padding:"10px 12px 12px"}}>
       <div style={{display:"flex",gap:2,background:"#eef2f8",borderRadius:9,padding:3,marginBottom:4}}>{boxes.map(x=>{const on=x[0]===cur[0];return <button key={x[0]} type="button" aria-pressed={on} onClick={()=>setBox(x[0])} style={{flex:"1 1 auto",border:0,borderRadius:7,minHeight:44,padding:"2px 4px",fontSize:13.5,lineHeight:1.2,fontWeight:800,cursor:"pointer",background:on?"#123a7a":"transparent",color:on?"#fff":"#123a7a"}}>{x[1]}</button>;})}</div>
       {cur[2]}{cur[3]}
-    </section>):(<div className="jgcards">
-      {bigRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.big)}</h2>{bigRows}</section>}
-      {examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}<a href="/exam-calendar" style={FMORE}>{L3({en:"Full calendar",hi:"पूरा कैलेंडर",te:"పూర్తి క్యాలెండర్"},lang)} →</a></section>}
-      {resRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.results}</h2>{resRows}{more("results","/results",T(HN.allResults))}</section>}
-    </div>)}
+    </section>):(bigCards.length>0&&<section style={{...FCARD,padding:"14px 0 10px"}}><h2 style={{...FH,padding:"0 16px",margin:"0 0 10px"}}>{T(HN.big)}</h2><div className="jgbigs">{bigCards}</div></section>)}
     {loading&&<div style={{height:104,borderRadius:12,background:C.navy}}/>}
     {/* owner, 28 Dec 2026 ("Change the banner"): a post with its own banner picture shows that picture here and opens the post itself */}
     {!loading&&b&&b.bannerImg&&<a href={hrefIn(b,lang)} onClick={inApp(()=>open(b))} className="jgownban" aria-label={`${boxName(b,lang)}: ${posts(b)}`} style={{display:"flex",alignItems:"stretch",borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff",textDecoration:"none"}}>
-      <style>{`.jgownban .t{flex:1 1 auto;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px}.jgownban img{display:block;height:170px;width:auto;flex:0 0 auto}@media(max-width:640px){.jgownban{flex-direction:column}.jgownban img{width:100%;height:auto}.jgownban .t{padding:10px 14px}}`}</style>
-      <span className="t"><strong style={{fontSize:"clamp(17px,2.3vw,23px)",lineHeight:1.2,color:C.gold}}>{boxName(b,lang)}: {posts(b)}</strong><span style={{fontSize:15}}>{T(HN.read)} →</span></span>
-      <img src={b.bannerImg.replace(/\.(webp|jpe?g|png)$/i,"-700.webp")} onError={e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb="1";im.src=b.bannerImg;}}} alt="" width="700" height="368" loading="lazy" decoding="async"/></a>}
+      <style>{`.jgownban{flex-direction:column}.jgownban .t{padding:12px 18px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px}.jgownban img{display:block;width:100%;max-width:900px;height:auto;margin:0 auto}@media(max-width:640px){.jgownban .t{padding:10px 14px}}`}</style>
+      <span className="t"><strong style={{fontSize:"clamp(18px,2.8vw,26px)",lineHeight:1.2,color:C.gold}}>{boxName(b,lang)}: {posts(b)}</strong><span style={{fontSize:16,fontWeight:700}}>{T(HN.read)} →</span></span>
+      <img src={b.bannerImg.replace(/\.(webp|jpe?g|png)$/i,"-700.webp")} srcSet={narrow?undefined:`${b.bannerImg.replace(/\.(webp|jpe?g|png)$/i,"-700.webp")} 700w, ${b.bannerImg} 900w`} sizes={narrow?undefined:"(max-width:930px) 100vw, 900px"} onError={e=>{const im=e.currentTarget;if(!im.dataset.fb){im.dataset.fb="1";im.src=b.bannerImg;}}} alt="" width="700" height="368" loading="lazy" decoding="async"/></a>}
     {!loading&&b&&!b.bannerImg&&<a {...(examPageOf(b)?{href:"/"+examPageOf(b)[0]}:{href:hrefIn(b,lang),onClick:inApp(()=>open(b))})} style={{position:"relative",display:"block",height:104,borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff"}}>
       <img src={`/slides/${slideLook(b).img}.svg`} alt="" width="800" height="300" loading="lazy" style={{position:"absolute",right:0,top:0,width:"58%",height:"100%",objectFit:"cover",objectPosition:"70% 50%"}}/>
       <span style={{position:"absolute",left:0,top:0,bottom:0,width:"66%",background:C.navy,borderRadius:"0 52px 52px 0",padding:"0 18px",display:"flex",flexDirection:"column",justifyContent:"center",gap:3}}>
@@ -2015,6 +2017,9 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
         <a href={eduTopic?"/"+eduTopic[0]:"/jobs"} onClick={inApp(()=>eduTopic?pickState(eduTopic):setPage("jobs"))} style={{...FMORE,padding:14,textAlign:"center"}}>{T(HN.allJobs)} →</a>
       </section>
       <div style={{display:"flex",flexDirection:"column",gap:14}}>
+        {/* tablets and computers (owner, 31 Dec 2026): Results on top, Exam calendar below it, beside the jobs */}
+        {!narrow&&resRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.results}</h2>{resRows}{more("results","/results",T(HN.allResults))}</section>}
+        {!narrow&&examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}<a href="/exam-calendar" style={FMORE}>{L3({en:"Full calendar",hi:"पूरा कैलेंडर",te:"పూర్తి క్యాలెండర్"},lang)} →</a></section>}
         {!narrow&&ticketRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.admit}</h2>{ticketRows}{more("admit","/admit-cards",T(HN.allTickets))}</section>}
         {keys.length>0&&<section style={FCARD}><h2 style={FH}>{h.keys}</h2>{keys.slice(0,5).map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={resName(j,lang)}/>)}<a href="/answer-keys" style={FMORE}>{h.keys} →</a></section>}
         {soon.length>0&&<section style={{...FCARD,background:"#fff4e0",border:"1px solid #f0cf94"}}><h2 style={FH}>{h.soon}</h2>{soon.slice(0,8).map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={boxName(j,lang)} right={dayMon(j.lastDate,lang)}/>)}</section>}
