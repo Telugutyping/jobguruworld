@@ -1918,15 +1918,20 @@ const STATE_STRIP=[
   ["degree",{en:"Any Degree",hi:"डिग्री",te:"డిగ్రీ"},eduTest("degree-jobs"),true,"degree-jobs"],
   ["private",{en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},j=>j.type==="Private",true,null]
 ];
-function StateStrip({lang,st,jobs,results,admits,sub,setSub}){
-  const mine=[...jobs,...results,...admits].filter((j,i,a)=>inState(st[0],st[1],j)&&a.findIndex(y=>y.id===j.id)===i);
+function StateStrip({lang,st,jobs,results,admits,sub,setSub,filter,pickState,setSearch}){
+  const mine=filter?[...jobs,...results,...admits].filter((j,i,a)=>inState(st[0],st[1],j)&&a.findIndex(y=>y.id===j.id)===i):[];
   const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:40,padding:"0 13px",display:"inline-flex",alignItems:"center",gap:6,background:"none",cursor:"pointer",whiteSpace:"nowrap"};
   const on={...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:900};
   const n=x=>mine.filter(j=>(!x[3]||j.category==="job")&&x[2](j)).length;
   return(<nav aria-label={L3({en:"Job types",hi:"नौकरी के प्रकार",te:"ఉద్యోగ రకాలు"},lang)} style={{background:"#123a7a",borderRadius:12,padding:"10px 10px",marginBottom:10}}>
     <div className="jgquick jgbar-p">
-      <button type="button" onClick={()=>setSub(null)} aria-pressed={!sub} style={!sub?on:pill}>{L3({en:"All",hi:"सभी",te:"అన్నీ"},lang)}</button>
-      {STATE_STRIP.map(x=>{const c=n(x);return <button key={x[0]} type="button" onClick={()=>setSub(sub===x[0]?null:x[0])} aria-pressed={sub===x[0]} style={sub===x[0]?on:pill}>{L3(x[1],lang)}<span style={{fontSize:12.5,fontWeight:800,opacity:.8}}>{c}</span></button>;})}
+      {filter?<button type="button" onClick={()=>setSub(null)} aria-pressed={!sub} style={!sub?on:pill}>{L3({en:"All",hi:"सभी",te:"అన్నీ"},lang)}</button>
+:null}
+      {filter?STATE_STRIP.map(x=>{const c=n(x);return <button key={x[0]} type="button" onClick={()=>setSub(sub===x[0]?null:x[0])} aria-pressed={sub===x[0]} style={sub===x[0]?on:pill}>{L3(x[1],lang)}<span style={{fontSize:12.5,fontWeight:800,opacity:.8}}>{c}</span></button>;})
+      :STATE_STRIP.map(x=>{const t=x[4]&&ALL_TOPICS().find(y=>y[0]===x[4]),cur=t&&st[0]===t[0];
+        if(t) return <a key={x[0]} href={"/"+t[0]} onClick={inApp(()=>pickState(t))} aria-current={cur?"page":undefined} style={cur?on:pill}>{L3(x[1],lang)}</a>;
+        if(x[0]==="private") return <a key={x[0]} href="/private-jobs" style={pill}>{L3(x[1],lang)}</a>;
+        return <button key={x[0]} type="button" onClick={()=>setSearch("SSC")} style={pill}>{L3(x[1],lang)}</button>;})}
     </div>
   </nav>);
 }
@@ -2149,7 +2154,9 @@ function HomePage({setPage,setSelectedJob}){
   const soon3=soon.filter(j=>j.daysLeft<=3&&!isWalkin(j));
   const latest=jobs.filter(j=>!isWalkin(j)&&!soon3.includes(j));
   const plain=!isTopic(st)&&!st; // the front page itself: no topic, state or special list open
-  const stripOn=isTopic(st)&&STRIP_STATES.includes(st[0]);
+  // owner, 31 Dec 2026: the same job type strip on every job page, so a student can move between them from anywhere;
+  // on Telangana and AP it filters that state's jobs, on the other pages each button opens that kind of job
+  const stripOn=isTopic(st)&&topicGroup(st)!=="keys", stripFilter=stripOn&&STRIP_STATES.includes(st[0]);
   // Trending: the biggest all-India recruitments and the newest all-India results, in turn
   const tj=jobs.filter(j=>isBig(j)&&(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts), tr=results.filter(isBig);
   const trending=[tj[0],tr[0],tj[1],tr[1]].filter(Boolean), narrow=useNarrow();
@@ -2178,7 +2185,7 @@ function HomePage({setPage,setSelectedJob}){
       {plain&&!q&&<NewYear/>}
       {plain&&!q&&hotLine.length>0&&<NewsLine items={hotLine} open={open} lang={lang}/>}
       {plain&&!q&&rawNews===null&&<div className="jgtick"/>}
-      {stripOn&&<StateStrip lang={lang} st={st} jobs={jobs} results={results} admits={admits} sub={sub} setSub={setSub}/>}
+      {stripOn&&<StateStrip lang={lang} st={st} jobs={jobs} results={results} admits={admits} sub={sub} setSub={setSub} filter={stripFilter} pickState={pickState} setSearch={setSearch}/>}
       {/* phones: search, Central and State in one line at the top, as on the front page (owner, 27 Dec 2026) */}
       {!plain&&narrow&&<div style={{display:"flex",gap:8,background:"#123a7a",borderRadius:12,padding:10,marginBottom:10}}>
         <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search",hi:"खोजें",te:"వెతకండి"},lang)} aria-label="Search" style={{flex:1,minWidth:0,height:42,border:0,borderRadius:999,padding:"0 16px",fontSize:16,color:C.navy,background:"#fff",outline:"none"}}/>
@@ -2204,7 +2211,7 @@ function HomePage({setPage,setSelectedJob}){
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
           {pj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
           {!pj.length&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Private company jobs and interviews will show here. We post only from a company's own official careers page, never ads that ask you for money.",hi:"प्राइवेट कंपनियों की नौकरियाँ और इंटरव्यू यहाँ दिखेंगे। हम केवल कंपनी की अपनी आधिकारिक करियर साइट से पोस्ट करते हैं, पैसे माँगने वाले विज्ञापन कभी नहीं।",te:"ప్రైవేట్ కంపెనీ ఉద్యోగాలు, ఇంటర్వ్యూలు ఇక్కడ కనిపిస్తాయి. కంపెనీ సొంత అధికారిక కెరీర్ పేజీ నుండి మాత్రమే పోస్ట్ చేస్తాం, డబ్బులు అడిగే ప్రకటనలు ఎప్పుడూ కాదు."},lang)}</li>}
-        </Box>);})():!q&&st?(()=>{const g=topicGroup(st),sp=stripOn&&sub?STATE_STRIP.find(x=>x[0]===sub):null,sj=(g==="keys"?[]:jobs.filter(j=>inTopic(st,j))).filter(j=>!sp||sp[2](j)),sr=(g==="edu"?[]:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i)).filter(j=>!sp||(!sp[3]&&sp[2](j)));return(<>
+        </Box>);})():!q&&st?(()=>{const g=topicGroup(st),sp=stripFilter&&sub?STATE_STRIP.find(x=>x[0]===sub):null,sj=(g==="keys"?[]:jobs.filter(j=>inTopic(st,j))).filter(j=>!sp||sp[2](j)),sr=(g==="edu"?[]:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i)).filter(j=>!sp||(!sp[3]&&sp[2](j)));return(<>
           {EXAM_LINKS.filter(x=>x[2]===st[0]).map(x=><a key={x[0]} href={"/"+x[0]} style={{display:"block",background:"#fff4e0",border:"1px solid #f0cf94",borderRadius:12,padding:"13px 16px",marginBottom:12,color:"#7c2d12",fontSize:16.5,fontWeight:800}}>{x[1]}: {L3({en:"form dates, syllabus, result and cut-off on one page",hi:"फॉर्म की तारीख, सिलेबस, रिजल्ट और कट-ऑफ एक ही पेज पर",te:"ఫారమ్ తేదీలు, సిలబస్, ఫలితం, కటాఫ్ ఒకే పేజీలో"},lang)} →</a>)}
         <Box title={`${topicName(st,lang)}${sp?" · "+L3(sp[1],lang):""} (${sj.length+sr.length})`} color={C.navyMid} ulClass={sj.length>1?"jgtwo":undefined}>
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {topicGroup(st)==="state"?L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang):L3({en:"Show all jobs",hi:"सभी नौकरियाँ दिखाएँ",te:"అన్ని ఉద్యోగాలు చూపించు"},lang)}</button></li>
