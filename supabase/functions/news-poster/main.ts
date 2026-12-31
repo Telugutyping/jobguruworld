@@ -478,10 +478,15 @@ async function sortFree() {
 }
 async function triage() {
   if (geminiOver() && !onlyWriter && (spent.Gemma || !env("GEMINI_API_KEY") || !BACKUPS.some((b) => b.name === "Gemma" && !b.trial))) return await sortFree(); // 27 Dec 2026: once Gemma writes live and is free, it sorts too; the small backups never sort
-  const { data: items } = await db.from("news_finder_items").select("id,title,organisation,kind,region,vacancies,last_date,fails,found_at").eq("status", "new").order("id").limit(20); // 24 Dec 2026: 20 at a time, so the free writer answers for every item
+  // 31 Dec 2026: items the writer left out of a long answer are asked again in a short list of 5, biggest first, on about every second turn; big jobs (124, 985, 1,712 posts) were lost after 3 tries in the same long list
+  const cols = "id,title,organisation,kind,region,vacancies,last_date,fails,found_at", fresh = () => db.from("news_finder_items").select(cols).eq("status", "new");
+  const { data: left } = await fresh().gt("fails", 0).order("fails").order("vacancies", { ascending: false, nullsFirst: false }).order("id").limit(5);
+  const again = !!left?.length && Math.random() < 0.5;
+  let items: any[] | null = again ? left : (await fresh().eq("fails", 0).order("id").limit(20)).data; // 24 Dec 2026: 20 at a time, so the free writer answers for every item
+  if (!items?.length && left?.length) items = left;
   if (!items?.length) return "";
   // one request sorts up to 20 items, so a few ordinary jobs wait up to an hour for company; results, hall tickets and changes never wait
-  if (items.length < 10 && !items.some((x: any) => x.kind !== "job") && Date.now() - Date.parse(items[0].found_at) < 3600_000) return "";
+  if (items.length < 10 && !items[0].fails && !items.some((x: any) => x.kind !== "job") && Date.now() - Date.parse(items[0].found_at) < 3600_000) return "";
   const { data: have0 } = await db.from("updates").select("title_en,organization,category,created_at").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).limit(300);
   const newsKind = (k: string) => ["result", "admit", "key"].includes(k), old3 = (d: any) => d && Date.now() - Date.parse(d) > 3 * 864e5; // 29 Dec 2026: an older result or hall ticket is another stage, not the same news
   const have = (have0 || []).filter((x: any) => !(newsKind(x.category) && old3(x.created_at)));
@@ -500,8 +505,8 @@ async function triage() {
   let ready = 0;
   for (const it of items) {
     const x: any = by.get(it.id);
-    // an item the writer left out of its answer is tried again on the next run, and only skipped after 3 tries
-    if (!x) { const f = (it.fails || 0) + 1; await db.from("news_finder_items").update(f >= 3 ? { status: "skipped", notes: "not sorted", fails: 0 } : { fails: f }).eq("id", it.id); continue; }
+    // an item the writer left out of its answer is tried again on the next run, and only skipped after 6 tries (31 Dec 2026: 3 before)
+    if (!x) { const f = (it.fails || 0) + 1; await db.from("news_finder_items").update(f >= 6 ? { status: "skipped", notes: "not sorted", fails: 0 } : { fails: f }).eq("id", it.id); continue; }
     const region = WEIGHT[x.region] ? x.region : it.region || "central"; let dup = String(x.same_as || "").trim();
     if (dup) { const twinItem: any = /^\d+$/.test(dup) ? items.find((y: any) => y.id === num(dup)) : null; // 28 Dec 2026: a "same" of another office is not the same
       if (!sameTwinOffice(`${x.org || ""} ${it.organisation || ""}`, twinItem ? `${twinItem.title} ${twinItem.organisation || ""}` : dup)) dup = ""; }
