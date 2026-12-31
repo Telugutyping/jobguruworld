@@ -1915,6 +1915,8 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
       <form onSubmit={e=>{e.preventDefault();try{document.activeElement.blur();}catch(x){}}} style={{flex:1,minWidth:0,display:"flex",background:"#fff",borderRadius:999,padding:"0 6px",height:42}}>
         <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={T(narrow?{en:"Search",hi:"खोजें",te:"వెతకండి"}:{en:"Search jobs",hi:"नौकरी खोजें",te:"ఉద్యోగాలు వెతకండి"})} aria-label="Search" style={{flex:1,minWidth:0,border:0,borderRadius:999,padding:"0 10px",fontSize:16,color:C.navy,background:"#fff"}}/>
       </form>
+      {/* tablets only (owner, 31 Dec 2026): search, Telangana, Andhra Pradesh, Central, State in one line */}
+      {["telangana-govt-jobs","andhra-pradesh-govt-jobs"].map(k=>TOPICS.state.find(x=>x[0]===k)).filter(Boolean).map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} className="jgtabh" style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:900,fontSize:16}}>{x[2]}</a>)}
       {/* owner, 27 Dec 2026: beside the search box, the sections most aspirants use; Central Govt first (open to every state) */}
       {[TOPICS.state.find(x=>x[0]==="central-govt-jobs")].map(x=><a key={x[0]} href={"/"+x[0]} onClick={go(x)} aria-label={T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})} style={{...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:800}}><span className="jgpc">{T({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"})}</span><span className="jgph">{T({en:"Central",hi:"केंद्र",te:"కేంద్ర"})}</span></a>)}
       {/* the one State option on the front page, beside Central Govt (owner, 27 Dec 2026, evening); other pages keep it in the menu */}
@@ -2824,6 +2826,7 @@ function Site(){
         a{text-decoration:none}
         /* tablets and computers (wider than 720px): the top menu goes onto a second line when it does not fit, so Photo Resizer and Age Calculator
            are never hidden behind the language buttons (owner, 25 Dec 2026); phones keep the sliding row */
+        .jgtabh{display:none!important}@media(min-width:721px) and (max-width:899px){.jgtabh{display:inline-flex!important}.jgtabst-home{display:none!important}}
         @media(min-width:721px){.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
       `}</style>
 
@@ -2852,7 +2855,7 @@ function Site(){
             {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
               <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
             {/* computers: the two state buttons beside Age Calculator (owner, 27 Dec 2026); phones keep them in the More row */}
-            <span className="jgtabst" style={{display:"inline-flex",gap:6,marginLeft:8,alignItems:"center",flexShrink:0}}>{stateBtns}{!(page==="home"&&(!curTopic||narrowTop))&&allStates}</span>
+            <span className={"jgtabst"+(page==="home"&&!curTopic?" jgtabst-home":"")} style={{display:"inline-flex",gap:6,marginLeft:8,alignItems:"center",flexShrink:0}}>{stateBtns}{!(page==="home"&&(!curTopic||narrowTop))&&allStates}</span>
           </div>
 
           <div style={{display:"flex",alignItems:"center",flexShrink:0}}>
