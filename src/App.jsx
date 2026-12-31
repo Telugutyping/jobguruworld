@@ -2833,6 +2833,9 @@ function Site(){
            are never hidden behind the language buttons (owner, 25 Dec 2026); phones keep the sliding row */
         .jgtabh{display:none!important}@media(min-width:721px) and (max-width:899px){.jgtabh{display:inline-flex!important}.jgtabst-home{display:none!important}}
         @media(min-width:721px){.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
+        /* tablets (owner, 31 Dec 2026): logo and languages on the first line, the whole menu below them across the full width,
+           so the menu items are not squeezed into three short lines beside the logo */
+        @media(min-width:721px) and (max-width:899px){.jgnavbar{flex-wrap:wrap;row-gap:2px}.jglogo{flex:1}.jgtabs{order:3;flex:1 1 100%!important;column-gap:2px}.jgbrk{display:none!important}}
       `}</style>
 
       {/* NAVIGATION */}
