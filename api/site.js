@@ -866,6 +866,8 @@ export default async function handler(req, res) {
     }
     if (r.category === 'job') art = withPlace(art, placeOf(r));
     art = readableLinks(art);
+    // the article's Google Fonts stylesheet no longer holds up the page: the text shows at once in the phone's own font and the Telugu/Hindi font swaps in when it arrives (WhatsApp links opened slowly, 31 Dec 2026)
+    art = art.replace(/<link\s+href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)"\s+rel="stylesheet"\s*\/?>/g, (m, u) => `<link rel="stylesheet" href="${u}" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="${u}"></noscript>`);
     art = art.replace(/sizes="\(max-width: 720px\) 100vw, 680px"/g, 'sizes="(max-width: 720px) 60vw, 680px"'); // phones take the small picture (26 KB, not 62 KB)
     const page = jobPage(r, art, lang).replace(/<p class="jgend"><a href="\/latest">/, m => (r.category === 'guide' ? '' : toolCards(lang)) + langLinks(r, art, lang) + relatedBlock(r, more, lang) + stateLink(r, lang) + m);
     return html(200, page, KIND[r.category] ? (late ? 30 : 300) : 1, KIND[r.category] ? 86400 : 600); // job pages: the saved copy at once, a fresh one made in the background (26 Dec 2026)
