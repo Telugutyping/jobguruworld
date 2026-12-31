@@ -1902,6 +1902,34 @@ function CentralState({lang,goCentral,on}){
   return(<><a href="/central-govt-jobs" className="jgcs" onClick={goCentral} aria-current={on?"page":undefined} aria-label={L3({en:"Central Govt Jobs",hi:"केंद्र सरकार नौकरी",te:"కేంద్ర ఉద్యోగాలు"},lang)} style={on?{...b,background:"#fff"}:b}>{L3({en:"Central",hi:"केंद्र",te:"కేంద్ర"},lang)}</a>
     <a href="/jobs-by-state" className="jgcs" onClick={inApp(openStates)} aria-label={L3({en:"State Govt Jobs",hi:"राज्य सरकार नौकरी",te:"రాష్ట్ర ఉద్యోగాలు"},lang)} style={b}>{L3({en:"State",hi:"राज्य",te:"రాష్ట్ర"},lang)} ▾</a></>);}
 const PRIV_L={en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"}, POST_L={en:"Post Your Job Here FREE",hi:"अपनी नौकरी यहाँ FREE डालें",te:"మీ ఉద్యోగ ప్రకటన ఇక్కడ FREE గా ఇవ్వండి"};
+// Job type strip for the Telangana and Andhra Pradesh pages (owner, 31 Dec 2026): the same kinds as the front page's second row,
+// shown above the search box; a tap shows that kind of job in this state only. [key, name, test, jobs only, all-India page]
+const STRIP_STATES=["telangana-govt-jobs","andhra-pradesh-govt-jobs"];
+const secTest=k=>j=>inTopic(TOPICS.sector.find(x=>x[0]===k),j), eduTest=k=>j=>has_(EDU_TEST[k],j.qual);
+const STATE_STRIP=[
+  ["railway",{en:"Railway",hi:"रेलवे",te:"రైల్వే"},secTest("railway-jobs"),false,"railway-jobs"],
+  ["bank",{en:"Bank",hi:"बैंक",te:"బ్యాంకు"},secTest("bank-jobs"),false,"bank-jobs"],
+  ["ssc",{en:"SSC",hi:"SSC",te:"SSC"},j=>/\bSSC\b|Staff Selection/i.test(`${j.title||""} ${j.orgCode||""} ${j.org||""}`),false,null],
+  ["police",{en:"Police",hi:"पुलिस",te:"పోలీస్"},secTest("police-jobs"),false,"police-jobs"],
+  ["teaching",{en:"Teaching",hi:"शिक्षक",te:"టీచింగ్"},secTest("teaching-jobs"),false,"teaching-jobs"],
+  ["defence",{en:"Defence",hi:"रक्षा",te:"రక్షణ"},secTest("defence-jobs"),false,"defence-jobs"],
+  ["10th",{en:"10th Pass",hi:"10वीं पास",te:"10వ తరగతి"},eduTest("10th-pass-jobs"),true,"10th-pass-jobs"],
+  ["12th",{en:"12th / Inter",hi:"12वीं पास",te:"ఇంటర్"},eduTest("12th-pass-jobs"),true,"12th-pass-jobs"],
+  ["degree",{en:"Any Degree",hi:"डिग्री",te:"డిగ్రీ"},eduTest("degree-jobs"),true,"degree-jobs"],
+  ["private",{en:"Private Jobs",hi:"प्राइवेट नौकरियाँ",te:"ప్రైవేట్ ఉద్యోగాలు"},j=>j.type==="Private",true,null]
+];
+function StateStrip({lang,st,jobs,results,admits,sub,setSub}){
+  const mine=[...jobs,...results,...admits].filter((j,i,a)=>inState(st[0],st[1],j)&&a.findIndex(y=>y.id===j.id)===i);
+  const pill={border:"1px solid #7f9ccb",borderRadius:999,color:"#fff",fontWeight:700,fontSize:15,minHeight:40,padding:"0 13px",display:"inline-flex",alignItems:"center",gap:6,background:"none",cursor:"pointer",whiteSpace:"nowrap"};
+  const on={...pill,background:C.gold,border:`1px solid ${C.gold}`,color:"#1e1b4b",fontWeight:900};
+  const n=x=>mine.filter(j=>(!x[3]||j.category==="job")&&x[2](j)).length;
+  return(<nav aria-label={L3({en:"Job types",hi:"नौकरी के प्रकार",te:"ఉద్యోగ రకాలు"},lang)} style={{background:"#123a7a",borderRadius:12,padding:"10px 10px",marginBottom:10}}>
+    <div className="jgquick jgbar-p">
+      <button type="button" onClick={()=>setSub(null)} aria-pressed={!sub} style={!sub?on:pill}>{L3({en:"All",hi:"सभी",te:"అన్నీ"},lang)}</button>
+      {STATE_STRIP.map(x=>{const c=n(x);return <button key={x[0]} type="button" onClick={()=>setSub(sub===x[0]?null:x[0])} aria-pressed={sub===x[0]} style={sub===x[0]?on:pill}>{L3(x[1],lang)}<span style={{fontSize:12.5,fontWeight:800,opacity:.8}}>{c}</span></button>;})}
+    </div>
+  </nav>);
+}
 // phones, front page (owner, 31 Dec 2026): the search box sits between More and Telegram; it shares its words with the front page's own search
 function HeadSearch({lang}){
   const [v,setV]=useState("");
@@ -2108,7 +2136,9 @@ function HomePage({setPage,setSelectedJob}){
   const jobNews=(rawNews||[]).filter(j=>!j.createdAt||Date.now()-Date.parse(j.createdAt)<45*864e5).slice(0,10);
   // a topic page opens on its Jobs tab (her video report, Dec 23: never mix jobs and results in one list)
   const [tTab,setTTab]=useState("jobs");
-  useEffect(()=>{setTTab("jobs");},[st]);
+  // job type strip on the Telangana and Andhra Pradesh pages (owner, 31 Dec 2026): a tap shows that kind of job in this state only
+  const [sub,setSub]=useState(null);
+  useEffect(()=>{setTTab("jobs");setSub(null);},[st]);
   const results=(rawRes||[]).slice().sort((x,y)=>String(y.resultDate||y.createdAt||"").localeCompare(String(x.resultDate||x.createdAt||"")));
   const open=useCallback(j=>{startTransition(()=>{setSelectedJob(j);setPage("job-detail");});},[setSelectedJob,setPage]);
   const isKey=j=>/answer\s*key/i.test(j.title||"");
@@ -2119,6 +2149,7 @@ function HomePage({setPage,setSelectedJob}){
   const soon3=soon.filter(j=>j.daysLeft<=3&&!isWalkin(j));
   const latest=jobs.filter(j=>!isWalkin(j)&&!soon3.includes(j));
   const plain=!isTopic(st)&&!st; // the front page itself: no topic, state or special list open
+  const stripOn=isTopic(st)&&STRIP_STATES.includes(st[0]);
   // Trending: the biggest all-India recruitments and the newest all-India results, in turn
   const tj=jobs.filter(j=>isBig(j)&&(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts), tr=results.filter(isBig);
   const trending=[tj[0],tr[0],tj[1],tr[1]].filter(Boolean), narrow=useNarrow();
@@ -2147,6 +2178,7 @@ function HomePage({setPage,setSelectedJob}){
       {plain&&!q&&<NewYear/>}
       {plain&&!q&&hotLine.length>0&&<NewsLine items={hotLine} open={open} lang={lang}/>}
       {plain&&!q&&rawNews===null&&<div className="jgtick"/>}
+      {stripOn&&<StateStrip lang={lang} st={st} jobs={jobs} results={results} admits={admits} sub={sub} setSub={setSub}/>}
       {/* phones: search, Central and State in one line at the top, as on the front page (owner, 27 Dec 2026) */}
       {!plain&&narrow&&<div style={{display:"flex",gap:8,background:"#123a7a",borderRadius:12,padding:10,marginBottom:10}}>
         <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={L3({en:"Search",hi:"खोजें",te:"వెతకండి"},lang)} aria-label="Search" style={{flex:1,minWidth:0,height:42,border:0,borderRadius:999,padding:"0 16px",fontSize:16,color:C.navy,background:"#fff",outline:"none"}}/>
@@ -2172,9 +2204,9 @@ function HomePage({setPage,setSelectedJob}){
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {L3({en:"Close",hi:"बंद करें",te:"మూసివేయి"},lang)}</button></li>
           {pj.map(j=><JobRow key={j.id} job={j} open={open}/>)}
           {!pj.length&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Private company jobs and interviews will show here. We post only from a company's own official careers page, never ads that ask you for money.",hi:"प्राइवेट कंपनियों की नौकरियाँ और इंटरव्यू यहाँ दिखेंगे। हम केवल कंपनी की अपनी आधिकारिक करियर साइट से पोस्ट करते हैं, पैसे माँगने वाले विज्ञापन कभी नहीं।",te:"ప్రైవేట్ కంపెనీ ఉద్యోగాలు, ఇంటర్వ్యూలు ఇక్కడ కనిపిస్తాయి. కంపెనీ సొంత అధికారిక కెరీర్ పేజీ నుండి మాత్రమే పోస్ట్ చేస్తాం, డబ్బులు అడిగే ప్రకటనలు ఎప్పుడూ కాదు."},lang)}</li>}
-        </Box>);})():!q&&st?(()=>{const g=topicGroup(st),sj=g==="keys"?[]:jobs.filter(j=>inTopic(st,j)),sr=g==="edu"?[]:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i);return(<>
+        </Box>);})():!q&&st?(()=>{const g=topicGroup(st),sp=stripOn&&sub?STATE_STRIP.find(x=>x[0]===sub):null,sj=(g==="keys"?[]:jobs.filter(j=>inTopic(st,j))).filter(j=>!sp||sp[2](j)),sr=(g==="edu"?[]:[...results,...admits,...(g==="keys"?keysRaw:[])].filter((j,i,a)=>inTopic(st,j)&&a.findIndex(y=>y.id===j.id)===i)).filter(j=>!sp||(!sp[3]&&sp[2](j)));return(<>
           {EXAM_LINKS.filter(x=>x[2]===st[0]).map(x=><a key={x[0]} href={"/"+x[0]} style={{display:"block",background:"#fff4e0",border:"1px solid #f0cf94",borderRadius:12,padding:"13px 16px",marginBottom:12,color:"#7c2d12",fontSize:16.5,fontWeight:800}}>{x[1]}: {L3({en:"form dates, syllabus, result and cut-off on one page",hi:"फॉर्म की तारीख, सिलेबस, रिजल्ट और कट-ऑफ एक ही पेज पर",te:"ఫారమ్ తేదీలు, సిలబస్, ఫలితం, కటాఫ్ ఒకే పేజీలో"},lang)} →</a>)}
-        <Box title={`${topicName(st,lang)} (${sj.length+sr.length})`} color={C.navyMid} ulClass={sj.length>1?"jgtwo":undefined}>
+        <Box title={`${topicName(st,lang)}${sp?" · "+L3(sp[1],lang):""} (${sj.length+sr.length})`} color={C.navyMid} ulClass={sj.length>1?"jgtwo":undefined}>
           <li style={{listStyle:"none",padding:"6px 12px",textAlign:"right"}}><button onClick={()=>setSt(null)} style={{background:"none",border:"none",color:C.blue,fontWeight:800,fontSize:14,cursor:"pointer"}}>✕ {topicGroup(st)==="state"?L3({en:"Show all states",hi:"सभी राज्य दिखाएँ",te:"అన్ని రాష్ట్రాలు చూపించు"},lang):L3({en:"Show all jobs",hi:"सभी नौकरियाँ दिखाएँ",te:"అన్ని ఉద్యోగాలు చూపించు"},lang)}</button></li>
           {(()=>{const rr=sr.filter(j=>j.category!=="admit"),aa=sr.filter(j=>j.category==="admit");
             const tabs=[["jobs",{en:"Jobs",hi:"नौकरियाँ",te:"ఉద్యోగాలు"},sj.length],["results",{en:"Results",hi:"रिजल्ट",te:"ఫలితాలు"},rr.length],["admit",{en:"Hall Tickets",hi:"हॉल टिकट",te:"హాల్ టికెట్లు"},aa.length]].filter(x=>x[2]>0);
@@ -2186,7 +2218,8 @@ function HomePage({setPage,setSelectedJob}){
               {cur==="admit"&&aa.map(j=><NewsRow key={"n"+j.id} item={j} open={open}/>)}
             </>);})()}
           {!sj.length&&!sr.length&&topicGroup(st)!=="state"&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:"Nothing is open on this topic right now. New posts show here as soon as they are released.",hi:"अभी इस विषय पर कुछ भी खुला नहीं है। नई पोस्ट आते ही यहाँ दिखेंगी।",te:"ప్రస్తుతం ఈ విభాగంలో తెరిచి ఉన్నవి లేవు. కొత్తవి రాగానే ఇక్కడ కనిపిస్తాయి."},lang)}</li>}
-          {!sj.length&&!sr.length&&topicGroup(st)==="state"&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:`No open jobs in ${st[1]} right now. Central Government jobs are open to candidates from every state.`,hi:`अभी ${st[3]} में कोई खुली नौकरी नहीं है। केंद्र सरकार की नौकरियाँ हर राज्य के उम्मीदवारों के लिए खुली हैं।`,te:`ప్రస్తుతం ${st[2]}లో తెరిచి ఉన్న ఉద్యోగాలు లేవు. కేంద్ర ప్రభుత్వ ఉద్యోగాలు అన్ని రాష్ట్రాల వారికీ ఉంటాయి.`},lang)}{st[0]!=="central-govt-jobs"&&<> <a href="/central-govt-jobs" onClick={inApp(()=>pickState(TOPICS.state[0]))} style={{color:C.blue,fontWeight:700}}>{topicName(TOPICS.state[0],lang)}</a></>}</li>}
+          {sp&&!sj.length&&!sr.length&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:`No ${L3(sp[1],"en")} jobs open in ${st[1]} right now.`,hi:`अभी ${st[3]} में ${L3(sp[1],"hi")} की कोई खुली नौकरी नहीं है।`,te:`ప్రస్తుతం ${st[2]}లో ${L3(sp[1],"te")} ఉద్యోగాలు లేవు.`},lang)} {(sp[4]||sp[0]==="private")&&<a href={sp[4]?"/"+sp[4]:"/private-jobs"} onClick={sp[4]?inApp(()=>pickState(ALL_TOPICS().find(x=>x[0]===sp[4]))):undefined} style={{color:C.blue,fontWeight:800}}>{L3({en:`See all-India ${L3(sp[1],"en")} jobs`,hi:`पूरे भारत की ${L3(sp[1],"hi")} नौकरियाँ देखें`,te:`భారతదేశం మొత్తం ${L3(sp[1],"te")} ఉద్యోగాలు చూడండి`},lang)} →</a>}</li>}
+          {!sp&&!sj.length&&!sr.length&&topicGroup(st)==="state"&&<li style={{listStyle:"none",padding:12,fontSize:15,color:C.muted}}>{L3({en:`No open jobs in ${st[1]} right now. Central Government jobs are open to candidates from every state.`,hi:`अभी ${st[3]} में कोई खुली नौकरी नहीं है। केंद्र सरकार की नौकरियाँ हर राज्य के उम्मीदवारों के लिए खुली हैं।`,te:`ప్రస్తుతం ${st[2]}లో తెరిచి ఉన్న ఉద్యోగాలు లేవు. కేంద్ర ప్రభుత్వ ఉద్యోగాలు అన్ని రాష్ట్రాల వారికీ ఉంటాయి.`},lang)}{st[0]!=="central-govt-jobs"&&<> <a href="/central-govt-jobs" onClick={inApp(()=>pickState(TOPICS.state[0]))} style={{color:C.blue,fontWeight:700}}>{topicName(TOPICS.state[0],lang)}</a></>}</li>}
         </Box>
         {lang==="en"&&window.__jgTopic&&window.__jgTopic.path==="/"+st[0]&&window.__jgTopic.facts&&<div dangerouslySetInnerHTML={{__html:window.__jgTopic.facts}}/>}</>);})():q?(
         <Box title={`${h.found} (${found.length})`} color={C.navyMid}>
