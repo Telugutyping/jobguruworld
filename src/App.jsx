@@ -1053,20 +1053,16 @@ function CopyByHand({text,lang,onClose}){
 
 // Dec 30 her ask: a big RRB Group D box on every page of the site (not on post 242 itself, and not on the front page, whose big banner already shows it), until applications close
 const RRB_ID=242, RRB_CLOSE=Date.parse("2027-02-03T23:59:00+05:30");
+// owner, 31 Dec 2026 ("put original RRB Group D 2026 banner, not this dummy"): the box is the real RRB Group D poster, the same picture as the front page
+const RRB_IMG="/images/rrb-group-d-2026-27-aspirants";
 function RrbGroupDBox({job,lang}){
   if(job&&job.id===RRB_ID||Date.now()>RRB_CLOSE) return null;
   const T=o=>L3(o,lang);
   return(
-    <a href={jobPath({id:RRB_ID},lang)} className="jgrrb" aria-label="RRB Group D 2026" style={{display:"block",margin:"12px 16px 0",borderRadius:14,background:"linear-gradient(135deg,#b71c1c 0%,#e65100 100%)",color:"#fff",textDecoration:"none",padding:"14px 16px 16px",boxShadow:"0 6px 18px rgba(183,28,28,.35)",border:"3px solid #ffca28"}}>
-      <style>{`.jgrrbnew{animation:jgrrbglow 1.6s ease-in-out infinite}@keyframes jgrrbglow{0%,100%{box-shadow:0 0 0 0 rgba(255,202,40,.9);transform:scale(1)}50%{box-shadow:0 0 0 8px rgba(255,202,40,0);transform:scale(1.06)}}.jgrrb:hover .jgrrbbtn{background:#fff8e1}@media (prefers-reduced-motion:reduce){.jgrrbnew{animation:none}}`}</style>
-      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
-        <span className="jgrrbnew" style={{background:"#ffca28",color:"#7f1d1d",fontWeight:900,fontSize:13,padding:"3px 10px",borderRadius:999,letterSpacing:".04em"}}>{T({en:"🔥 NEW",hi:"🔥 नई",te:"🔥 కొత్త"})}</span>
-        <span style={{fontSize:13,fontWeight:800,opacity:.95}}>{T({en:"Railway jobs",hi:"रेलवे नौकरियाँ",te:"రైల్వే ఉద్యోగాలు"})}</span>
-      </div>
-      <div style={{fontSize:"clamp(24px,6.5vw,34px)",fontWeight:900,lineHeight:1.12,margin:"8px 0 4px",textShadow:"0 2px 6px rgba(0,0,0,.3)"}}>🚆 RRB Group D 2026</div>
-      <div style={{fontSize:"clamp(17px,4.6vw,22px)",fontWeight:900,lineHeight:1.3}}>{T({en:"35,600 Railway Jobs for 10th Pass",hi:"10वीं पास के लिए रेलवे में 35,600 पद",te:"10వ తరగతితో రైల్వేలో 35,600 ఉద్యోగాలు"})}</div>
-      <div style={{fontSize:14.5,fontWeight:700,margin:"4px 0 12px",opacity:.95}}>{T({en:"Apply online: 5 January to 3 February 2027",hi:"ऑनलाइन आवेदन: 5 जनवरी से 3 फरवरी 2027",te:"ఆన్‌లైన్ దరఖాస్తు: 5 జనవరి నుంచి 3 ఫిబ్రవరి 2027"})}</div>
-      <span className="jgrrbbtn" style={{display:"inline-block",background:"#fff",color:"#b71c1c",fontWeight:900,fontSize:16,padding:"10px 18px",borderRadius:999}}>{T({en:"See full details",hi:"पूरी जानकारी देखें",te:"పూర్తి వివరాలు చూడండి"})} →</span>
+    <a href={jobPath({id:RRB_ID},lang)} className="jgrrb" aria-label="RRB Group D 2026" style={{display:"flex",flexDirection:"column",margin:"12px 16px 0",borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff",textDecoration:"none"}}>
+      <style>{`.jgrrb .t{padding:12px 16px;display:flex;flex-direction:column;gap:3px}.jgrrb img{display:block;width:100%;height:auto}@media(min-width:721px){.jgrrb .t{flex-direction:row;justify-content:center;align-items:baseline;gap:16px;padding:14px 18px}.jgrrb img{max-width:860px;margin:0 auto}}`}</style>
+      <span className="t"><strong style={{fontSize:"clamp(17px,2.3vw,23px)",lineHeight:1.2,color:C.gold}}>{T({en:"RRB Group D 2026: 35,600 Posts",hi:"RRB Group D 2026: 35,600 पद",te:"RRB Group D 2026: 35,600 పోస్టులు"})}</strong><span style={{fontSize:15}}>{T(HN.read)} →</span></span>
+      <img src={RRB_IMG+"-700.webp"} srcSet={`${RRB_IMG}-480.webp 480w, ${RRB_IMG}-700.webp 700w, ${RRB_IMG}.webp 900w`} sizes="(max-width:720px) 100vw, 860px" alt="" width="700" height="368" loading="lazy" decoding="async"/>
     </a>);
 }
 
