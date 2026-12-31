@@ -506,6 +506,11 @@ async function triage() {
   for (const it of items) {
     const x: any = by.get(it.id);
     // an item the writer left out of its answer is tried again on the next run, and only skipped after 6 tries (31 Dec 2026: 3 before)
+    if (!x && it.kind === "job" && (it.vacancies || 0) >= 50 && (it.fails || 0) >= 2) { // 31 Dec 2026: a big job is never dropped for this; it goes on by plain rules, and the later repeat check still stops a second page of one notice
+      const st = stateName(`${it.title || ""} ${it.organisation || ""}`, ""), region = st === "Telangana" ? "telangana" : st === "Andhra Pradesh" ? "andhra" : st ? "other-state" : it.region || "central";
+      const t = String(it.title).toLowerCase(), seen = [...have, ...queued.map((q: any) => ({ title_en: q.title_en || q.title }))].some((h: any) => { const w = String(h.title_en || "").toLowerCase().replace(/(\d),(?=\d)/g, "$1"); return w.includes(String(it.vacancies)) && w.split(/[^a-z]+/).filter((k) => k.length > 2 && !/^(recruitment|apply|online|posts|post|for|and|the|notification|out)$/.test(k)).slice(0, 2).every((k) => t.includes(k)); });
+      await db.from("news_finder_items").update({ region, title_en: it.title, score: score(region, it.vacancies, it.last_date), fails: 0, status: seen ? "skipped" : "ready", notes: seen ? "same posts and office already on the site" : null }).eq("id", it.id); if (!seen) ready++; continue;
+    }
     if (!x) { const f = (it.fails || 0) + 1; await db.from("news_finder_items").update(f >= 6 ? { status: "skipped", notes: "not sorted", fails: 0 } : { fails: f }).eq("id", it.id); continue; }
     const region = WEIGHT[x.region] ? x.region : it.region || "central"; let dup = String(x.same_as || "").trim();
     if (dup) { const twinItem: any = /^\d+$/.test(dup) ? items.find((y: any) => y.id === num(dup)) : null; // 28 Dec 2026: a "same" of another office is not the same
