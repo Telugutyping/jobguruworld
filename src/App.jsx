@@ -1932,13 +1932,20 @@ function HomeHero({lang,h,search,setSearch,pickState,trending,open,wait}){
     </div>
     {/* the line keeps its place while the posts load, so the page does not jump */}
     {wait&&!trending.length&&<div className="jgbar-t" style={{height:33}}/>}
-    {trending.length>0&&<div className="jgquick jgbar-t">
-      <strong style={{color:C.gold,fontSize:15}}>{T(HN.trend)}</strong>
-      {trending.map(j=>{const out=linkOf(j),p=out?{href:out,target:"_blank",rel:"noopener nofollow"}:{href:hrefIn(j,lang),onClick:inApp(()=>open(j))};
-        return <a key={j.id} {...p} style={{background:"#fff",color:"#123a7a",borderRadius:7,fontWeight:700,fontSize:14.5,padding:"7px 11px",lineHeight:1.3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",maxWidth:300,flexShrink:0}}>{j.category==="result"?resName(j,lang):boxName(j,lang)}</a>;})}
-    </div>}
+    {trending.length>0&&<TrendLine items={trending} open={open} lang={lang}/>}
     </div>
   </div></section>);
+}
+// Trending in one moving line, like the Job news line under it (owner, 31 Dec 2026); same stop button and same rules
+function TrendLine({items,open,lang}){
+  const [stop,setStop]=useState(false);
+  const row=hid=><div className="jgtick-h" aria-hidden={hid||undefined}>{items.map(j=>{const out=linkOf(j),p=out?{href:out,target:"_blank",rel:"noopener nofollow"}:{href:hrefIn(j,lang),onClick:inApp(()=>open(j))};
+    return <a key={j.id} {...p} tabIndex={hid?-1:undefined}>{j.category==="result"?resName(j,lang):boxName(j,lang)}</a>;})}</div>;
+  return(<section aria-label="Trending" className={"jgbar-t jgtrw"+(stop?" jgstop":"")}>
+    <strong style={{color:C.gold,fontSize:15,flexShrink:0}}>{L3(HN.trend,lang)}</strong>
+    <div className="jgtick-w"><div className="jgtick-t" style={{animationDuration:Math.max(12,items.length*5.4)+"s"}}>{row(false)}{row(true)}</div></div>
+    <button type="button" onClick={()=>setStop(x=>!x)} aria-label={stop?"Start the moving trending line":"Stop the moving trending line"}>{stop?"▶":"❚❚"}</button>
+  </section>);
 }
 // Job news in one moving line, like the news line on TV (owner, 25 Dec 2026). It stops under the mouse or with the button,
 // and does not move for people who turned animations off on their device.
@@ -1950,7 +1957,7 @@ function NewsLine({items,open,lang}){
     return <a key={j.id} {...p} tabIndex={hid?-1:undefined}>{tag&&<i>{tag}</i>}{txt}</a>;})}</div>;
   return(<section aria-label="Job news" className={"jgtick"+(stop?" jgstop":"")}>
     <a className="jgtick-l" href="/job-news">{L3({en:"Job news",hi:"नौकरी समाचार",te:"ఉద్యోగ వార్తలు"},lang)}</a>
-    <div className="jgtick-w"><div className="jgtick-t" style={{animationDuration:Math.max(22,items.length*8)+"s"}}>{row(false)}{row(true)}</div></div>
+    <div className="jgtick-w"><div className="jgtick-t" style={{animationDuration:Math.max(22,items.length*11)+"s"}}>{row(false)}{row(true)}</div></div>
     <button type="button" onClick={()=>setStop(x=>!x)} aria-label={stop?"Start the moving news":"Stop the moving news"}>{stop?"▶":"❚❚"}</button>
   </section>);
 }
@@ -1981,10 +1988,10 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
   return(<div style={{display:"flex",flexDirection:"column",gap:14}}>
     <style>{`.jgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.jgmain{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}.jglow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}.jgline:hover{text-decoration:underline}
       @media(max-width:980px){.jgmain{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){.jgedu{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%}}`}</style>
-    {loading?<div style={{...FCARD,minHeight:narrow?388:346}}/>:narrow?(bigRows.length>0&&<section style={{...FCARD,padding:"10px 12px 12px"}}>
+    {loading?<div style={{...FCARD,minHeight:narrow?388:346,order:1}}/>:narrow?(bigRows.length>0&&<section style={{...FCARD,padding:"10px 12px 12px",order:1}}>
       {/* phones (owner, 31 Dec 2026): Big jobs only; Results, Hall Tickets and Exam Calendar are in the top row */}
       <h2 style={FH}>{T(HN.bigShort)}</h2>{bigRows}{more("jobs","/jobs",T(HN.allJobs))}
-    </section>):(<div className="jgcards">
+    </section>):(<div className="jgcards" style={{order:1}}>
       {bigRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.big)}</h2>{bigRows}</section>}
       {examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}<a href="/exam-calendar" style={FMORE}>{L3({en:"Full calendar",hi:"पूरा कैलेंडर",te:"పూర్తి క్యాలెండర్"},lang)} →</a></section>}
       {resRows.length>0&&<section style={FCARD}><h2 style={FH}>{h.results}</h2>{resRows}{more("results","/results",T(HN.allResults))}</section>}
@@ -1999,7 +2006,7 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
       <img src={`/slides/${slideLook(b).img}.svg`} alt="" width="800" height="300" loading="lazy" style={{position:"absolute",right:0,top:0,width:"58%",height:"100%",objectFit:"cover",objectPosition:"70% 50%"}}/>
       <span style={{position:"absolute",left:0,top:0,bottom:0,width:"66%",background:C.navy,borderRadius:"0 52px 52px 0",padding:"0 18px",display:"flex",flexDirection:"column",justifyContent:"center",gap:3}}>
         <strong style={{fontSize:"clamp(17px,2.3vw,23px)",lineHeight:1.2,color:C.gold}}>{boxName(b,lang)}: {posts(b)}</strong><span style={{fontSize:15}}>{T(HN.read)}</span></span></a>}
-    <div className="jgmain">
+    <div className="jgmain" style={{order:2}}>
       <section style={{...FCARD,padding:0,overflow:"hidden"}}>
         <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"8px 14px",padding:"14px 14px 12px"}}>
           <h2 style={{...FH,margin:0,fontSize:21}}>{h.jobs}</h2>
@@ -2019,7 +2026,7 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
         {admissions.length>0&&<section style={FCARD}><h2 style={FH}>{h.admissions}</h2>{admissions.slice(0,5).map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} sub={j.lastDate?`${T(LASTDATE)}: ${dayMon(j.lastDate,lang)||j.lastDate}`:null}/>)}{more("admissions","/admissions",h.all)}</section>}
       </div>
     </div>
-    <div className="jglow">
+    <div className="jglow" style={{order:3}}>
       {walkins.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.walk)}</h2>{walkins.slice(0,4).map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={boxName(j,lang)} sub={j.place} right={dayMon(j.lastDate,lang)}/>)}<a href="/jobs" onClick={inApp(()=>pickState("walkin"))} style={FMORE}>{h.all} →</a></section>}
       <a href={lang==="hi"?"/hi/guide/how-to-become-ias-officer":"/guide/how-to-become-ias-officer"} style={{...FCARD,background:C.navy,border:0,color:"#fff",fontSize:15.5,lineHeight:1.45}}><strong style={{display:"block",fontSize:19,lineHeight:1.25,color:C.gold,marginBottom:5}}>{T(HN.ias)}</strong>{T(HN.iasSub)}</a>
       <section style={FCARD}><h2 style={FH}>{T(HN.tools)}</h2>{[["/photo-resizer",HN.photo],["/age-calculator",HN.age]].map(([u,n])=><a key={u} href={u} className="jgline" style={{display:"flex",alignItems:"center",minHeight:46,borderTop:"1px solid #e5ebf4",fontSize:15.5,fontWeight:700,color:"#1e40af"}}>{T(n)}</a>)}</section>
@@ -2807,13 +2814,14 @@ function Site(){
         .jgtick{display:flex;align-items:stretch;background:#fff;border:1px solid #d5deeb;border-radius:10px;overflow:hidden;margin-bottom:12px;height:36px}
         .jgtick-l{background:#b3122e;color:#fff;font-weight:800;font-size:14.5px;padding:0 12px;display:flex;align-items:center;white-space:nowrap;flex-shrink:0}
         .jgtick-w{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
-        .jgtick-t{display:flex;width:max-content;min-width:200%;animation:jgtick 30s linear infinite}
+        .jgtick-t{display:flex;flex:none;width:max-content;min-width:200%;animation:jgtick 30s linear infinite}
         .jgtick-h{display:flex;flex:1 0 50%;justify-content:space-around}
         .jgtick-h a{color:#14336e;font-weight:700;font-size:15px;line-height:20px;white-space:nowrap;padding:8px 24px;position:relative}
         .jgtick-h a i{font-style:normal;background:#fde68a;color:#7a2e00;border-radius:4px;font-size:12px;font-weight:800;padding:1px 6px;margin-right:6px}
         .jgtick-h a:before{content:"";position:absolute;left:4px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#f59e0b}
         .jgtick-w:hover .jgtick-t,.jgtick-w:focus-within .jgtick-t,.jgstop .jgtick-t{animation-play-state:paused}
         .jgtick button{border:0;border-left:1px solid #d5deeb;background:#f1f5fb;color:#14336e;width:38px;font-size:12px;cursor:pointer;flex-shrink:0}
+        .jgtrw .jgtick-h{gap:8px;padding-right:8px}.jgtrw .jgtick-h a{background:#fff;color:#123a7a;border-radius:7px;font-size:14.5px;padding:7px 11px;line-height:1.3}.jgtrw .jgtick-h a:before{display:none}.jgtrw button{border:1px solid #7f9ccb;border-radius:7px;background:none;color:#fff;width:34px;height:33px;font-size:11px;cursor:pointer;flex-shrink:0}
         @keyframes jgtick{to{transform:translateX(-50%)}}
         @media(prefers-reduced-motion:reduce){.jgtick-t{animation:none;min-width:0}.jgtick-h[aria-hidden]{display:none}.jgtick-w{overflow-x:auto}}
         @media(max-width:600px){.jgtick-l{padding:0 9px;font-size:13.5px}}
