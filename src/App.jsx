@@ -1949,17 +1949,16 @@ function TrendLine({items,open,lang}){
 }
 // New Year greeting (owner, 31 Dec 2026): our own 3D letters; it leaves by itself at the end of 2 January 2027 (India time)
 const NY_END=Date.parse("2027-01-03T00:00:00+05:30");
-function NewYear({lang}){
+function NewYear(){
   if(Date.now()>=NY_END)return null;
   const L=(t,c)=>[...t].map((x,i)=><span key={i} className={"nyl "+c+(i%4)} style={{animationDelay:`${i*.13}s`}}>{x}</span>);
   return(<section className="jgny" role="img" aria-label="Happy New Year 2027">
     {[[8,30],[24,70],[76,28],[92,66]].map(([x,y],i)=><i key={i} className="nyf" style={{left:x+"%",top:y+"%",animationDelay:`${i*.7}s`}}>{Array.from({length:12},(_,k)=><b key={k} style={{transform:`rotate(${k*30}deg)`}}/>)}</i>)}
     {Array.from({length:16},(_,i)=><u key={i} style={{left:`${(i*37)%100}%`,animationDelay:`${-(i*.55)}s`,animationDuration:`${5+i%4}s`,background:["#fde047","#fb7185","#34d399","#60a5fa"][i%4]}}/>)}
     <div className="nyt" aria-hidden="true"><div className="nyw"><span>{L("HAPPY","w")}</span><span>{L("NEW","w")}</span><span>{L("YEAR","w")}</span></div><div className="nyy">{L("2027","y")}</div></div>
-    {lang!=="en"&&<p>{L3({en:"",hi:"नव वर्ष की हार्दिक शुभकामनाएँ",te:"నూతన సంవత్సర శుభాకాంక్షలు"},lang)}</p>}
-    <style>{`.jgny{position:relative;overflow:hidden;border-radius:16px;margin-bottom:12px;padding:8px 10px 7px;text-align:center;color:#fff;background:radial-gradient(circle at 50% 120%,#7c2d92,#2b1a6b 45%,#0b1440)}
+    <style>{`.jgny{position:relative;overflow:hidden;border-radius:16px;margin-bottom:12px;padding:12px 10px 16px;text-align:center;color:#fff;background:radial-gradient(circle at 50% 120%,#7c2d92,#2b1a6b 45%,#0b1440)}
       .jgny .nyt{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:4px 26px;perspective:700px;font-weight:900;font-family:Inter,'Arial Black',Arial,sans-serif}
-      .jgny .nyw{display:flex;gap:16px;font-size:28px;line-height:1.15}.jgny .nyy{font-size:46px;line-height:1.05;letter-spacing:2px}
+      .jgny .nyw{display:flex;gap:16px;font-size:36px;line-height:1.15}.jgny .nyy{font-size:58px;line-height:1.05;letter-spacing:2px}
       .jgny .nyl{display:inline-block;transform-style:preserve-3d;animation:nyturn 4.4s ease-in-out infinite}
       .jgny .w0,.jgny .w1,.jgny .w2,.jgny .w3{color:#fff;text-shadow:0 1px 0 #c7d2fe,0 2px 0 #a5b4fc,0 3px 0 #818cf8,0 4px 0 #6366f1,0 5px 0 #4338ca,0 9px 12px rgba(0,0,0,.5)}
       .jgny .y0{color:#fde047;text-shadow:0 1px 0 #facc15,0 2px 0 #eab308,0 3px 0 #ca8a04,0 4px 0 #a16207,0 5px 0 #713f12,0 8px 10px rgba(0,0,0,.55)}
@@ -2134,7 +2133,7 @@ function HomePage({setPage,setSelectedJob}){
   return(
     <>{plain&&<HomeHero lang={lang} h={h} search={search} setSearch={setSearch} pickState={pickState} trending={trending} open={open} wait={loading}/>}
     <div style={{maxWidth:1200,margin:"0 auto",padding:"14px 12px 24px"}}>
-      {plain&&!q&&<NewYear lang={lang}/>}
+      {plain&&!q&&<NewYear/>}
       {plain&&!q&&hotLine.length>0&&<NewsLine items={hotLine} open={open} lang={lang}/>}
       {plain&&!q&&rawNews===null&&<div className="jgtick"/>}
       {/* phones: search, Central and State in one line at the top, as on the front page (owner, 27 Dec 2026) */}
@@ -2738,7 +2737,7 @@ const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with La
 // The menu: real links. Answer Keys is a server page (/answer-keys), the rest open inside the app.
 // clear names for the Jobs page filters instead of three plain "All" boxes (her video report, Dec 23)
 const ALL_LBL={Category:{en:"All Sectors",hi:"सभी क्षेत्र",te:"అన్ని రంగాలు"},Type:{en:"Govt and Private",hi:"सरकारी और प्राइवेट",te:"ప్రభుత్వ, ప్రైవేట్"},Education:{en:"All Education",hi:"सभी शिक्षा",te:"అన్ని విద్యార్హతలు"}};
-const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["exam-calendar","/exam-calendar"],["answer-keys","/answer-keys"],["admissions","/admissions"],["scholarships","/scholarships"],["prepare","/how-to-prepare"]];
+const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["scholarships","/scholarships"],["prepare","/how-to-prepare"]];
 const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};
 
 // a tap on a menu (State, Language, More) redraws only the menu, not the whole page behind it: quicker taps on phones
@@ -2846,7 +2845,7 @@ function Site(){
         @keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
         @media (max-width:720px){.jgmenu2{display:none!important}.jgmobrow>*{flex:1 1 auto;display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;border-radius:999px!important;white-space:nowrap;font-size:clamp(11px,3.5vw,16px)!important;padding:0 5px!important;line-height:1.3}.jgmobrow>.jgstbtn{font-size:clamp(12.5px,4.1vw,19px)!important;flex-grow:3}.jgmobrow>.jgtg{font-size:clamp(10.5px,3vw,13.5px)!important;flex-grow:0;padding:0 7px!important}.jgtabst{display:none!important}.jgmobrow{display:flex!important}.jgnavbar{flex-wrap:wrap;height:auto!important;padding-top:6px!important;padding-bottom:4px!important;row-gap:4px}.jgtabs{order:3;flex:1 1 100%!important;flex-wrap:nowrap!important;overflow-x:auto;gap:2px!important}.jgtabs a{font-size:15px!important;padding:6px 8px!important}.jglogo{flex:1}.jghot{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.jghotload{min-height:38px!important}}
         @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-        @media(min-width:900px){.jgtwo{display:grid;grid-template-columns:1fr 1fr;align-content:start}.jgtwo>li{grid-column:1/-1}.jgtwo>li.jgrow{grid-column:auto;border-right:1px solid #dde3ec}}.jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}.jgbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 8px}.jgbar-s{flex:1 1 100%;min-width:0;display:flex;gap:8px;align-items:stretch}.jgbar-s>a{flex:0 0 auto}.jgbrk{display:none}@media(min-width:721px){.jgbrk{display:block;flex:0 0 100%;height:0}}.jgph{display:none}@media(max-width:560px){.jgpc{display:none}.jgph{display:inline}}.jgbar-p,.jgbar-t{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:8px}@media(min-width:900px){.jgbar-s{flex:0 0 auto}.jgbar-s form{flex:0 0 220px!important}.jgbar-p{display:contents}.jgpost{margin-left:auto}}
+        @media(min-width:900px){.jgtwo{display:grid;grid-template-columns:1fr 1fr;align-content:start}.jgtwo>li{grid-column:1/-1}.jgtwo>li.jgrow{grid-column:auto;border-right:1px solid #dde3ec}}.jgquick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.jgquick::-webkit-scrollbar{display:none}.jgquick>*{flex-shrink:0}.jgbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 8px}.jgbar-s{flex:1 1 100%;min-width:0;display:flex;gap:8px;align-items:stretch}.jgbar-s>a{flex:0 0 auto}.jgbrk{display:none}@media(min-width:721px){.jgbrk{display:block;flex:0 0 100%;height:0}}.jgph{display:none}@media(max-width:560px){.jgpc{display:none}.jgph{display:inline}}.jgbar-p,.jgbar-t{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:8px}@media(min-width:900px){.jgbar-s form{flex:0 1 420px!important}.jgbar-p{flex-wrap:wrap!important;overflow-x:visible!important}.jgpost{margin-left:auto}}
         *{box-sizing:border-box}
         .jgtick{display:flex;align-items:stretch;background:#fff;border:1px solid #d5deeb;border-radius:10px;overflow:hidden;margin-bottom:12px;height:36px}
         .jgtick-l{background:#b3122e;color:#fff;font-weight:800;font-size:14.5px;padding:0 12px;display:flex;align-items:center;white-space:nowrap;flex-shrink:0}
@@ -2860,13 +2859,13 @@ function Site(){
         .jgtick button{border:0;border-left:1px solid #d5deeb;background:#f1f5fb;color:#14336e;width:38px;font-size:12px;cursor:pointer;flex-shrink:0}
         .jgtrw .jgtick-h{gap:8px;padding-right:8px}.jgtrw .jgtick-h a{background:#fff;color:#123a7a;border-radius:7px;font-size:14.5px;padding:7px 11px;line-height:1.3}.jgtrw .jgtick-h a:before{display:none}.jgtrw button{border:1px solid #7f9ccb;border-radius:7px;background:none;color:#fff;width:34px;height:33px;font-size:11px;cursor:pointer;flex-shrink:0}
         .jgbigl{display:flex;align-items:center;background:linear-gradient(90deg,#fbbf24,#fde68a 55%,#fbbf24);border-radius:22px;overflow:hidden;height:124px;box-shadow:0 3px 10px rgba(146,64,14,.22)}
-        .jgbigl h2{margin:0;align-self:stretch;background:#0b2040;color:#fde047;font-size:21px;line-height:1.3;font-weight:900;padding:0 20px;display:flex;align-items:center;flex:none;max-width:160px;text-align:center;border-radius:22px 60px 60px 22px}
+        .jgbigl h2{margin:0;align-self:stretch;background:#0b2040;color:#fde047;font-size:25px;line-height:1.25;font-weight:900;-webkit-text-stroke:.7px #fde047;padding:0 18px;display:flex;align-items:center;flex:none;max-width:186px;text-align:center;border-radius:22px 60px 60px 22px}
         .jgbigl .jgtick-w{align-self:stretch}.jgbigl .jgtick-h{align-items:center}
         .jgbigl .jgtick-h a{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;height:100px;padding:0 20px;margin:0 7px;border-radius:18px;color:#fff;background:#1d4ed8;box-shadow:0 2px 5px rgba(0,0,0,.25)}
         .jgbigl .jgtick-h a:nth-child(5n+2){background:#b3122e}.jgbigl .jgtick-h a:nth-child(5n+3){background:#166534}.jgbigl .jgtick-h a:nth-child(5n+4){background:#6d28d9}.jgbigl .jgtick-h a:nth-child(5n){background:#0f5f73}
         .jgbigl .jgtick-h a:before{display:none}.jgbigl .jgtick-h strong{font-size:18px;line-height:1.3;color:#fff}.jgbigl .jgtick-h b{font-size:16px;line-height:1.3;font-weight:900;color:#1e1b4b;background:#fde047;border-radius:999px;padding:2px 12px}.jgbigl .jgtick-h small{font-size:14px;line-height:1.35;font-weight:700;color:#fff}
         .jgbigl button{border:0;background:#0b2040;color:#fff;width:34px;height:34px;border-radius:50%;margin:0 12px 0 8px;font-size:11px;cursor:pointer;flex:none}
-        @media(max-width:600px){.jgbigl h2{font-size:16px;padding:0 12px 0 10px;max-width:98px;border-radius:22px 44px 44px 22px}.jgbigl .jgtick-h a{padding:0 16px}.jgbigl button{width:30px;height:30px;margin:0 8px 0 6px}}
+        @media(max-width:600px){.jgbigl h2{font-size:19px;padding:0 12px 0 9px;max-width:118px;border-radius:22px 44px 44px 22px}.jgbigl .jgtick-h a{padding:0 16px}.jgbigl button{width:30px;height:30px;margin:0 8px 0 6px}}
         @keyframes jgtick{to{transform:translateX(-50%)}}
         @media(prefers-reduced-motion:reduce){.jgtick-t{animation:none;min-width:0}.jgtick-h[aria-hidden]{display:none}.jgtick-w{overflow-x:auto}}
         @media(max-width:600px){.jgtick-l{padding:0 9px;font-size:13.5px}}
@@ -2877,12 +2876,13 @@ function Site(){
         a{text-decoration:none}
         /* tablets and computers (wider than 720px): the top menu goes onto a second line when it does not fit, so Photo Resizer and Age Calculator
            are never hidden behind the language buttons (owner, 25 Dec 2026); phones keep the sliding row */
-        @media(min-width:721px){.jgtabst-home{display:none!important}}@media(min-width:721px){.jgtabs-home a{padding:6px 6px!important;font-size:13.5px!important}.jgtabs-home a[href="/photo-resizer"],.jgtabs-home a[href="/age-calculator"]{padding:4px 8px!important;font-size:12.5px!important;margin-left:2px!important}}
+        @media(min-width:721px){.jgtabst-home{display:none!important}}@media(min-width:721px){.jgtabs-home{gap:5px!important}.jgtabs-home a{padding:5px 8px!important;font-size:13px!important}.jgtabs-home a[href="/photo-resizer"],.jgtabs-home a[href="/age-calculator"]{padding:4px 8px!important;font-size:12.5px!important;margin-left:2px!important}}
         /* phones (owner, 31 Dec 2026): every menu name is visible in two small rows, no sliding */
-        @media(max-width:720px){.jgtabs{flex-wrap:wrap!important;overflow-x:visible!important;gap:2px 0!important;justify-content:space-between}.jgtabs .jgbrk{display:none}.jgtabs a{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:30px;font-size:clamp(10.8px,3.05vw,15px)!important;padding:2px 3px!important;margin-left:0!important;letter-spacing:-.01em}.jgtabs a[href="/photo-resizer"],.jgtabs a[href="/age-calculator"]{border:0!important;background:none!important;font-size:clamp(10.8px,3.05vw,15px)!important}}
+        .jgtabs a{background:#1b3a6b!important;border:1px solid #5f82b8!important;border-radius:999px!important;color:#fff!important;font-weight:700!important}.jgtabs a[aria-current]{background:#f59e0b!important;border-color:#f59e0b!important;color:#1e1b4b!important}.jgtabs a[href="/photo-resizer"],.jgtabs a[href="/age-calculator"]{color:#fde68a!important;border-color:#f59e0b!important}.jgtabs .jgtabst a{background:#f59e0b!important;border-color:#f59e0b!important;color:#1e1b4b!important}
+        @media(max-width:720px){.jgtabs{flex-wrap:wrap!important;overflow-x:visible!important;gap:5px 4px!important;justify-content:space-between}.jgtabs .jgbrk{display:none}.jgtabs a{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:32px;font-size:clamp(11.5px,3.2vw,15px)!important;padding:2px 8px!important;margin-left:0!important}}
         /* tablets, front page (owner, 31 Dec 2026): logo and languages on top, then the whole menu in one line of its own, nothing hidden */
         @media(min-width:721px) and (max-width:1239px){.jgnavhome{flex-wrap:wrap}.jgnavhome .jglogo{flex:1}.jgnavhome .jgtabs{order:3;flex:1 1 100%!important;justify-content:space-between}}
-        @media(min-width:721px) and (max-width:900px){.jgtabs-home{gap:0!important}.jgtabs-home a{padding:6px 3px!important;font-size:12.5px!important}.jgtabs-home a[href="/photo-resizer"],.jgtabs-home a[href="/age-calculator"]{padding:4px 7px!important;font-size:12px!important}}@media(max-width:720px){.jgcsh{display:none!important}.jgtabh{padding:0 12px!important;font-size:15px!important}}
+        @media(min-width:721px) and (max-width:900px){.jgtabs-home{gap:3px 2px!important}.jgtabs-home a,.jgtabs-home a[href="/photo-resizer"],.jgtabs-home a[href="/age-calculator"]{padding:5px 5px!important;font-size:11.8px!important;margin-left:0!important;letter-spacing:-.01em}}@media(max-width:720px){.jgcsh{display:none!important}.jgtabh{padding:0 12px!important;font-size:15px!important}}
         @media(min-width:721px){.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
       `}</style>
 
@@ -2911,6 +2911,8 @@ function Site(){
             {!(page==="home"&&!curTopic)&&<span className="jgbrk" aria-hidden="true"/>}
             {NEWROWS&&[["/photo-resizer",{en:"Photo Resizer",hi:"फ़ोटो रीसाइज़र",te:"ఫోటో రీసైజర్"}],["/age-calculator",{en:"Age Calculator",hi:"आयु कैलकुलेटर",te:"వయసు కాలిక్యులేటర్"}]].map(([href,l])=>(
               <a key={href} href={href} style={{background:"rgba(245,158,11,0.18)",border:`1px solid ${C.gold}`,padding:"5px 10px",borderRadius:999,whiteSpace:"nowrap",color:"#fde68a",fontWeight:800,fontSize:13.5,flexShrink:0,marginLeft:4}}>{L3(l,lang)}</a>))}
+            {/* Exam Calendar comes last (owner, 31 Dec 2026) */}
+            <a href="/exam-calendar" className="jgexcal" style={{padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:"#dbeafe",fontWeight:600,fontSize:14,flexShrink:0}}>{t("exam-calendar")}</a>
             {/* computers: the two state buttons beside Age Calculator (owner, 27 Dec 2026); phones keep them in the More row */}
             <span className={"jgtabst"+(page==="home"&&!curTopic?" jgtabst-home":"")} style={{display:"inline-flex",gap:6,marginLeft:8,alignItems:"center",flexShrink:0}}>{stateBtns}{!(page==="home"&&(!curTopic||narrowTop))&&allStates}</span>
           </div>
