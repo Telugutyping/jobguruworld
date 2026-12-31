@@ -1959,7 +1959,7 @@ const resName=(j,lang)=>{const own=lang==="te"?j.teluguTitle:lang==="hi"?j.hindi
   return shortText(String(j.title||"").replace(/\s*[:–—].*$/,"").replace(/\s+(Out|Released)\b.*$/i,"").replace(/\b20\d\d\b/g,"").replace(/\s{2,}/g," ").trim(),64);};
 function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walkins,loading,open,setPage,pickState}){
   const T=o=>L3(o,lang), narrow=useNarrow();
-  const [edu,setEdu]=useState(null), [box,setBox]=useState("big");
+  const [edu,setEdu]=useState(null);
   const big=jobs.filter(j=>(j.posts||0)>=100).sort((a,b)=>b.posts-a.posts).slice(0,5);
   const today=toISTDateKey(Date.now());
   const examsAll=[...admits,...jobs.filter(j=>(j.posts||0)>=100),...admissions].filter(j=>/^\d{4}-\d\d-\d\d/.test(j.examDate||"")&&j.examDate.slice(0,10)>=today&&!NOT_EXAM.test(j.title||"")).sort((a,b)=>a.examDate.localeCompare(b.examDate)).filter((j,i,a)=>a.findIndex(x=>examName(x,"en")===examName(j,"en"))===i);
@@ -1977,15 +1977,13 @@ function HomeFront({lang,h,jobs,results,admits,admissions,keys,latest,soon,walki
   const ticketRows=tickets.map(j=><LineRow key={j.id} item={j} open={open} lang={lang} name={examName(j,lang)} right={dayMon(j.examDate,lang)}/>);
   const more=(id,href,label)=><a href={href} onClick={inApp(()=>setPage(id))} style={FMORE}>{label} →</a>;
   const b=big[0];
-  const boxes=[["big",T(HN.bigShort),bigRows,more("jobs","/jobs",T(HN.allJobs))],["res",h.results,resRows,more("results","/results",T(HN.allResults))],["adm",h.admit,ticketRows,more("admit","/admit-cards",T(HN.allTickets))],["cal",T(HN.calShort),examRows,<a href="/exam-calendar" style={FMORE}>{T(HN.cal)} →</a>]].filter(x=>x[2].length);
-  const cur=boxes.find(x=>x[0]===box)||boxes[0];
   const tab=on=>({border:`1px solid ${on?"#123a7a":"#9fb2d0"}`,background:on?"#123a7a":"#fff",color:on?"#fff":"#123a7a",borderRadius:999,minHeight:42,padding:"0 15px",fontSize:14.5,fontWeight:700,cursor:"pointer"});
   return(<div style={{display:"flex",flexDirection:"column",gap:14}}>
     <style>{`.jgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.jgmain{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}.jglow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}.jgline:hover{text-decoration:underline}
       @media(max-width:980px){.jgmain{grid-template-columns:minmax(0,1fr)}}@media(max-width:760px){.jgedu{display:grid!important;grid-template-columns:repeat(3,1fr);width:100%}}`}</style>
-    {loading?<div style={{...FCARD,minHeight:narrow?388:346}}/>:narrow?(cur&&<section style={{...FCARD,padding:"10px 12px 12px"}}>
-      <div style={{display:"flex",gap:2,background:"#eef2f8",borderRadius:9,padding:3,marginBottom:4}}>{boxes.map(x=>{const on=x[0]===cur[0];return <button key={x[0]} type="button" aria-pressed={on} onClick={()=>setBox(x[0])} style={{flex:"1 1 auto",border:0,borderRadius:7,minHeight:44,padding:"2px 4px",fontSize:13.5,lineHeight:1.2,fontWeight:800,cursor:"pointer",background:on?"#123a7a":"transparent",color:on?"#fff":"#123a7a"}}>{x[1]}</button>;})}</div>
-      {cur[2]}{cur[3]}
+    {loading?<div style={{...FCARD,minHeight:narrow?388:346}}/>:narrow?(bigRows.length>0&&<section style={{...FCARD,padding:"10px 12px 12px"}}>
+      {/* phones (owner, 31 Dec 2026): Big jobs only; Results, Hall Tickets and Exam Calendar are in the top row */}
+      <h2 style={FH}>{T(HN.bigShort)}</h2>{bigRows}{more("jobs","/jobs",T(HN.allJobs))}
     </section>):(<div className="jgcards">
       {bigRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.big)}</h2>{bigRows}</section>}
       {examRows.length>0&&<section style={FCARD}><h2 style={FH}>{T(HN.cal)}</h2>{examRows}<a href="/exam-calendar" style={FMORE}>{L3({en:"Full calendar",hi:"पूरा कैलेंडर",te:"పూర్తి క్యాలెండర్"},lang)} →</a></section>}
@@ -2696,7 +2694,7 @@ const TAB_TITLES={jobs:`Latest Government Jobs ${YR}: Open Notifications with La
 // The menu: real links. Answer Keys is a server page (/answer-keys), the rest open inside the app.
 // clear names for the Jobs page filters instead of three plain "All" boxes (her video report, Dec 23)
 const ALL_LBL={Category:{en:"All Sectors",hi:"सभी क्षेत्र",te:"అన్ని రంగాలు"},Type:{en:"Govt and Private",hi:"सरकारी और प्राइवेट",te:"ప్రభుత్వ, ప్రైవేట్"},Education:{en:"All Education",hi:"सभी शिक्षा",te:"అన్ని విద్యార్హతలు"}};
-const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["answer-keys","/answer-keys"],["admissions","/admissions"],["scholarships","/scholarships"],["prepare","/how-to-prepare"]];
+const MAIN_NAV=[["home","/"],["jobs","/jobs"],["results","/results"],["admit","/admit-cards"],["exam-calendar","/exam-calendar"],["answer-keys","/answer-keys"],["admissions","/admissions"],["scholarships","/scholarships"],["prepare","/how-to-prepare"]];
 const pageFromPath=()=>{const p=window.location.pathname.replace(/\/+$/,"");const hit=Object.entries(TAB_PATHS).find(([,v])=>v===p);return hit?hit[0]:"home";};
 
 // a tap on a menu (State, Language, More) redraws only the menu, not the whole page behind it: quicker taps on phones
@@ -2827,7 +2825,7 @@ function Site(){
         /* tablets and computers (wider than 720px): the top menu goes onto a second line when it does not fit, so Photo Resizer and Age Calculator
            are never hidden behind the language buttons (owner, 25 Dec 2026); phones keep the sliding row */
         .jgtabh{display:none!important}@media(min-width:721px) and (max-width:899px){.jgtabh{display:inline-flex!important}.jgtabst-home{display:none!important}}
-        @media(min-width:721px){.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
+        @media(min-width:721px){.jgphnav{display:none}.jgnavbar{height:auto!important;min-height:52px;padding-top:4px!important;padding-bottom:4px!important}.jgtabs{flex-wrap:wrap;overflow-x:visible!important;row-gap:4px;align-items:center}}
       `}</style>
 
       {/* NAVIGATION */}
@@ -2845,7 +2843,7 @@ function Site(){
           {/* DESKTOP NAV */}
           <div className="jgtabs" style={{display:"flex",flex:1,gap:1,overflowX:"auto"}}>
             {MAIN_NAV.filter(([id])=>id!=="answer-keys"||!menuCounts||menuCounts.keys==null||menuCounts.keys>0).map(([id,href])=>(<Fragment key={id}>
-              <a href={href} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:14,flexShrink:0}}>
+              <a href={href} className={id==="exam-calendar"?"jgphnav":undefined} onClick={id==="home"?inApp(()=>chooseState(null)):TAB_PATHS[id]?inApp(()=>setPage(id)):undefined} aria-current={page===id?"page":undefined} style={{background:page===id?"rgba(245,158,11,0.15)":"none",padding:"6px 9px",borderRadius:5,whiteSpace:"nowrap",color:page===id?C.gold:"#dbeafe",fontWeight:page===id?800:600,fontSize:14,flexShrink:0}}>
                 {t(id)}
               </a>
             </Fragment>
