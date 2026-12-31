@@ -1947,6 +1947,36 @@ function TrendLine({items,open,lang}){
     <button type="button" onClick={()=>setStop(x=>!x)} aria-label={stop?"Start the moving trending line":"Stop the moving trending line"}>{stop?"▶":"❚❚"}</button>
   </section>);
 }
+// New Year greeting (owner, 31 Dec 2026): our own 3D letters; it leaves by itself at the end of 2 January 2027 (India time)
+const NY_END=Date.parse("2027-01-03T00:00:00+05:30");
+function NewYear({lang}){
+  if(Date.now()>=NY_END)return null;
+  const L=(t,c)=>[...t].map((x,i)=><span key={i} className={"nyl "+c+(i%4)} style={{animationDelay:`${i*.13}s`}}>{x}</span>);
+  return(<section className="jgny" role="img" aria-label="Happy New Year 2027">
+    {[[8,30],[24,70],[76,28],[92,66]].map(([x,y],i)=><i key={i} className="nyf" style={{left:x+"%",top:y+"%",animationDelay:`${i*.7}s`}}>{Array.from({length:12},(_,k)=><b key={k} style={{transform:`rotate(${k*30}deg)`}}/>)}</i>)}
+    {Array.from({length:16},(_,i)=><u key={i} style={{left:`${(i*37)%100}%`,animationDelay:`${-(i*.55)}s`,animationDuration:`${5+i%4}s`,background:["#fde047","#fb7185","#34d399","#60a5fa"][i%4]}}/>)}
+    <div className="nyt" aria-hidden="true"><div className="nyw"><span>{L("HAPPY","w")}</span><span>{L("NEW","w")}</span><span>{L("YEAR","w")}</span></div><div className="nyy">{L("2027","y")}</div></div>
+    {lang!=="en"&&<p>{L3({en:"",hi:"नव वर्ष की हार्दिक शुभकामनाएँ",te:"నూతన సంవత్సర శుభాకాంక్షలు"},lang)}</p>}
+    <style>{`.jgny{position:relative;overflow:hidden;border-radius:16px;margin-bottom:12px;padding:14px 10px 12px;text-align:center;color:#fff;background:radial-gradient(circle at 50% 120%,#7c2d92,#2b1a6b 45%,#0b1440)}
+      .jgny .nyt{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:4px 26px;perspective:700px;font-weight:900;font-family:Inter,'Arial Black',Arial,sans-serif}
+      .jgny .nyw{display:flex;gap:16px;font-size:44px;line-height:1.15}.jgny .nyy{font-size:86px;line-height:1.05;letter-spacing:2px}
+      .jgny .nyl{display:inline-block;transform-style:preserve-3d;animation:nyturn 4.4s ease-in-out infinite}
+      .jgny .w0,.jgny .w1,.jgny .w2,.jgny .w3{color:#fff;text-shadow:0 1px 0 #c7d2fe,0 2px 0 #a5b4fc,0 3px 0 #818cf8,0 4px 0 #6366f1,0 5px 0 #4338ca,0 9px 12px rgba(0,0,0,.5)}
+      .jgny .y0{color:#fde047;text-shadow:0 2px 0 #facc15,0 4px 0 #eab308,0 6px 0 #ca8a04,0 8px 0 #a16207,0 10px 0 #713f12,0 16px 18px rgba(0,0,0,.55)}
+      .jgny .y1{color:#fb7185;text-shadow:0 2px 0 #f43f5e,0 4px 0 #e11d48,0 6px 0 #be123c,0 8px 0 #9f1239,0 10px 0 #4c0519,0 16px 18px rgba(0,0,0,.55)}
+      .jgny .y2{color:#4ade80;text-shadow:0 2px 0 #22c55e,0 4px 0 #16a34a,0 6px 0 #15803d,0 8px 0 #166534,0 10px 0 #052e16,0 16px 18px rgba(0,0,0,.55)}
+      .jgny .y3{color:#7dd3fc;text-shadow:0 2px 0 #38bdf8,0 4px 0 #0ea5e9,0 6px 0 #0284c7,0 8px 0 #0369a1,0 10px 0 #082f49,0 16px 18px rgba(0,0,0,.55)}
+      .jgny p{position:relative;z-index:1;margin:12px 0 0;font-size:18px;font-weight:800;color:#fde68a}
+      .jgny .nyf{position:absolute;width:0;height:0;animation:nyboom 2.8s ease-out infinite;opacity:0}.jgny .nyf b{position:absolute;left:-1.5px;top:-34px;width:3px;height:34px;transform-origin:50% 100%;background:linear-gradient(#fde047 0 35%,transparent 80%);border-radius:3px}
+      .jgny .nyf:nth-of-type(even) b{background:linear-gradient(#f9a8d4 0 35%,transparent 80%)}
+      .jgny u{position:absolute;top:-14px;width:7px;height:11px;border-radius:2px;animation:nyfall 6s linear infinite}
+      @keyframes nyturn{0%,100%{transform:rotateY(-26deg) translateY(0)}50%{transform:rotateY(26deg) translateY(-5px)}}
+      @keyframes nyboom{0%{transform:scale(.1);opacity:0}15%{opacity:1}70%{transform:scale(1.25);opacity:.8}100%{transform:scale(1.4);opacity:0}}
+      @keyframes nyfall{to{transform:translateY(260px) rotate(520deg)}}
+      @media(max-width:760px){.jgny .nyt{flex-direction:column}.jgny .nyw{font-size:27px;gap:10px}.jgny .nyy{font-size:68px}.jgny p{font-size:16px;margin-top:14px}}
+      @media(prefers-reduced-motion:reduce){.jgny .nyl,.jgny .nyf,.jgny u{animation:none}.jgny .nyf{opacity:.8}}`}</style>
+  </section>);
+}
 // Big jobs in one large moving line under the poster, about three times as tall as Job news (owner, 31 Dec 2026)
 function BigLine({items,open,lang}){
   const [stop,setStop]=useState(false), T=o=>L3(o,lang);
@@ -2104,6 +2134,7 @@ function HomePage({setPage,setSelectedJob}){
   return(
     <>{plain&&<HomeHero lang={lang} h={h} search={search} setSearch={setSearch} pickState={pickState} trending={trending} open={open} wait={loading}/>}
     <div style={{maxWidth:1200,margin:"0 auto",padding:"14px 12px 24px"}}>
+      {plain&&!q&&<NewYear lang={lang}/>}
       {plain&&!q&&hotLine.length>0&&<NewsLine items={hotLine} open={open} lang={lang}/>}
       {plain&&!q&&rawNews===null&&<div className="jgtick"/>}
       {/* phones: search, Central and State in one line at the top, as on the front page (owner, 27 Dec 2026) */}
