@@ -59,6 +59,16 @@ export const closesSoon = (it: any, f: any) => {
   const day = isoOk(f?.last_date) || isoOk(it.last_date);
   return ["job", "admission", "scholarship"].includes(it.kind) && !!day && daysFrom(day) <= 1;
 };
+// owner, 1 Jan 2027 ("Yes, skip them"): a job notice (walk-ins too) with only 1 or 2 posts in all is not posted.
+// Counted from the official notice. When the number is not known, the notice is posted as before.
+// Results, hall tickets, answer keys, admissions and scholarships are not affected.
+export const fewPosts = (it: any, f: any) => {
+  if (it.kind !== "job") return false;
+  const v = String(f?.vacancies ?? "").replace(/(\d),(?=\d)/g, "$1").trim().toLowerCase();
+  if (/^(one|two|single)( posts?| vacanc(y|ies))?$/.test(v)) return true;
+  const n = v.match(/\d+/g);
+  return !!n && n.length === 1 && [1, 2].includes(Number(n[0]));
+};
 // owner, 23 Dec 2026: a walk-in interview less than 3 days away (India time) is not posted: too late for most readers to travel
 export const walkinTooSoon = (it: any, f: any) => {
   const day = isoOk(f?.last_date) || isoOk(f?.exam_date) || isoOk(it.last_date);
@@ -717,6 +727,7 @@ async function facts(it: any) {
     : f.relevant === false ? "not an open notice: " + String(f.why || "").slice(0, 150)
     : last && daysFrom(last) < 0 && ["job", "admission", "scholarship"].includes(it.kind) ? "last date is over"
     : closesSoon(it, f) ? "last date is today or tomorrow"
+    : fewPosts(it, f) ? "only 1 or 2 posts"
     : it.kind === "job" && walkinTooSoon(it, f) ? "walk-in interview is less than 3 days away"
     : ["job", "admission", "scholarship"].includes(it.kind) && it.region !== "private" && !last && !it.last_date && !(noticeAge !== null && noticeAge <= 15) ? "no last date, so it may be old"
     : it.kind === "admit" && isoOk(f.exam_date) && daysFrom(f.exam_date) < 0 ? "exam is over"
@@ -1287,6 +1298,7 @@ async function post(it: any, live: boolean) {
   const f = it.detail.facts, a = it.detail.art;
   if (it.kind === "job" && walkinTooSoon(it, f)) return { status: "skipped", notes: "walk-in interview is less than 3 days away" };
   if (closesSoon(it, f)) return { status: "skipped", notes: "last date is today or tomorrow" };
+  if (fewPosts(it, f)) return { status: "skipped", notes: "only 1 or 2 posts" };
   { const d = await already(it, f, live); if (d) return { status: "skipped", notes: d }; }
   // the same notice can come from two addresses: a post with the same English title in the last 30 days is a repeat too
   { const title = strip(a.en.title).slice(0, 300); let q = db.from("updates").select("id").ilike("title_en", title.replace(/[%_\\]/g, (c) => "\\" + c)).gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (title && data?.length) return { status: "skipped", notes: "same title already saved as " + data[0].id }; }
