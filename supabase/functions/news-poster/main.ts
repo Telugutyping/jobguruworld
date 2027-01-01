@@ -497,7 +497,8 @@ async function triage() {
   if (!items?.length) return "";
   // one request sorts up to 20 items, so a few ordinary jobs wait up to an hour for company; results, hall tickets and changes never wait
   if (items.length < 10 && !items[0].fails && !items.some((x: any) => x.kind !== "job") && Date.now() - Date.parse(items[0].found_at) < 3600_000) return "";
-  const { data: have0 } = await db.from("updates").select("title_en,organization,category,created_at").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).limit(300);
+  // owner, 1 Jan 2027 ("Double posting strictly stop"): newest posts first and all of them; with 300 in no order, the newest posts (CGSSB 5,659, DSSSB 1,994) were left out of this list
+  const { data: have0 } = await db.from("updates").select("title_en,organization,category,created_at").neq("category", "preview").gte("created_at", new Date(Date.now() - 60 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(1000);
   const newsKind = (k: string) => ["result", "admit", "key"].includes(k), old3 = (d: any) => d && Date.now() - Date.parse(d) > 3 * 864e5; // 29 Dec 2026: an older result or hall ticket is another stage, not the same news
   const have = (have0 || []).filter((x: any) => !(newsKind(x.category) && old3(x.created_at)));
   const { data: queued0 } = await db.from("news_finder_items").select("title,title_en,kind,posted_on").in("status", ["ready", "sourced", "facts", "written", "posted", "preview"]).order("id", { ascending: false }).limit(120);
@@ -1274,7 +1275,20 @@ export function sameOffice(saved: string, no: string, names: any[]): boolean {
   for (const w of theirs) if (mine.has(w)) return true;
   return false;
 }
+// owner, 1 Jan 2027 ("Double posting strictly stop"): one office written two ways ("SECR" and "RRC SECR", "WCD&SC Mancherial" and
+// "Women and Child Welfare Department, Mancherial") is the same office. Words that many offices share (welfare, district, university ...) never count by themselves.
+const COMMON_OFFICE_WORDS = new Set("women child children welfare development empowerment family health medical hospital college university institute technology science sciences research centre center district collector collectorate officer principal sessions court courts police railway railways bank mission society school schools municipal municipality panchayat zilla parishad ministry directorate commissionerate tribal social education educational integrated services scheme project authority agency company iit iim nit iiit aiims icar csir drdo nhm isro icmr esic ecaps echs cmho".split(" "));
+export function sameOfficeStrict(saved: string, names: any[]): boolean {
+  const keep = (s: string) => officeWords(s).filter((w) => !COMMON_OFFICE_WORDS.has(w));
+  const theirs = new Set<string>(keep(saved)); const fl = firstLetters(saved); if (fl.length >= 3) theirs.add(fl);
+  const mine = new Set<string>(); for (const n of names) { for (const w of keep(n)) mine.add(w); const f = firstLetters(n); if (f.length >= 3) mine.add(f); }
+  if (!theirs.size || !mine.size) return false;
+  for (const w of theirs) if (mine.has(w)) return true;
+  return false;
+}
+const postCount = (v: any) => { const d = String(v ?? "").replace(/\D/g, ""); return d ? Number(d) : 0; };
 // 27 Dec 2026: asked as soon as the notice and its facts are known, so nothing is written for a notice that is already on the site
+const a2 = (it: any) => String(it?.detail?.art?.en?.title || "").replace(/<[^>]+>/g, " ");
 async function already(it: any, f: any, live = true): Promise<string> {
   if (it.official_url) { let q = db.from("updates").select("id").eq("details_json->>notification_pdf", it.official_url); if (live) q = q.neq("category", "preview"); const { data } = await q.limit(1); if (data?.length) return "already saved as " + data[0].id; }
   if (!f) return "";
@@ -1289,6 +1303,16 @@ async function already(it: any, f: any, live = true): Promise<string> {
     // 30 Dec 2026: a saved number that starts with a long new one ("179/A/2022-YBG-SRD-2026" for "179/A/2022") is the same notice too
     // owner, 27 Dec 2026 ("Show me the preview", then her yes): a short number like 07/2026 is used by many offices, so the same number counts as a repeat
     // only when the office is the same too (NMDC 07/2026 is not CSIR-CBRI 07/2026, MPPSC 15/2026 is not UPSC 15/2026)
+    // owner, 1 Jan 2027 ("Double posting strictly stop"): the same office (even written another way) with the same number of posts is a repeat:
+    // with the same last date, or, for 100 posts or more, whatever the date (an extension or a news report with another date)
+    const n = postCount(f.vacancies || it.vacancies);
+    if (n >= 3 && ["job", "admission", "scholarship"].includes(it.kind)) {
+      const names = [f.org_short, f.org_full, it.organisation, it.title_en, it.title, a2(it)];
+      let q = db.from("updates").select("id,organization,title_en,vacancies,last_date").gte("created_at", since); q = live ? q.eq("category", it.kind) : q.in("category", [it.kind, "preview"]);
+      const { data } = await q.order("id", { ascending: false }).limit(1000);
+      const hit = (data || []).find((r: any) => postCount(r.vacancies) === n && (n >= 100 || (ld && lds.includes(String(r.last_date || "")))) && sameOfficeStrict(`${r.organization || ""}`, names));
+      if (hit) return "same office and posts already saved as " + hit.id;
+    }
     if (no.length >= 5) { let q = db.from("updates").select("id,organization").ilike("details_json->>notice_no", (no.length >= 8 ? like(no) + "%" : like(no))).gte("created_at", since); if (live) q = q.eq("category", it.kind); const { data } = await q.limit(10); const hit = (data || []).find((r: any) => sameOffice(r.organization, no, [f.org_short, f.org_full, it.organisation, it.title_en, it.title])); if (hit) return "same notice number and office already saved as " + hit.id; }
   }
   return "";
@@ -1330,7 +1354,9 @@ async function post(it: any, live: boolean) {
   }
   row.details_json.article_html = pageBlanks(row.details_json.article_html);
   { const b = stillBlank(row.details_json.article_html); if (b) return { status: "held", notes: "not posted, something is blank: " + b }; }
-  const { data, error } = await db.from("updates").insert(row).select("id").single(); if (error) throw new Error("post: " + error.message);
+  const { data, error } = await db.from("updates").insert(row).select("id").single();
+  if (error && /duplicate_post/.test(error.message)) return { status: "skipped", notes: "the database refused a second copy: " + error.message.replace(/^.*duplicate_post:\s*/, "").slice(0, 150) }; // owner, 1 Jan 2027: no double posting
+  if (error) throw new Error("post: " + error.message);
   if (live) await indexNow(data.id, row.title_en);
   // the full fact check was made just before posting, so it is not made a second time; its result goes into the owner's report
   if (live && it.detail.before) { const report = JSON.parse((await setting("np_audit")) || "[]"); report.unshift({ post: data.id, title: row.title_en, ...it.detail.before, left: [] }); await save("np_audit", JSON.stringify(report.slice(0, 60))); }
