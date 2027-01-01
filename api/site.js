@@ -679,6 +679,10 @@ function injectShell(base, title, desc, url, body, head = '') {
   if (head) h = h.replace(/<\/head>/i, head + '</head>');
   return h.replace(/<div id="root">[\s\S]*<\/div>(\s*<\/body>)/i, (m, end) => `<div id="root">${body}</div>${end}`);
 }
+// owner, 1 Jan 2027 ("Make it faster"): on the app's pages the RRB Group D poster (the same original poster, RRB_IMG in App.jsx)
+// starts loading with the page instead of waiting for the app; only until RRB applications close
+const RRB_POSTER = '/images/rrb-group-d-2026-27-aspirants', RRB_POSTER_END = Date.parse('2027-02-03T23:59:00+05:30');
+const rrbPreload = h => typeof h !== 'string' || Date.now() > RRB_POSTER_END ? h : h.replace(/<\/head>/i, `<link rel="preload" as="image" href="${RRB_POSTER}-700.webp" imagesrcset="${RRB_POSTER}-480.webp 480w, ${RRB_POSTER}-700.webp 700w, ${RRB_POSTER}.webp 900w" imagesizes="(max-width:720px) 100vw, 860px" fetchpriority="high"></head>`);
 async function appShell(req) {
   // a test copy (*.vercel.app) reads its own app page; the live site reads www.jobguruworld.com
   const h = String(req?.headers?.host || ''), from = /(^|\.)vercel\.app$/.test(h) ? 'https://' + h : SITE;
@@ -813,7 +817,7 @@ export default async function handler(req, res) {
       const list = await listRun;
       // if the app's page could not be read, the same list is served as a plain page, so the address never fails
       if (!shellHtml) { const g = TABS[req.query.name]; return html(200, shell(`${g.title(new Date().getFullYear())} | JobGuruWorld`, g.desc, SITE + '/' + req.query.name, tabPage(req.query.name, list, '<div id="root"></div></body>').replace(/^<div id="root">|<\/div><\/body>$/g, '')), 60); }
-      let page = tabPage(req.query.name, list, shellHtml);
+      let page = rrbPreload(tabPage(req.query.name, list, shellHtml));
       try {
         const by = { [TABS[req.query.name].kind]: await seedRun };
         page = page.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></body>`);
@@ -828,7 +832,7 @@ export default async function handler(req, res) {
       const base = await appShell(req), list = await listRun;
       // if the app's page could not be read, the plain topic page is served, so the address never fails
       if (!base) return html(200, landingPage(req.query.key, list), 60);
-      let page = topicPage(req.query.key, list, base);
+      let page = rrbPreload(topicPage(req.query.key, list, base));
       try {
         // speed (1 Jan 2027, owner's WhatsApp status link): only this page's own posts ride along (about 20 KB, not 390 KB);
         // the app still loads the full lists by itself a moment later, as before
