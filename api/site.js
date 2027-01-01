@@ -830,7 +830,10 @@ export default async function handler(req, res) {
       if (!base) return html(200, landingPage(req.query.key, list), 60);
       let page = topicPage(req.query.key, list, base);
       try {
-        const seed = await seedRun, by = {}; for (const r of seed) (by[r.category] = by[r.category] || []).push(r);
+        // speed (1 Jan 2027, owner's WhatsApp status link): only this page's own posts ride along (about 20 KB, not 390 KB);
+        // the app still loads the full lists by itself a moment later, as before
+        const g = LANDING[req.query.key], mine = r => { try { return g.kinds.includes(r.category) && g.test(r); } catch (e) { return true; } };
+        const seed = (await seedRun).filter(mine), by = {}; for (const r of seed) (by[r.category] = by[r.category] || []).push(r);
         page = page.replace(/<\/body>(?![\s\S]*<\/body>)/i, `<script>window.__jgList=${JSON.stringify(by).replace(/</g, '\\u003c')}</script></body>`); // at the end, so the page shows before the list is read (26 Dec 2026)
       } catch (e) { console.error(e); }
       return html(200, page, 300, 86400);

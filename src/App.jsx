@@ -1062,7 +1062,7 @@ function RrbGroupDBox({job,lang}){
     <a href={jobPath({id:RRB_ID},lang)} className="jgrrb" aria-label="RRB Group D 2026" style={{display:"flex",flexDirection:"column",margin:"12px 16px 0",borderRadius:12,overflow:"hidden",background:C.navy,color:"#fff",textDecoration:"none"}}>
       <style>{`.jgrrb .t{padding:12px 16px;display:flex;flex-direction:column;gap:3px}.jgrrb img{display:block;width:100%;height:auto}@media(min-width:721px){.jgrrb .t{flex-direction:row;justify-content:center;align-items:baseline;gap:16px;padding:14px 18px}.jgrrb img{max-width:860px;margin:0 auto}}`}</style>
       <span className="t"><strong style={{fontSize:"clamp(17px,2.3vw,23px)",lineHeight:1.2,color:C.gold}}>{T({en:"RRB Group D 2026: 35,600 Posts",hi:"RRB Group D 2026: 35,600 पद",te:"RRB Group D 2026: 35,600 పోస్టులు"})}</strong><span style={{fontSize:15}}>{T(HN.read)} →</span></span>
-      <img src={RRB_IMG+"-700.webp"} srcSet={`${RRB_IMG}-480.webp 480w, ${RRB_IMG}-700.webp 700w, ${RRB_IMG}.webp 900w`} sizes="(max-width:720px) 100vw, 860px" alt="" width="700" height="368" loading="lazy" decoding="async"/>
+      <img src={RRB_IMG+"-700.webp"} srcSet={`${RRB_IMG}-480.webp 480w, ${RRB_IMG}-700.webp 700w, ${RRB_IMG}.webp 900w`} sizes="(max-width:720px) 100vw, 860px" alt="" width="700" height="368" fetchpriority="high" decoding="async"/>
     </a>);
 }
 
