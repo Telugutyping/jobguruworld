@@ -596,7 +596,7 @@ export function topicPage(key, list, base) {
   const x = landingParts(key, list);
   const meta = `${x.robots}${x.crumbs}<script>window.__jgTopic=${JSON.stringify({ path: '/' + key, title: x.title, facts: x.facts }).replace(/</g, '\\u003c')}</script>`;
   // the first view, before the app takes over, uses the front page's look (owner saw a plain page from WhatsApp, 26 Dec 2026)
-  return injectShell(base, x.title, x.desc, x.url, HOME_CSS + `<header class="jgs-top"><a href="/">JobGuru<b>World</b></a></header><main class="jgs">${x.body}</main>`, meta);
+  return injectShell(base, x.title, x.desc, x.url, HOME_CSS + `<header class="jgs-top"><a href="/">JobGuru<b>World</b></a></header>${rrbFirst()}<main class="jgs">${x.body}</main>`, meta);
 }
 
 // /jobs-by-state: one page that links to Central Government and every state and union territory, all alike
@@ -683,6 +683,9 @@ function injectShell(base, title, desc, url, body, head = '') {
 // starts loading with the page instead of waiting for the app; only until RRB applications close
 const RRB_POSTER = '/images/rrb-group-d-2026-27-aspirants', RRB_POSTER_END = Date.parse('2027-02-03T23:59:00+05:30');
 const rrbPreload = h => typeof h !== 'string' || Date.now() > RRB_POSTER_END ? h : h.replace(/<\/head>/i, `<link rel="preload" as="image" href="${RRB_POSTER}-700.webp" imagesrcset="${RRB_POSTER}-480.webp 480w, ${RRB_POSTER}-700.webp 700w, ${RRB_POSTER}.webp 900w" imagesizes="(max-width:720px) 100vw, 860px" fetchpriority="high"></head>`);
+// owner, 1 Jan 2027 ("Show it sooner"): the same original RRB Group D poster also shows in the first view of topic pages,
+// so it appears with the job list instead of waiting for the app; the app's own box replaces it when the app starts
+const rrbFirst = () => Date.now() > RRB_POSTER_END ? '' : `<a href="/job/242-rrb-group-d-notification-2026" style="display:block;max-width:860px;margin:12px auto 0;border-radius:12px;overflow:hidden;background:#0a1f3d;color:#fff;text-decoration:none"><span style="display:block;padding:12px 16px;font-size:18px;font-weight:800;color:#f59e0b">RRB Group D 2026: 35,600 Posts <span style="color:#fff;font-size:15px;font-weight:400">Read full details →</span></span><img src="${RRB_POSTER}-700.webp" srcset="${RRB_POSTER}-480.webp 480w, ${RRB_POSTER}-700.webp 700w, ${RRB_POSTER}.webp 900w" sizes="(max-width:720px) 100vw, 860px" alt="RRB Group D 2026-27: 35,600 posts" width="700" height="368" fetchpriority="high" decoding="async" style="display:block;width:100%;height:auto"></a>`;
 async function appShell(req) {
   // a test copy (*.vercel.app) reads its own app page; the live site reads www.jobguruworld.com
   const h = String(req?.headers?.host || ''), from = /(^|\.)vercel\.app$/.test(h) ? 'https://' + h : SITE;
