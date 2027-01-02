@@ -1138,7 +1138,9 @@ function ShortLinkPage({job,onBack}){
     if(intro.length>420){const c=intro.slice(0,420);intro=c.slice(0,Math.max(c.lastIndexOf(". "),c.lastIndexOf("। "))+1)||c;}
     return {facts,intro};
   }catch(e){return null;}},[job.articleHtml,lang]);
-  const btn=res?{en:"Check Result",hi:"रिजल्ट देखें",te:"ఫలితం చూడండి"}:{en:"Download Admit Card",hi:"एडमिट कार्ड डाउनलोड करें",te:"హాల్ టికెట్ డౌన్‌లోడ్"};
+  // owner, 2 Jan 2027: answer key pages say "Click Here for Official Key" (same as api/site.js)
+  const isKey=/answer\s*key/i.test(job.title||"");
+  const btn=isKey?{en:"Click Here for Official Key",hi:"आधिकारिक उत्तर कुंजी के लिए यहां क्लिक करें",te:"అధికారిక కీ కోసం ఇక్కడ క్లిక్ చేయండి"}:res?{en:"Check Result",hi:"रिजल्ट देखें",te:"ఫలితం చూడండి"}:{en:"Download Admit Card",hi:"एडमिट कार्ड डाउनलोड करें",te:"హాల్ టికెట్ డౌన్‌లోడ్"};
   return(
     <div style={{maxWidth:760,margin:"0 auto",padding:"16px"}}>
       <button className="jgbackbtn" onClick={onBack} style={{background:C.navy,color:"#fff",border:"none",borderRadius:8,padding:"10px 18px",fontWeight:800,fontSize:15,cursor:"pointer"}}>← {L3({en:"Back",hi:"वापस",te:"వెనక్కి"},lang)}</button>
