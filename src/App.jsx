@@ -1126,6 +1126,10 @@ function RelatedJobs({job,onOpen}){
 // A result or hall ticket page is only the title, the date and the official link (her ask, Dec 23); the stored write-up stays for later use
 function ShortLinkPage({job,onBack}){
   const {lang}=useLang();
+  // owner, 2 Jan 2027 ("Copy not working in this page"): results, hall tickets and keys get the same Copy button as articles
+  const t=useT();
+  const [copied,setCopied]=useState(false), [manual,setManual]=useState("");
+  const doCopy=()=>{const text=fullCopyText(job,null,lang);copyText(text).then(ok=>{if(ok){setCopied(true);setTimeout(()=>setCopied(false),3000);}else setManual(text);});};
   const out=linkOf(job), res=job.category==="result";
   const date=res?job.resultDate:job.examDate;
   // a few short lines from the article's own fact strip and opening, in the visitor's language
@@ -1144,6 +1148,8 @@ function ShortLinkPage({job,onBack}){
   return(
     <div style={{maxWidth:760,margin:"0 auto",padding:"16px"}}>
       <button className="jgbackbtn" onClick={onBack} style={{background:C.navy,color:"#fff",border:"none",borderRadius:8,padding:"10px 18px",fontWeight:800,fontSize:15,cursor:"pointer"}}>← {L3({en:"Back",hi:"वापस",te:"వెనక్కి"},lang)}</button>
+      <button type="button" onClick={doCopy} style={{marginLeft:8,background:copied?"#1f9e54":"#fff",color:copied?"#fff":C.navy,border:`2px solid ${copied?"#1f9e54":C.navy}`,borderRadius:8,padding:"8px 14px",fontSize:15,fontWeight:800,cursor:"pointer"}}>{copied?t("copied"):t("copy")}</button>
+      {manual&&<CopyByHand text={manual} lang={lang} onClose={()=>setManual("")}/>}
       <h1 style={{fontSize:24,lineHeight:1.3,color:C.navy,margin:"18px 0 6px"}}>{titleIn(job,lang)}</h1>
       {date&&<div style={{fontSize:14,color:C.muted,fontWeight:700}}>{L3(res?{en:"Released",hi:"जारी",te:"విడుదల"}:{en:"Date",hi:"तारीख",te:"తేదీ"},lang)}: {fmtDate(date)}</div>}
       <a href={out} target="_blank" rel="noopener nofollow" style={{display:"block",textAlign:"center",background:"#15803d",color:"#fff",fontWeight:900,fontSize:20,padding:"16px 12px",borderRadius:10,margin:"20px 0 12px",textDecoration:"none"}}>{L3(btn,lang)} →</a>
